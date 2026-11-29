@@ -10,6 +10,8 @@ The [upload receipt](https://github.com/enzo-prism/marble/actions/runs/462933921
 
 The unit suite ran 1,133 tests with 10 skips and zero failures. The simulator passed 32 import snapshot comparisons and import accessibility audits in light and dark mode. A manual test imported a synthetic 25 km ride dated 2024 through the Strava file picker and verified it in the journal. Opening it through Garmin flagged the matching journal entry. Live Health permissions and real account/device sync await physical-device acceptance.
 
+All 47 full-suite snapshot groups passed on the release source. The full simulator UI run on the development candidate completed 82 cases with four skips and zero failures. Follow-up test changes on main fixed gesture targeting in accessibility audits and updated the snapshot-shard balance assertion. The default-text audits and release-tooling tests passed locally after those fixes.
+
 ## Suggested exercise icons — 2.7.1 (92), candidate
 
 Build 92 adds on-device name-based emoji suggestions in New Exercise. The app continues to deploy to iOS 26 and use SwiftData V6. See `EXERCISE_LIBRARY.md` for the selection behavior and fallback. App Store Connect reported 2.7 live and 92 as the next available build on November 26.

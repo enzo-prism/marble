@@ -98,26 +98,29 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
                 let auditControls = unresolved && contentSizeCategory == nil
                     ? [includeTime, app.buttons["TextEntry.Unparsed.Retry.0"], app.buttons["TextEntry.Unparsed.KeepNote.0"]]
                     : [includeTime]
-                for _ in 0..<12 {
-                    guard auditControls.allSatisfy(\.exists) else {
-                        if includeTime.exists { list.swipeDown() } else { list.swipeUp() }
-                        continue
-                    }
+                for _ in 0..<24 {
                     let viewport = workoutNotesAuditViewport(list)
-                    let bounds = auditControls.reduce(CGRect.null) { $0.union($1.frame) }
-                    guard bounds.height <= viewport.height else {
-                        XCTFail("Timing and unresolved actions must fit together in the audit viewport")
-                        break
+                    let distance: CGFloat
+                    if auditControls.allSatisfy(\.exists) {
+                        let bounds = auditControls.reduce(CGRect.null) { $0.union($1.frame) }
+                        guard bounds.height <= viewport.height else {
+                            XCTFail("Timing and unresolved actions must fit together in the audit viewport")
+                            break
+                        }
+                        if auditControls.allSatisfy({ $0.isHittable }) && viewport.contains(bounds) { break }
+                        distance = min(max(viewport.midY - bounds.midY, -viewport.height * 0.4), viewport.height * 0.4)
+                    } else {
+                        // List virtualizes offscreen rows. Move less than one viewport so a
+                        // search for the earlier retry buttons cannot skip the later switch.
+                        distance = viewport.height * (includeTime.exists ? 0.20 : -0.20)
                     }
-                    if auditControls.allSatisfy({ $0.isHittable }) && viewport.contains(bounds) { break }
-                    let distance = min(max(viewport.midY - bounds.midY, -viewport.height * 0.4), viewport.height * 0.4)
                     let start = list.coordinate(withNormalizedOffset: .zero)
                         .withOffset(CGVector(dx: viewport.maxX - list.frame.minX - 5, dy: viewport.midY - list.frame.minY))
                     start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance)),
                                 withVelocity: .slow, thenHoldForDuration: 0.3)
                 }
                 for control in auditControls {
-                    XCTAssertTrue(control.isHittable)
+                    XCTAssertTrue(control.isHittable, "Expected a hittable control: \(control.identifier)")
                     XCTAssertTrue(workoutNotesAuditViewport(list).contains(control.frame), "Audit each control fully inside the unobscured List viewport: \(control.identifier)")
                 }
                 try runAudit(name: "WorkoutNotes_Timing_\(unresolved ? "Unresolved" : "Review")_\(appearance.envValue)_\(sizeLabel)")
