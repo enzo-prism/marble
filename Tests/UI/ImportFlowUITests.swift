@@ -11,13 +11,9 @@ final class ImportFlowUITests: MarbleUITestCase {
         waitFor(importButton)
         importButton.tap()
 
-        // Apple Health is always present (its Connect action), as is the Garmin bridge.
-        let appleHealthConnect = app.buttons["Import.appleHealth.Connect"]
-        waitFor(appleHealthConnect, timeout: 5)
-
-        let garminBridge = waitForIdentifier("Import.GarminBridge", timeout: 5)
-        XCTAssertTrue(garminBridge.exists)
-        XCTAssertTrue(app.buttons["Import.GarminBridge.Open"].exists)
+        for source in ["health", "garmin", "strava"] {
+            XCTAssertTrue(app.buttons["Import.Source.\(source)"].exists)
+        }
 
         let done = app.buttons["Import.Done"]
         waitFor(done)
@@ -27,7 +23,30 @@ final class ImportFlowUITests: MarbleUITestCase {
         XCTAssertTrue(journalList.exists)
     }
 
-    /// Text entry is the default Add destination rather than a nested import sheet.
+    func testGarminSelectionSurvivesRefreshAndAppearsInHealth() {
+        launchApp(fixtureMode: "empty", extraEnvironment: ["MARBLE_IMPORT_FIXTURES": "1"])
+        forceTap(waitForIdentifier("Workout.More"))
+        forceTap(waitForIdentifier("WorkoutEntry.ImportSources"))
+        forceTap(waitForIdentifier("Import.Source.garmin"))
+        forceTap(waitForIdentifier("Import.SelectAll"))
+        let confirm = waitForIdentifier("Import.Confirm")
+        XCTAssertEqual(confirm.label, "Import 1 workout")
+        forceTap(waitForIdentifier("Import.Refresh"))
+        waitFor(confirm)
+        forceTap(confirm)
+        XCTAssertTrue(waitForIdentifier("Import.Summary").exists)
+        XCTAssertFalse(app.buttons["Import.Confirm"].exists)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        forceTap(waitForIdentifier("Import.Source.health"))
+        forceTap(waitForIdentifier("Import.SelectAll"))
+        XCTAssertEqual(waitForIdentifier("Import.Confirm").label, "Import 2 workouts")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        forceTap(waitForIdentifier("Import.Source.strava"))
+        XCTAssertFalse(app.buttons["Import.Confirm"].exists)
+        forceTap(waitForIdentifier("Import.SelectAll"))
+        XCTAssertEqual(waitForIdentifier("Import.Confirm").label, "Import 1 workout")
+    }
+
     func testTypedWorkoutIsTheDefaultPersistentDestination() {
         launchApp(fixtureMode: "populated")
         navigateToTab(.addWorkout)

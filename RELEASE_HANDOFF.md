@@ -1,6 +1,12 @@
 # Marble Release Handoff
 
-**App Store Connect state refreshed: 2026-11-26.**
+**App Store Connect state refreshed: 2026-11-29.**
+
+## Workout imports — 2.7.1 (93)
+
+Build 93 adds dedicated Health, Garmin and Strava review, including local TCX activity import for Garmin and Strava. The standard build uses Apple Health for live sources and requires no service credentials. The journal schema remains V6. See `INTEGRATIONS.md` for supported data and duplicate handling, and `TESTING.md` for acceptance checks.
+
+App Store Connect confirmed 2.7.1 (92) was already valid for internal testing before this work. The next available build number was 93.
 
 ## Suggested exercise icons — 2.7.1 (92), candidate
 

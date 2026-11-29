@@ -1,6 +1,12 @@
 # Marble Testing
 
-## Current Apple platform candidate (2026-11-12)
+## Workout imports (2.7.1 build 93)
+
+- `ImportViewModelTests` covers source filtering, stable selection, bulk selection, retry and ledger writes. `TCXWorkoutFileTests` covers real file reads, multi-lap totals, weighted heart rate, incomplete exports and renamed files.
+- `ImportFlowUITests/testGarminSelectionSurvivesRefreshAndAppearsInHealth` opens the importer from Add, saves a Garmin fixture, confirms its Apple Health ledger entry and opens the independent Strava selection. `ImportHubSnapshotTests` covers the chooser and review states. `AccessibilityAuditUITests/testWorkoutImportAccessibility` exercises the chooser and selection in light and dark.
+- For device acceptance, choose Health access, exercise partial read access, sync Garmin Connect and Strava, then refresh. Confirm a real workout's date, source and metrics against the originating app. TestFlight notes include the user-facing file and repeat-import checks.
+
+## Apple platform candidate (2026-11-12)
 
 The frozen 2.7 (87) source `e39dae2fb7664038eddb70b969035349d99023d0` is merged through PR 57
 and available on internal TestFlight (`VALID` / `IN_BETA_TESTING`). All five final

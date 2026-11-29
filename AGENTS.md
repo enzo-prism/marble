@@ -142,7 +142,7 @@ Use these commands (preferred):
   `Scan/`, `TextEntry/`),
   `Journal`, `Notifications`, `Onboarding`, `RestTimer`, `Settings`, `Split`, `Supplements`,
   `Trends`, `Workout`. Remote import is a `WorkoutImportProvider` abstraction over Apple
-  Health, Garmin (via Health), and Strava (official OAuth). On-device capture is
+  Health, Garmin and Strava (via Health or local TCX export), and optional Strava OAuth. On-device capture is
   `WorkoutScanImporter` over photo OCR and **Paste or Type** (Hevy/Strong CSV, Notes
   pastes, multi-session batch review). **See `INTEGRATIONS.md` for the full design.**
 - **Tab IA (iOS 26):** three tab-bar destinations — **Add** (`AppTab.addWorkout`, identifier

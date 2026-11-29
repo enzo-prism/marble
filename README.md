@@ -127,7 +127,7 @@ Supplements are modes inside Log (not separate tabs). Deep links `marble://calen
   JSON. Progress photos and videos remain on-device and are intentionally excluded.
   If the store cannot open, Marble preserves its original files and presents Retry and
   explicit recovery-copy export instead of silently opening an empty journal.
-- **Import** — bring workouts in from Apple Health (Apple Watch, Garmin, …) and Strava, scan
+- **Import** — open **Add → More → Import Workouts**, or the import button in **Log**. Review Apple Health & Fitness workouts, Garmin Connect or Strava activities shared with Health, or an exported Garmin/Strava TCX file. Select individual workouts or all new ones. You can also scan
   every page of a handwritten notebook, or **Paste or Type** a workout / week of Notes / a
   Hevy or Strong CSV. Scan and typed paths read on-device (Apple Intelligence when
   available, deterministic parser otherwise), split dated sessions, match the exercise
@@ -496,7 +496,7 @@ tracked in [`RELEASE_HANDOFF.md`](RELEASE_HANDOFF.md).
   `marble/Features/Trends/TrendsDesignSystem.swift`. Reveal motion honors Reduce Motion
   and the test hooks.
 - **Import** (`marble/Features/Import/`) — a small `WorkoutImportProvider` abstraction over
-  Apple Health, Garmin (via Health), and Strava (official OAuth). Full design + rationale in
+  Apple Health, Garmin and Strava TCX files, and optionally the direct Strava connector. The Garmin and Strava Health views share the same ledger as Apple Health. Full design and verification steps in
   [`INTEGRATIONS.md`](INTEGRATIONS.md).
 - **Live Activity** (`marble/Features/RestTimer/` + `MarbleWidgets/`) — the app starts one
   workout-long activity with integrated rest; the widget extension renders the Lock Screen / Dynamic

@@ -26,6 +26,7 @@ SNAPSHOT_GROUPS_FULL=(
   "MarbleSnapshotTests/CalendarSnapshotTests/testCalendarDaySheetWithProgressMedia"
   "MarbleSnapshotTests/ComponentGallerySnapshotTests/testComponentGallery"
   "MarbleSnapshotTests/ExerciseEditorSnapshotTests"
+  "MarbleSnapshotTests/ImportHubSnapshotTests"
   "MarbleSnapshotTests/ExerciseProgressSnapshotTests/testExerciseProgressTooltip"
   "MarbleSnapshotTests/JournalSnapshotTests/testJournalEmpty"
   "MarbleSnapshotTests/JournalSnapshotTests/testJournalPopulated"

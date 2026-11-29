@@ -50,16 +50,34 @@ private struct MockWorkoutImportProvider: WorkoutImportProvider {
 
 @MainActor
 final class ImportViewModelTests: MarbleTestCase {
-    private func record(externalID: String, source: ImportSource = .appleHealth) -> WorkoutImportRecord {
+    private func record(externalID: String, source: ImportSource = .appleHealth, origin: String? = nil, date: Date? = nil) -> WorkoutImportRecord {
         WorkoutImportRecord(
             source: source,
             externalID: externalID,
-            date: now,
+            date: date ?? now,
             title: "Run",
             kind: .running,
             distanceMeters: 5000,
-            durationSeconds: 1800
+            durationSeconds: 1800, originName: origin
         )
+    }
+
+    func testGarminReviewAndBulkSelectionExcludeOtherSourcesAndSavedWorkouts() async throws {
+        let context = makeInMemoryContext()
+        let fresh = record(externalID: "a", origin: "Garmin")
+        let saved = record(externalID: "b", origin: "Garmin", date: now.addingTimeInterval(-3600))
+        let strava = record(externalID: "c", origin: "Strava")
+        _ = try WorkoutImporter.importRecords([saved], in: context)
+        let provider = MockWorkoutImportProvider(source: .appleHealth, records: [fresh, saved, strava])
+        let vm = ImportViewModel(providers: [provider], originFilter: "Garmin")
+        await vm.fetch(.appleHealth, into: context)
+        XCTAssertEqual(vm.states[.appleHealth]?.records.map(\.externalID), ["a", "b"])
+        vm.toggleAllNew(in: .appleHealth)
+        XCTAssertEqual(vm.selectedRecords().map(\.externalID), ["a"])
+        await vm.fetch(.appleHealth, into: context)
+        XCTAssertEqual(vm.selection, [record(externalID: "a", origin: "Garmin").id])
+        vm.toggleAllNew(in: .appleHealth)
+        XCTAssertTrue(vm.selection.isEmpty)
     }
 
     func testRefreshStatusReflectsProviderStatus() async {
@@ -222,6 +240,7 @@ final class ImportViewModelTests: MarbleTestCase {
 
         let logs = try context.fetch(FetchDescriptor<ImportedWorkout>())
         XCTAssertEqual(logs.count, 1)
-        XCTAssertEqual(viewModel.lastSummary?.skipped, 1)
+        XCTAssertTrue(viewModel.selection.isEmpty)
+        XCTAssertEqual(viewModel.lastSummary?.importedWorkouts, 1)
     }
 }

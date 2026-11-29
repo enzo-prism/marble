@@ -5,24 +5,19 @@ it's built this way**. If you only read one file about the import feature, read 
 
 ---
 
-## The idea
+## Import a workout
 
-Marble is a workout + supplements journal, but it's also a **thin, beautiful UI layer over
-fragmented workout data**. People's training lives in different places — an Apple Watch, a
-Garmin watch, Strava — and none of them is a great place to *review* it. Marble lets you
-pull the workouts you care about into one calm, consistent journal.
+Open **Add → More → Import Workouts**, or use the import button in **Log**. Choose Apple Health & Fitness, Garmin Connect, or Strava. The source review starts with the last 30 days and offers 90 days or one year. Tap the info button to inspect a workout. Select workouts and tap **Import** to save them. The receipt reports what reached the journal. Recently Imported opens the saved details.
 
-Four principles shape every integration:
+| Source | Where the workouts come from |
+|---|---|
+| Apple Health & Fitness | Workouts shared with HealthKit, including Apple Watch workouts visible in Fitness. Rings, awards and steps are outside this workout importer. |
+| Garmin Connect | Workouts written to Health by Garmin, or activity files exported as TCX from Garmin Connect on the web. |
+| Strava | Activities written to Health by Strava, or TCX exports of the user's own GPS activities. A configured direct OAuth provider can supply this review in developer builds. |
 
-1. **ToS-aligned, always.** Every source uses an officially sanctioned path. No
-   reverse-engineering, no scraping, no handling of other services' passwords.
-2. **No backend.** Marble is local-only. Every integration runs entirely on-device.
-3. **User-chosen, not automatic.** You connect a source, load recent workouts, pick the
-   ones you want, and they become journal entries. Nothing is silently synced.
-4. **Only what helps.** We import workout *summaries* that improve the journal (type, date,
-   distance, duration, calories, heart rate) — not GPS tracks, raw streams, or social data.
+Opening a source reads its available summaries. Saving requires an explicit selection. Optional auto-import is a separate Health setting and applies to new workouts across all Health sources.
 
----
+**Duplicates.** A saved provider ID is marked **In journal**. Refreshes preserve selections by provider and external ID. The Health, Garmin-via-Health and Strava-via-Health screens share HealthKit IDs. Manual review flags a possible journal match when the activity kind matches, start times differ by at most two seconds and durations differ by at most five seconds. Select all new workouts skips these rows. The user can select a possible match individually. Providers can report different timings or sports, so distinct exports of the same event can still need manual review.
 
 ## How it's wired
 
@@ -36,7 +31,7 @@ specific service.
 | `WorkoutImporter` | `WorkoutImporter.swift` | Dedup + persistence. Skips anything already imported. |
 | `WorkoutImportMapper` | `WorkoutImportMapper.swift` | Turns a record into `SetEntry`s (and resolves/creates `Exercise`s) |
 | `ImportedWorkout` | `Models/ImportedWorkout.swift` | The dedup ledger. A DB-unique `deduplicationKey` (`"<source>:<externalID>"`) makes re-imports a no-op even under races. |
-| `ImportViewModel` / `ImportView` | `ImportViewModel.swift` / `ImportView.swift` | One section per connected source; load, select, import. |
+| `ImportViewModel` / `ImportView` | `ImportViewModel.swift` / `ImportView.swift` | Source chooser and independently scoped review screens. |
 
 To add a source, you implement `WorkoutImportProvider` and map its activities into
 `WorkoutImportRecord` — nothing else needs to change. See **Adding a source** below.
@@ -52,7 +47,7 @@ To add a source, you implement `WorkoutImportProvider` and map its activities in
 Apple Health is the keystone. Garmin, Strava, Wahoo, Peloton, Zwift, and most fitness apps
 can write workouts into HealthKit, so a **single** Health connection surfaces all of them.
 
-- Read-only access to `HKWorkout` samples (`NSHealthShareUsageDescription`; we never write).
+- Workout import requests read access. Optional session export requests write access separately.
 - Distance and active energy come straight off the workout; **average heart rate** is read
   separately via a discrete-average `HKStatisticsQuery` over each workout's time window (HR
   is stored as standalone samples, not a workout field), so Apple Watch and bridged sources
@@ -64,29 +59,13 @@ can write workouts into HealthKit, so a **single** Health connection surfaces al
 
 ### 2. Garmin — through Apple Health (sanctioned, no credentials)
 
-There is **no** Garmin code that talks to Garmin's servers, and that's deliberate:
+In Health, open the profile, choose Apps and Services, then Garmin Connect, and allow it to write Workouts. Sync the watch with Garmin Connect open. Allow Marble to read Workouts and refresh its Garmin screen. Marble checks the recording source before requesting per-workout heart-rate statistics. The Garmin review retains workout summaries and the original HealthKit IDs. Garmin strength workouts shared with Health generally carry session totals.
 
-- Garmin's *official* API (the Connect Developer Program: Activity/Health APIs) is a
-  server-to-server design — it pushes data to a **webhook backend** and requires program
-  approval. A local-only app with no backend can't use it.
-- The *only* way to read Garmin directly on-device is to reverse-engineer Garmin's private
-  login, which **violates Garmin's Terms of Service**. Marble does not do this.
+### 3. Strava through Health or direct OAuth
 
-So Garmin rides the sanctioned bridge: the user turns on **Garmin Connect → Apple Health**
-(one time, in Garmin's own app), and their Garmin workouts then appear in Marble's Apple
-Health list with a **"Garmin"** badge. The import screen shows a short explainer and an
-**Open Garmin Connect** button to help users enable it.
+In Strava, open You → Settings → Manage Apps and Devices → Health. Connect, enable workout sharing, and turn on Send to Health. Return to Marble and refresh Strava. A workout written by Strava retains that attribution even if its device metadata mentions Garmin. [Strava sharing guide](https://support.strava.com/en-us/articles/15402024-apple-health-and-strava)
 
-> Trade-off: Apple Health carries workout **summaries**, not per-set strength detail
-> (weight × reps). Lift-level Garmin data would require Garmin's official Activity API (FIT
-> files) **plus a backend** — out of scope for this no-backend build.
-
-### 3. Strava — direct, official OAuth 2.0
-
-`Strava/StravaClient.swift`, `Strava/StravaProvider.swift`, `OAuth/`
-
-Strava (unlike Garmin) has a real, on-device-friendly public API, so Marble connects to it
-directly using Strava's official OAuth:
+The existing optional direct connector uses `Strava/StravaClient.swift`, `Strava/StravaProvider.swift` and `OAuth/`.
 
 - `ASWebAuthenticationSession` opens Strava's consent screen → authorization code → token
   exchange → bearer token. Access/refresh tokens live in the **Keychain** and refresh
@@ -94,28 +73,13 @@ directly using Strava's official OAuth:
 - The redirect URI's scheme is claimed transiently by `ASWebAuthenticationSession`, so it
   needs **no** `CFBundleURLTypes` entry in the app.
 
-**Enabling Strava (developer setup).** Strava stays hidden until its credentials are
-present, so a build without keys never shows a dead "Connect" row. `StravaConfiguration.resolve`
-reads keys from two sources, **environment first, then Info.plist**:
+Direct sign-in requires an existing Strava application configuration. The standard TestFlight build uses Health and local file import. No new service credentials are needed.
 
-1. Create a free Strava API application at <https://www.strava.com/settings/api>.
-2. Provide the keys one of two ways:
-   - **Local development (no secrets in git):** set scheme environment variables
-     `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET`, `STRAVA_REDIRECT_URI`, optional
-     `STRAVA_SCOPE` (Xcode ▸ Edit Scheme ▸ Run ▸ Arguments ▸ Environment Variables). These
-     are read from `ProcessInfo` and never reach a TestFlight/App Store build.
-   - **Release builds:** set the Info.plist keys `StravaClientID`, `StravaClientSecret`,
-     `StravaRedirectURI` (e.g. `marblefit://strava-auth`), optional `StravaScope` — fed by an
-     ignored `xcconfig` / `INFOPLIST_KEY_*` build setting so the keys stay out of source.
-3. In the Strava API app, set **Authorization Callback Domain** to the redirect URI's host
-   (e.g. `marblefit`).
+### Garmin and Strava activity files
 
-Either path satisfies `isConfigured` (all three of client id / secret / redirect URI must be
-non-empty); a blank or whitespace-only env var falls through to the Info.plist value.
+On Garmin Connect's website, open an activity, select its settings gear and export to TCX. On Strava's website, append `/export_tcx` to the URL of your own GPS activity. Save the file to Files and choose it in the corresponding Marble source. [Garmin export guide](https://support.garmin.com/en-SG/?faq=W1TvTPW8JZ6LfJSfK512Q8) · [Strava export guide](https://support.strava.com/en-us/articles/15401919-how-do-i-export-my-strava-data)
 
-> Caveat: Strava's token exchange requires `client_secret`. Shipping it in-app is the common
-> indie compromise; for a hardened production build, run a tiny token-exchange proxy and
-> point the exchange at it.
+Marble reads one TCX file at a time on device, up to 32 MiB. File review includes every activity in the export regardless of age. Lap totals supply duration, distance and calories. Lap duration weights average heart rate, and the highest lap maximum supplies maximum heart rate. Missing optional metrics stay empty. The importer discards trackpoints and GPS coordinates. Reopening or renaming the file preserves the activity identity. FIT, GPX, account ZIP archives, and per-lift weight or rep detail are outside this file path.
 
 ---
 
@@ -131,7 +95,7 @@ A `WorkoutImportRecord` maps to one or more `SetEntry`s **plus one enriched
 - **Strength** → if per-set detail is available, one entry per lift (exercise · weight ·
   reps); otherwise a single duration entry. *(Per-set detail isn't available through Apple
   Health — Garmin keeps reps/sets in its own cloud — so today it applies only to sources
-  that expose it. The Garmin card says so instead of over-promising.)*
+  that expose it. Garmin TCX imports also use activity-level summaries.)*
 - **Workout-level detail lives structured on `ImportedWorkout`** (kind, origin, source
   app, device, distance, duration, calories, avg/max heart rate, elevation gain,
   indoor/outdoor), captured via `HKWorkout.statistics(for:)` with a window-query fallback
@@ -153,8 +117,8 @@ Health sync behaves anyway.
 
 **Authorization honesty:** HealthKit never reveals read grants. The hub derives status
 from `getRequestStatusForAuthorization` (ask vs. already-asked) and, on a zero-result
-load, points at Settings › Apps › Health › Data Access & Devices rather than guessing
-"denied" from the (write-only) sharing status like earlier builds did.
+load, shows the permission path in Health and a longer date range. A completed permission
+request does not prove Marble can read a particular workout.
 
 We intentionally **don't** import GPS tracks, per-second streams, photos, or social data.
 
@@ -210,8 +174,8 @@ as the session splitter, Garmin reverse-engineering, `ImportSource.hevy` / `.str
 2. Implement `WorkoutImportProvider`. For an OAuth service, model it on `StravaProvider` /
    `StravaClient`; for a device/aggregator bridge, model it on `HealthKitWorkoutProvider`.
 3. Map its activities to `WorkoutImportRecord` (a pure, unit-testable static function).
-4. Register it in `ImportView.default()` — gate it on configuration if it needs credentials,
-   so an unconfigured build hides the row.
+4. Add its route to the chooser and register its provider in `ImportView.default()`. For optional
+   credentials, show the paths that work in the distributed build.
 5. Add mapping tests next to the others in `Tests/Unit/ImportProviderMappingTests.swift`.
 
 Dedup, persistence, selection UI, origin labeling, and the journal mapping all come for free

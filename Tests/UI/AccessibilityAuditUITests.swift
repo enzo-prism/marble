@@ -11,6 +11,21 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
         let reviewTimingSwitchIdentifier: String?
     }
 
+    func testWorkoutImportAccessibility() throws {
+        for appearance in [MarbleAppearance.light, .dark] {
+            launchApp(appearance: appearance, fixtureMode: "empty", forceReduceTransparency: true,
+                      accessibilityAudit: true, extraEnvironment: ["MARBLE_IMPORT_FIXTURES": "1"])
+            forceTap(waitForIdentifier("Workout.More"))
+            forceTap(waitForIdentifier("WorkoutEntry.ImportSources"))
+            _ = waitForIdentifier("Import.Source.garmin")
+            try runAudit(name: "ImportSources_\(appearance.envValue)")
+            forceTap(waitForIdentifier("Import.Source.garmin"))
+            forceTap(waitForIdentifier("Import.SelectAll"))
+            _ = waitForIdentifier("Import.Confirm")
+            try runAudit(name: "ImportReview_\(appearance.envValue)")
+        }
+    }
+
     func testExerciseEditorAccessibilityAudit_DefaultText() throws {
         guard #available(iOS 17.0, *) else { throw XCTSkip("Requires accessibility audit API") }
         for appearance in [MarbleAppearance.light, MarbleAppearance.dark] {

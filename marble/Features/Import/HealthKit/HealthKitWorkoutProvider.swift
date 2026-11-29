@@ -94,6 +94,10 @@ struct HealthKitWorkoutProvider: WorkoutImportProvider {
     }
 
     func fetchWorkouts(in range: ClosedRange<Date>?) async throws -> [WorkoutImportRecord] {
+        try await fetchWorkouts(in: range, origin: nil)
+    }
+
+    func fetchWorkouts(in range: ClosedRange<Date>?, origin: String?) async throws -> [WorkoutImportRecord] {
         guard HKHealthStore.isHealthDataAvailable() else {
             throw HealthKitImportError.unavailable
         }
@@ -117,7 +121,9 @@ struct HealthKitWorkoutProvider: WorkoutImportProvider {
             }
             healthStore.execute(query)
         }
-        return await Self.records(from: Self.withoutMarbleWorkouts(workouts), in: healthStore)
+        let external = Self.withoutMarbleWorkouts(workouts)
+        let filtered = origin.map { name in external.filter { Self.origin(of: $0) == name } } ?? external
+        return await Self.records(from: filtered, in: healthStore)
     }
 
     /// Incremental fetch for auto-import: returns only workouts added to Health
@@ -265,12 +271,7 @@ extension HealthKitWorkoutProvider {
         let distance = workout.totalDistance?.doubleValue(for: .meter())
         let calories = activeEnergyBurned(for: workout)
 
-        let origin = originName(
-            sourceName: workout.sourceRevision.source.name,
-            bundleIdentifier: workout.sourceRevision.source.bundleIdentifier,
-            deviceManufacturer: workout.device?.manufacturer,
-            deviceName: workout.device?.name
-        )
+        let origin = origin(of: workout)
 
         return WorkoutImportRecord(
             source: .appleHealth,
@@ -289,6 +290,15 @@ extension HealthKitWorkoutProvider {
             originName: origin,
             sourceAppName: workout.sourceRevision.source.name,
             deviceName: workout.device?.name ?? workout.device?.model
+        )
+    }
+
+    private static func origin(of workout: HKWorkout) -> String? {
+        originName(
+            sourceName: workout.sourceRevision.source.name,
+            bundleIdentifier: workout.sourceRevision.source.bundleIdentifier,
+            deviceManufacturer: workout.device?.manufacturer,
+            deviceName: workout.device?.name
         )
     }
 
@@ -355,6 +365,10 @@ extension HealthKitWorkoutProvider {
             .compactMap { $0?.lowercased() }
         func mentions(_ needle: String) -> Bool { haystacks.contains { $0.contains(needle) } }
 
+        // The writing app identifies the sharing path even when the activity
+        // carries hardware metadata from a different brand.
+        let writer = [sourceName, bundleIdentifier].compactMap { $0?.lowercased() }
+        if writer.contains(where: { $0.contains("strava") }) { return "Strava" }
         if mentions("garmin") { return "Garmin" }
         if mentions("strava") { return "Strava" }
         if mentions("wahoo") { return "Wahoo" }
@@ -364,7 +378,7 @@ extension HealthKitWorkoutProvider {
         if mentions("fitbit") { return "Fitbit" }
         if mentions("zwift") { return "Zwift" }
         if mentions("peloton") { return "Peloton" }
-        if (deviceName?.lowercased().contains("watch") ?? false) || mentions("apple") {
+        if (deviceName?.lowercased().contains("watch") ?? false) || mentions("apple watch") {
             return "Apple Watch"
         }
         if let sourceName, !sourceName.isEmpty { return sourceName }

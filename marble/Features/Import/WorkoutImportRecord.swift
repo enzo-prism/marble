@@ -1,6 +1,6 @@
 import Foundation
 
-enum ImportedActivityKind: String, Codable, Sendable {
+nonisolated enum ImportedActivityKind: String, Codable, Sendable {
     case running
     case cycling
     case swimming
@@ -48,7 +48,7 @@ enum ImportedActivityKind: String, Codable, Sendable {
     }
 }
 
-struct ImportedStrengthSet: Sendable, Identifiable {
+nonisolated struct ImportedStrengthSet: Sendable, Identifiable {
     let id = UUID()
     let exerciseName: String
     let weightKilograms: Double?
@@ -56,8 +56,8 @@ struct ImportedStrengthSet: Sendable, Identifiable {
     let restSeconds: Int?
 }
 
-struct WorkoutImportRecord: Sendable, Identifiable {
-    let id = UUID()
+nonisolated struct WorkoutImportRecord: Sendable, Identifiable {
+    var id: String { ImportedWorkout.deduplicationKey(source: source, externalID: externalID) }
     let source: ImportSource
     let externalID: String
     let date: Date

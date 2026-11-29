@@ -130,7 +130,7 @@ final class ImportedWorkout {
         self.isIndoor = isIndoor
     }
 
-    static func deduplicationKey(source: ImportSource, externalID: String) -> String {
+    nonisolated static func deduplicationKey(source: ImportSource, externalID: String) -> String {
         "\(source.rawValue):\(externalID)"
     }
 }

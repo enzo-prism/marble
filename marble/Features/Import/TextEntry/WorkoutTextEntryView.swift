@@ -27,6 +27,7 @@ struct WorkoutTextEntryView: View {
     /// `hasStrings` reads no content, so it never trips the paste-permission
     /// prompt; refreshed when the sheet appears and when the app foregrounds.
     @State private var clipboardHasText = false
+    @State private var showingWorkoutSources = false
     @State private var showingFileImporter = false
     @State private var showingDictation = false
     @State private var showingSharedInbox = false
@@ -230,6 +231,11 @@ struct WorkoutTextEntryView: View {
         .onDisappear { viewModel.saveDraftNow() }
         .sheet(isPresented: $showingSavedSheetDraft, onDismiss: refreshSavedSheetDraft) {
             WorkoutTextEntryView(presentation: .sheet)
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+        }
+        .sheet(isPresented: $showingWorkoutSources) {
+            ImportView.default()
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
         }
@@ -923,6 +929,8 @@ struct WorkoutTextEntryView: View {
 
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
+                    Button("Import Workouts", systemImage: "square.and.arrow.down") { showingWorkoutSources = true }
+                        .accessibilityIdentifier("WorkoutEntry.ImportSources")
                     Button("Shared Workouts", systemImage: "tray") { showingSharedInbox = true }
                         .accessibilityIdentifier("WorkoutEntry.SharedInbox.Menu")
                     Button {
