@@ -19,7 +19,8 @@ class SnapshotShardingTest < Minitest::Test
     shards = (0...4).map { |index| groups(index: index, count: 4) }
     assert_equal all.sort, shards.flatten.sort
     assert_equal all.length, shards.flatten.uniq.length
-    assert shards.all? { |shard| shard.length.between?(10, 11) }
+    smallest, largest = shards.map(&:length).minmax
+    assert_operator largest - smallest, :<=, 1
     assert_equal 1, shards.count { |shard| shard.include?('MarbleSnapshotTests/WorkoutHistorySnapshotTests') }
   end
 
