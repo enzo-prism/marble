@@ -332,9 +332,8 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
         waitForIdentifier("ManageExercises.List", timeout: 8)
         try runAudit(name: "ExerciseLibrary_\(appearance.envValue)_\(sizeLabel)")
 
-        let libraryBack = app.navigationBars["Exercise Library"].buttons.element(boundBy: 0)
-        waitFor(libraryBack)
-        libraryBack.tap()
+        let libraryDone = waitForIdentifier("ManageExercises.Done")
+        forceTap(libraryDone)
         let pickerBack = app.navigationBars["Choose Exercise"].buttons.element(boundBy: 0)
         waitFor(pickerBack)
         pickerBack.tap()

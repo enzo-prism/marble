@@ -2,11 +2,13 @@
 
 **App Store Connect state refreshed: 2026-11-29.**
 
-## Workout imports — 2.7.1 (93)
+## Workout imports — 2.7.1 (93), internal TestFlight (2026-11-29)
 
 Build 93 adds dedicated Health, Garmin and Strava review, including local TCX activity import for Garmin and Strava. The standard build uses Apple Health for live sources and requires no service credentials. The journal schema remains V6. See `INTEGRATIONS.md` for supported data and duplicate handling, and `TESTING.md` for acceptance checks.
 
-App Store Connect confirmed 2.7.1 (92) was already valid for internal testing before this work. The next available build number was 93.
+The [upload receipt](https://github.com/enzo-prism/marble/actions/runs/46293392140) identifies `c3ac7559572969f1274b8b7bed30f88f55426bb3` on `release/2.7.1-93`. [App Store Connect](https://appstoreconnect.apple.com/apps/6757725234/testflight/ios/ebef935c-cdd0-4c7d-a9de-c06dcc4d3e76) confirmed `VALID`, `IN_BETA_TESTING`, and access for internal test group A. The en-US notes matched the repository.
+
+The unit suite ran 1,133 tests with 10 skips and zero failures. The simulator passed 32 import snapshot comparisons and import accessibility audits in light and dark mode. A manual test imported a synthetic 25 km ride dated 2024 through the Strava file picker and verified it in the journal. Opening it through Garmin flagged the matching journal entry. Live Health permissions and real account/device sync await physical-device acceptance.
 
 ## Suggested exercise icons — 2.7.1 (92), candidate
 
