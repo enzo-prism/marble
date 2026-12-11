@@ -1187,6 +1187,7 @@ private struct UnparsedLineRow: View {
     var onKeepNote: (String) -> Void
 
     @State private var editedText: String
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.colorScheme) private var colorScheme
 
     init(text: String, index: Int, onSubmit: @escaping (String) -> Void, onKeepNote: @escaping (String) -> Void) {
@@ -1201,7 +1202,7 @@ private struct UnparsedLineRow: View {
         VStack(alignment: .leading, spacing: MarbleSpacing.s) {
             TextField("Workout detail", text: $editedText, axis: .vertical)
                 .font(MarbleTypography.rowSubtitle)
-                .lineLimit(2...)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2... : 3...)
                 .textFieldStyle(.roundedBorder)
                 .frame(minHeight: 44)
                 .accessibilityLabel("Workout detail \(index + 1)")
