@@ -1,8 +1,12 @@
 # Marble Release Handoff
 
-## 2.8 (94) — release preparation, December 10, 2026
+## 2.8 (94) — internal TestFlight, December 10, 2026
 
-The public baseline is 2.7.1 (92). Build 93 is the preceding TestFlight upload. Build 94 contains first-run, import review, effort accounting and live repeat changes. App Review instructions and tester notes are under AppStore. Production verification uses the upload receipt, exact-candidate five-gate manifest and physical-device checklist. Distribution outcomes are recorded after Apple confirms them.
+The frozen source is `release/2.8-94` at `4e3a1b63ad5af5ec29d80e52fa91d732074a38e1`. [Build 94 in App Store Connect](https://appstoreconnect.apple.com/apps/6757725234/testflight/ios/9a7b1ae5-542f-4dd1-99b5-2e3594f960c7) is valid and in internal testing with test group A. The en-US tester notes match the repository. The release Mac signed the iPhone, Widgets, Share and Watch targets with its existing distribution certificate. The signed IPA and build-specific receipt live in the December 10 task directory under `sign-build94/` and `marble/.asc/artifacts/upload-receipts/`, respectively.
+
+The local unit and workout-journey run completed with 1,117 passes, ten skips and zero failures. The final four focused checks passed. Installing the candidate over public build 92 preserved the store identity, all 40 exercises, and the migration probe’s workout. The exact-source unit gate also passed. The complete checks are running in `candidate-evidence/` under the December 10 task directory. [Hosted release checks](https://github.com/enzo-prism/marble/actions/runs/48724557470) target the same SHA.
+
+The US version 2.8 draft has verified metadata, App Review instructions and eight iPhone screenshots. The first three show entry, review and live training. The last five retain their previous asset IDs. The iPad and Watch sets carried forward. Public production is 2.7.1 (92). Build attachment, App Review submission and release await five passing gates and the physical-device signoff for build 94 described in CLOUD_RELEASE.md. The draft readiness check reports only the missing build attachment. If the ASC CLI’s stage dry run reports that error before attachment, verify the candidate, build and upload receipt first, attach this exact build to version `d3e6d9bf-f73a-4e3c-af64-fef4afeaf4ce`, and rerun strict staging validation.
 
 ## Workout imports — 2.7.1 (93), internal TestFlight (2026-11-29)
 
