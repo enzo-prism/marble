@@ -1,4 +1,6 @@
-Build 98. Paste “Bench Press 3x8 @ 135 lb” into Add. Review it and choose Train from this note. The active session should start with zero completed sets. Change the first set to seven reps, confirm, skip the others and finish. Confirm that only one set appears in the journal. Repeat with a weight ramp and a timed movement. Record the actual time with the stopwatch or keyboard and add an effort rating only if you choose.
+Build 100. Open Add and try a sample. Clear it and tap Undo clear. Review it, then finish the example and check that your log is unchanged.
+
+Paste “Bench Press 3x8 @ 135 lb” into Add. Review it and choose Train from this note. The active session should start with zero completed sets. Change the first set to seven reps. Check that the log button shows 135 lb × 7 while the target stays at eight. Log the set, skip one, undo the skip and finish early. Confirm that only one set appears in the journal. Repeat with a weight ramp and a timed movement. Record the actual time with the stopwatch or keyboard and add an effort rating only if you choose.
 
 Interrupt a plan, reopen the app, and restore a backup into a separate test installation. Check that only pending targets and previously confirmed sets resume. Try the review, workout title and rest target with larger text and VoiceOver. A completed workout note can still be saved directly, and examples should leave history empty.
 

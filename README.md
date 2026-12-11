@@ -2,9 +2,13 @@
 
 ## Marble 2.8
 
-A reviewed note can describe today’s plan or a workout already completed. Choose **Train from this note** to open an empty live session. Its targets survive app restarts and a backup restore. Confirm a set as written, adjust reps with the stepper, log optional effort, or enter and time an interval. Only confirmed sets contribute to history and progress. **Add to Log** still saves a completed workout.
+### Workout notes and live sets · build 100
 
-Add opens directly on a private note composer. The review shows working weights and reps. Sample workouts are disposable. The latest completed workout can seed a live training plan. Confirmed sets enter the journal, skipping advances the plan, and the cursor resumes after an interruption. Log a completed copy retains retrospective entry. The Progress overview compares the first recorded set across two distinct training days for the latest movement. Settings and Progress retain unit and weekly-goal preferences.
+Start in **Add**. Type a note, dictate, choose a file, or tap a sample. **Undo clear** restores the most recently cleared note until you enter another one. A restored sample stays in practice mode. After review, **Train from this note** starts an empty session. **Add to Log** records a workout you already finished.
+
+During training, compare the target with the log button. Changing eight reps to seven changes the button to **Log 135 lb × 7** for a 135 lb set. The plan advances on a skip, but only saved sets increase the logged count. At the end you can undo the last action, add another set or finish. The [testing guide](TESTING.md) covers these flows.
+
+Plans resume after relaunch or backup restore. Enter a new measurement or use the stopwatch for timed movements. The last completed session with sets can seed a new live workout. **Log a completed copy** still opens a review for retrospective entry. Progress compares the first recorded sets on two distinct days for the latest movement. Unit and weekly goal preferences live in Settings and Progress.
 
 New missing effort is stored as zero, outside the valid 1–10 RPE scale, and excluded from averages and effort-dependent coaching. Previously stored ratings, including deliberate eights and indistinguishable historical defaults, are preserved. Rest values describe timer targets. V7 introduced the live plan. V8 adds pending note targets. Backups containing these targets use format 2 so older apps cannot silently drop them. Other exports retain format 1.
 

@@ -119,40 +119,103 @@ struct TrainAgainButton: View {
 
 struct TrainingPlanSection: View {
     let session: WorkoutSession
-    @Query private var plans: [WorkoutTrainingPlan]
+    let plan: WorkoutTrainingPlan
     @Environment(\.modelContext) private var context
     @State private var failure: String?
-    init(session: WorkoutSession) {
-        self.session = session
-        let id = session.id
-        _plans = Query(filter: #Predicate<WorkoutTrainingPlan> { $0.sessionID == id })
-    }
 
     var body: some View {
-        Group {
-            if let plan = plans.first {
-                if plan.sourceSetIDs.indices.contains(plan.cursor) {
-                    let targetID = plan.sourceSetIDs[plan.cursor]
-                    Section("Next set · \(plan.cursor + 1) of \(plan.sourceSetIDs.count)") {
-                        TrainingTargetRow(plan: plan, session: session, targetID: targetID)
-                            .id(plan.cursor)
-                        Button("Skip this set") {
-                            plan.advance(confirmedID: nil)
-                            if !context.saveOrRollback() { failure = "Couldn’t skip this set." }
-                        }
+        Section {
+            VStack(alignment: .leading, spacing: MarbleSpacing.s) {
+                let ids = plan.sourceSetIDs
+                let count = session.entries.count
+                let pending = ids.indices.contains(plan.cursor)
+                let status = pending ? "Set \(plan.cursor + 1) of \(ids.count)" : "End of plan"
+                let logged = "\(count) \(count == 1 ? "set" : "sets") logged"
+                ViewThatFits(in: .horizontal) {
+                    HStack {
+                        Text(status).font(.headline)
+                        Spacer()
+                        Text(logged).font(.subheadline)
                     }
+                    VStack(alignment: .leading) {
+                        Text(status).font(.headline)
+                        Text(logged).font(.subheadline)
+                    }
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel("\(status), \(logged)")
+                .accessibilityIdentifier("Training.Progress")
+                ProgressView(value: Double(min(max(0, plan.cursor), ids.count)), total: Double(max(1, ids.count)))
+                    .tint(.primary)
+                    .accessibilityHidden(true)
+                if pending {
+                    TrainingTargetRow(plan: plan, session: session, targetID: ids[plan.cursor])
+                        .id(ids[plan.cursor])
+                    if ids.indices.contains(plan.cursor + 1) {
+                        UpcomingTarget(id: ids[plan.cursor + 1])
+                    }
+                } else {
+                    Text(count == 0 ? "No sets recorded. Add a set or finish this workout." :
+                         "Finish your workout or add another set.")
+                        .font(.body)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("Training.End")
                 }
                 if plan.lastActionIndex != nil {
-                    Button(plan.lastConfirmedID == nil ? "Undo skipped set" : "Undo last confirmation") {
+                    Button {
                         do { try plan.undoLastAction(in: session, context: context) }
                         catch { failure = error.localizedDescription }
+                    } label: {
+                        Label(plan.lastConfirmedID == nil ? "Undo skipped set" : "Undo last confirmation",
+                              systemImage: "arrow.uturn.backward")
+                            .font(.subheadline.weight(.medium))
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("Training.Undo")
                 }
             }
+            .padding(.vertical, MarbleSpacing.xs)
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
         }
+        .tint(.primary)
         .alert("Workout", isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })) {
             Button("OK", role: .cancel) {}
         } message: { Text(failure ?? "") }
+    }
+}
+
+/// Read just one target ahead. A missing or removed target is never counted as a completed set.
+private struct UpcomingTarget: View {
+    @Query private var entries: [SetEntry]
+    @Query private var notes: [NoteTrainingTarget]
+
+    init(id: UUID) {
+        _entries = Query(filter: #Predicate<SetEntry> { $0.id == id })
+        _notes = Query(filter: #Predicate<NoteTrainingTarget> { $0.id == id })
+    }
+
+    var body: some View {
+        if let target = notes.first.flatMap(TrainingTarget.init(note:)) ?? entries.first.map(TrainingTarget.init(previous:)) {
+            let set = target.set
+            // A past sprint may have tenths in a separate record. Keep the preview
+            // to the exercise name for timed work and show precision on its turn.
+            let metrics = set.durationSeconds == nil ? SetRowView.performanceText(
+                exercise: target.exercise, weight: set.weight, weightUnit: set.weightUnit, reps: set.reps,
+                distance: set.distance, distanceUnit: set.distanceUnit, durationSeconds: nil,
+                sprintDetail: nil, emptyLabel: "") : ""
+            let suffix = metrics.isEmpty ? "" : " · " + metrics
+            let summary = "Up next · \(target.exercise.name)\(suffix)"
+            Label(summary, systemImage: "arrow.right")
+                .font(.subheadline)
+                .fixedSize(horizontal: false, vertical: true)
+                .foregroundStyle(.primary)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(summary)
+                .accessibilityIdentifier("Training.Next")
+        }
     }
 }
 
@@ -182,75 +245,146 @@ private struct TrainingTargetRow: View {
 
     var body: some View {
         if let source = noteTargets.first.flatMap(TrainingTarget.init(note:)) ?? matches.first.map(TrainingTarget.init(previous:)) {
-            Text(source.exercise.name).font(.headline)
-            if let previous = source.previous {
-                Text("Last time · " + previous.performedAt.formatted(date: .abbreviated, time: .omitted)).font(.subheadline)
-            } else {
-                Text("From your note").font(.subheadline)
+            VStack(alignment: .leading, spacing: MarbleSpacing.xs) {
+                Text(source.exercise.name)
+                    .font(.title2.bold())
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("Training.Exercise")
+                let target = SetRowView.performanceText(exercise: source.exercise, weight: source.set.weight,
+                    weightUnit: source.set.weightUnit, reps: source.set.reps, distance: source.set.distance,
+                    distanceUnit: source.set.distanceUnit, durationSeconds: source.set.durationSeconds,
+                    sprintDetail: priorPrecision(source), emptyLabel: "One set")
+                if let previous = source.previous {
+                    Text("Last time · \(previous.performedAt.formatted(date: .abbreviated, time: .omitted))")
+                        .font(.subheadline)
+                } else {
+                    Text("Target from your note").font(.subheadline)
+                }
+                Text(target)
+                    .font(.largeTitle.bold().monospacedDigit())
+                    .accessibilityIdentifier("Training.Target")
                 if let notes = source.set.notes, !notes.isEmpty { Text(notes).font(.body) }
                 if let effort = source.set.difficulty { Text("Planned effort · RPE \(effort)").font(.subheadline) }
             }
-            Text(SetRowView.performanceText(exercise: source.exercise, weight: source.set.weight, weightUnit: source.set.weightUnit,
-                                            reps: source.set.reps, distance: source.set.distance, distanceUnit: source.set.distanceUnit,
-                                            durationSeconds: source.set.durationSeconds, sprintDetail: priorPrecision(source), emptyLabel: "One set"))
-                .font(.title2.monospacedDigit().weight(.semibold))
-                .fixedSize(horizontal: false, vertical: true)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.top, MarbleSpacing.xs)
+            Divider()
             if let previousReps = source.set.reps, !isEditing {
                 Stepper(value: Binding(get: { reps ?? previousReps }, set: { reps = $0 }), in: 0...100_000) {
                     Text("Reps today · \(reps ?? previousReps)")
+                        .font(.headline.monospacedDigit())
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                .frame(minHeight: 44)
                 .accessibilityIdentifier("Training.Reps")
             }
             if isEditing {
                 if source.set.weight != nil {
-                    TextField("Weight (\(source.set.weightUnit.symbol))", value: $weight, format: .number)
-                        .keyboardType(.decimalPad)
-                        .accessibilityLabel("Weight in \(source.set.weightUnit.symbol)")
+                    metric("Weight (\(source.set.weightUnit.symbol))", id: "Training.Weight") {
+                        TextField("Weight (\(source.set.weightUnit.symbol))", value: $weight, format: .number)
+                            .keyboardType(.decimalPad)
+                            .accessibilityLabel("Weight in \(source.set.weightUnit.symbol)")
+                    }
                 }
                 if source.set.reps != nil {
-                    TextField("Reps", value: $reps, format: .number).keyboardType(.numberPad)
-                        .accessibilityLabel("Reps")
+                    metric("Reps", id: "Training.RepsInput") {
+                        TextField("Reps", value: $reps, format: .number)
+                            .keyboardType(.numberPad)
+                            .accessibilityLabel("Reps")
+                    }
                 }
                 if source.set.distance != nil {
-                    TextField("Distance (\(source.set.distanceUnit.symbol))", value: $distance, format: .number)
-                        .keyboardType(.decimalPad)
-                        .accessibilityLabel("Distance in \(source.set.distanceUnit.symbol)")
+                    metric("Distance (\(source.set.distanceUnit.symbol))", id: "Training.Distance") {
+                        TextField("Distance (\(source.set.distanceUnit.symbol))", value: $distance, format: .number)
+                            .keyboardType(.decimalPad)
+                            .accessibilityLabel("Distance in \(source.set.distanceUnit.symbol)")
+                    }
                 }
-                Picker("Effort today", selection: $effort) {
-                    Text("Unrated").tag(0)
-                    ForEach(1...10, id: \.self) { value in Text("RPE \(value)").tag(value) }
-                }
-                .pickerStyle(.menu)
-                .accessibilityIdentifier("Training.Effort")
-            } else {
-                Button("Edit this set") {
-                    weight = source.exercise.displayedWeightInput(from: source.set.weight)
-                    reps = reps ?? source.set.reps
-                    distance = source.set.distance
-                    isEditing = true
+                LabeledContent("Effort today") {
+                    Picker("Effort today", selection: $effort) {
+                        Text("Unrated").tag(0)
+                        ForEach(1...10, id: \.self) { value in Text("RPE \(value)").tag(value) }
+                    }
+                    .labelsHidden()
+                    .accessibilityLabel("Effort today")
+                    .pickerStyle(.menu)
+                    .frame(minHeight: 44)
+                    .accessibilityIdentifier("Training.Effort")
                 }
             }
             if source.set.durationSeconds != nil {
-                TextField("Time today in seconds", value: $seconds, format: .number)
-                    .keyboardType(.decimalPad)
-                    .accessibilityLabel("Time today in seconds")
-                    .disabled(stopwatchRunning)
+                metric("Time today (sec)", id: "Training.Time") {
+                    TextField("Seconds", value: $seconds, format: .number)
+                        .keyboardType(.decimalPad)
+                        .accessibilityLabel("Time today in seconds")
+                        .disabled(stopwatchRunning)
+                }
                 SprintStopwatchView(tenths: Binding(
                     get: { seconds.flatMap { $0.isFinite && $0 >= 0 && $0 <= 86_400 ? SprintTiming.tenths(fromSeconds: $0) : nil } },
                     set: { seconds = $0.map { Double($0) / 10 } }
                 ), maximumTenths: priorPrecision(source) == nil ? 864_000 : SprintTiming.maxTenths,
                    onRunningChanged: { stopwatchRunning = $0 })
             }
-            Button("Confirm completed set", systemImage: "checkmark.circle.fill") {
+            if let error { Text(error).font(.callout).accessibilityIdentifier("Training.Error") }
+            Button {
                 confirm(source)
+            } label: {
+                Label(confirmationLabel(source), systemImage: "checkmark.circle.fill")
+                    .lineLimit(nil)
             }
             .buttonStyle(MarbleActionButtonStyle(expandsHorizontally: true, prominence: .primary))
             .disabled(stopwatchRunning || (source.set.durationSeconds != nil && (seconds ?? 0) <= 0))
             .accessibilityIdentifier("Training.Confirm")
-            if let error { Text(error).font(.footnote) }
+            let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout()) : AnyLayout(HStackLayout())
+            layout {
+                Button {
+                    weight = source.exercise.displayedWeightInput(from: source.set.weight)
+                    reps = isEditing ? nil : (reps ?? source.set.reps)
+                    distance = source.set.distance
+                    effort = 0
+                    error = nil
+                    isEditing.toggle()
+                } label: {
+                    Text(isEditing ? "Reset edits" : "Edit this set").lineLimit(nil)
+                }
+                .accessibilityIdentifier("Training.Edit")
+                skipButton
+            }
+            .buttonStyle(MarbleActionButtonStyle(expandsHorizontally: true))
         } else {
             Text("The previous set was removed. Skip it to continue.")
+            skipButton.buttonStyle(MarbleActionButtonStyle(expandsHorizontally: true))
+            if let error { Text(error) }
+        }
+    }
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var skipButton: some View {
+        Button {
+            guard session.isActive, plan.sourceSetIDs.indices.contains(plan.cursor),
+                  plan.sourceSetIDs[plan.cursor] == targetID else { return }
+            plan.advance(confirmedID: nil)
+            if !context.saveOrRollback() { error = "Couldn’t skip this set." }
+        } label: {
+            Text("Skip this set").lineLimit(nil)
+        }
+        .accessibilityIdentifier("Training.Skip")
+        .disabled(stopwatchRunning)
+    }
+
+    private func metric<V: View>(_ label: String, id: String, @ViewBuilder field: () -> V) -> some View {
+        let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
+        return layout {
+            Text(label).fixedSize(horizontal: false, vertical: true).accessibilityHidden(true)
+            if !dynamicTypeSize.isAccessibilitySize { Spacer() }
+            field()
+                .multilineTextAlignment(.trailing)
+                .padding(.horizontal, 12)
+                .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? .infinity : 150, minHeight: 48)
+                .background(Theme.controlFillColor(for: colorScheme), in: .rect(cornerRadius: 10))
+                .accessibilityIdentifier(id)
         }
     }
 
@@ -260,12 +394,30 @@ private struct TrainingTargetRow: View {
         return try? context.fetch(FetchDescriptor<SprintRepDetail>(predicate: #Predicate { $0.setEntryID == id })).first
     }
 
+    private func valuesToday(_ source: TrainingTarget) -> (weight: Double?, reps: Int?, distance: Double?) {
+        (isEditing ? source.exercise.storedWeight(from: weight) : source.set.weight,
+         isEditing ? reps : (reps ?? source.set.reps),
+         isEditing ? distance : source.set.distance)
+    }
+
+    private func confirmationLabel(_ source: TrainingTarget) -> String {
+        let actual = valuesToday(source)
+        guard source.set.durationSeconds == nil else {
+            return (seconds ?? 0) > 0 ? "Log timed set" : "Enter or time this set"
+        }
+        guard source.set.reps == nil || actual.reps != nil,
+              source.set.weight == nil || actual.weight != nil,
+              source.set.distance == nil || actual.distance != nil else { return "Confirm completed set" }
+        let metrics = SetRowView.performanceText(exercise: source.exercise, weight: actual.weight,
+            weightUnit: source.set.weightUnit, reps: actual.reps, distance: actual.distance,
+            distanceUnit: source.set.distanceUnit, durationSeconds: nil, sprintDetail: nil, emptyLabel: "completed set")
+        return "Log " + metrics
+    }
+
     private func confirm(_ source: TrainingTarget) {
         guard session.isActive, plan.sourceSetIDs.indices.contains(plan.cursor),
               plan.sourceSetIDs[plan.cursor] == targetID else { return }
-        let actualWeight = isEditing ? source.exercise.storedWeight(from: weight) : source.set.weight
-        let actualReps = isEditing ? reps : (reps ?? source.set.reps)
-        let actualDistance = isEditing ? distance : source.set.distance
+        let (actualWeight, actualReps, actualDistance) = valuesToday(source)
         guard source.set.durationSeconds == nil || seconds != nil else { return }
         let request = WorkoutCommands.LogRequest(exerciseID: source.exercise.id, exerciseName: source.exercise.name,
                                                 reps: actualReps, weight: actualWeight, distance: actualDistance,
@@ -294,6 +446,7 @@ private struct TrainingTargetRow: View {
             error = "Couldn’t save this set. Your target is still here."
             return
         }
+        MarbleHaptics.success()
         WorkoutCommands.donateLoggedExercise(entry)
         Task { await WorkoutActivityController.refresh() }
     }

@@ -4,6 +4,7 @@ final class WorkoutHistoryUITests: MarbleUITestCase {
     func testTrainDirectlyFromNoteLogsOnlyTheActualSet() {
         launchApp(fixtureMode: "empty", extraEnvironment: ["MARBLE_DRAFT_NAMESPACE": UUID().uuidString])
         let editor = waitForIdentifier("TextEntry.Editor", timeout: 8)
+        takeScreenshot("DefaultAdd")
         clearAndType(editor, text: "Bench Press 3x8 @ 135 lb")
         forceTap(waitForIdentifier("TextEntry.Keyboard.Done", timeout: 8))
         takeScreenshot("PlanNoteInput")
@@ -15,11 +16,21 @@ final class WorkoutHistoryUITests: MarbleUITestCase {
         let reps = app.steppers["Training.Reps"]
         waitFor(reps, timeout: 8)
         reps.buttons["Training.Reps-Decrement"].tap()
+        XCTAssertTrue(waitForIdentifier("Training.Progress").label.contains("0 sets logged"))
+        XCTAssertTrue(waitForIdentifier("Training.Next").label.contains("Bench Press"))
+        XCTAssertTrue(confirm.label.contains("135 lb × 7"))
         takeScreenshot("NotePlanFirstSet")
         forceTap(confirm)
-        let skip = app.buttons["Skip this set"]
+        let skip = app.buttons["Training.Skip"]
+        forceTap(skip)
+        XCTAssertTrue(waitForIdentifier("Training.Progress").label.contains("Set 3 of 3"))
+        forceTap(waitForIdentifier("Training.Undo"))
+        XCTAssertTrue(waitForIdentifier("Training.Progress").label.contains("Set 2 of 3"))
         forceTap(skip)
         forceTap(skip)
+        XCTAssertTrue(waitForIdentifier("Training.Progress").label.contains("1 set logged"))
+        XCTAssertTrue(waitForIdentifier("Training.End").exists)
+        takeScreenshot("EndOfPlan")
         let finish = waitForIdentifier("Workout.Finish", timeout: 8)
         scrollToElement(finish, in: app)
         forceTap(finish)
@@ -40,7 +51,8 @@ final class WorkoutHistoryUITests: MarbleUITestCase {
         forceTap(waitForIdentifier("TextEntry.TrainFromNote", timeout: 20))
         let confirm = waitForIdentifier("Training.Confirm", timeout: 12)
         XCTAssertFalse(confirm.isEnabled)
-        let time = app.textFields["Time today in seconds"]
+        takeScreenshot("TimedSet")
+        let time = app.textFields["Training.Time"]
         time.tap()
         time.typeText("32")
         forceTap(waitForIdentifier("Training.Keyboard.Done", timeout: 8))
@@ -48,7 +60,7 @@ final class WorkoutHistoryUITests: MarbleUITestCase {
         forceTap(confirm)
         XCTAssertTrue(waitForIdentifier("Training.Confirm", timeout: 8).exists)
         XCTAssertFalse(confirm.isEnabled)
-        XCTAssertTrue(app.buttons["Undo last confirmation"].exists)
+        XCTAssertTrue(app.buttons["Training.Undo"].exists)
     }
 
     func testNoteToNextWorkoutRecordsOnlyConfirmedSets() {
@@ -63,17 +75,21 @@ final class WorkoutHistoryUITests: MarbleUITestCase {
         let save = waitForIdentifier("TextEntry.Import", timeout: 20)
         takeScreenshot("2.8-review")
         forceTap(save)
-        forceTap(waitForIdentifier("TextEntry.Imported.AddAnother", timeout: 12))
+        let another = waitForIdentifier("TextEntry.Imported.AddAnother", timeout: 12)
+        takeScreenshot("Saved")
+        forceTap(another)
+        takeScreenshot("Returning")
         forceTap(waitForIdentifier("History.TrainAgain", timeout: 8))
         let confirm = waitForIdentifier("Training.Confirm", timeout: 12)
         takeScreenshot("2.8-train")
         forceTap(confirm)
-        forceTap(app.buttons["Edit this set"])
-        let reps = app.textFields["Reps"]
+        forceTap(app.buttons["Training.Edit"])
+        let reps = app.textFields["Training.RepsInput"]
         clearAndType(reps, text: "6")
+        takeScreenshot("EditedSet")
         forceTap(waitForIdentifier("Training.Keyboard.Done", timeout: 8))
         forceTap(waitForIdentifier("Training.Confirm", timeout: 8))
-        forceTap(app.buttons["Skip this set"])
+        forceTap(app.buttons["Training.Skip"])
         XCTAssertFalse(app.buttons["Training.Confirm"].exists)
         let finish = waitForIdentifier("Workout.Finish", timeout: 8)
         scrollToElement(finish, in: app)

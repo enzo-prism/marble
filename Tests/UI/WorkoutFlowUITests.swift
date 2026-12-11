@@ -1,6 +1,25 @@
 import XCTest
 
 final class WorkoutFlowUITests: MarbleUITestCase {
+    func testSampleSurvivesClearAndUndoWithoutBecomingRealHistory() {
+        launchApp(appearance: .dark, fixtureMode: "empty")
+        let sample = waitForIdentifier("WorkoutEntry.Example.Strength", timeout: 10)
+        takeScreenshot("SamplesDark")
+        forceTap(sample)
+        XCTAssertTrue(waitForIdentifier("WorkoutEntry.ExampleNotice").exists)
+        forceTap(waitForIdentifier("TextEntry.Clear"))
+        forceTap(waitForIdentifier("TextEntry.UndoClear"))
+        XCTAssertTrue(waitForIdentifier("WorkoutEntry.ExampleNotice").exists)
+        forceTap(waitForIdentifier("TextEntry.Preview"))
+        let finish = waitForIdentifier("TextEntry.Import", timeout: 20)
+        XCTAssertEqual(finish.label, "Finish example")
+        XCTAssertFalse(app.buttons["TextEntry.TrainFromNote"].exists)
+        takeScreenshot("SampleReviewDark")
+        forceTap(finish)
+        navigateToTab(.journal)
+        XCTAssertTrue(waitForIdentifier("Journal.StartChecklist").exists)
+    }
+
     func testStartWorkoutReachableFromDefaultAddTab() {
         launchApp(fixtureMode: "empty")
         navigateToTab(.addWorkout)
@@ -21,6 +40,7 @@ final class WorkoutFlowUITests: MarbleUITestCase {
         let editor = app.textViews["TextEntry.Editor"]
         waitFor(editor, timeout: 8)
         XCTAssertTrue(editor.isHittable)
+        takeScreenshot("AddLargeText")
         XCTAssertGreaterThan(editor.frame.height, 180, "The primary editor must remain useful at accessibility sizes")
         XCTAssertTrue(waitForIdentifier("TextEntry.Preview", timeout: 8).exists)
     }

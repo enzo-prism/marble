@@ -1,5 +1,14 @@
 # Marble Testing
 
+## Build 100 acceptance
+
+1. Open Add with an empty journal. Tap Strength, Clear, then Undo clear. Finish the example. Check that Log is empty. Repeat with a real note and verify its text returns. Try a long note, a mixed CSV and the system Paste action.
+2. Enter `Bench Press 3x8 @ 135 lb`. Check the detected count above the keyboard. Review the numbers and choose **Train from this note**. Expect zero logged sets. Reduce the first target to seven reps and check that the button reports 135 lb × 7. Confirm once, skip once, undo the skip and skip both remaining targets. Expect one logged set at the end and one seven-rep entry in History.
+3. Save a completed note, try a duplicate, then change the date. Check the last workout preview on Add. Train again, edit a weight and reps, reset the edits and confirm. For a timed movement, verify that starting the stopwatch prevents skipping and that a new target has no inherited time.
+4. Check light and dark appearances, large text, landscape, VoiceOver order and one-handed use on a physical iPhone. Check that a pending workout resumes after termination. Keep the physical signoff tied to the signed source and build number.
+
+The snapshot changes cover Add, the editor, recognition and larger exercise summaries. Keep the original recovery prompt and unrelated baselines. Run `make test`, `make ui` and `make audit` with the pinned runtime. Full release and physical checks still apply before public submission.
+
 ## Build 95 acceptance
 
 Start a training plan directly from a reviewed strength note. Verify zero journal sets and zero import receipts before the first confirmation. Change eight reps to seven, confirm once, skip the remaining targets and finish. The session and journal must each contain one actual set. Round-trip an active plan through backup, reopen storage, and test edited reps, optional effort and timed intervals. Check older stores, including 2.7.1 (92) and TestFlight 2.8 (94). Verify review and workout controls in light and dark at standard and largest text settings.

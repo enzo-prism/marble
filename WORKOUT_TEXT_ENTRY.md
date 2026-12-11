@@ -1,5 +1,15 @@
 # Add Workout: text fidelity and review
 
+## Add and live training · 2.8 (100)
+
+The editor groups File, Dictate and the system Paste action. Paste appears only when text is available. The app checks availability without reading clipboard contents. Exercise recognition stays local and runs after a typing pause. The preview shows up to eight recognized rows and four unresolved lines. Review remains the place to verify the complete workout.
+
+Samples are practice data. Clear stores a single in-memory undo value with the example flag. Another nonempty note supersedes that value. Undo does not restore a parsed review, survive a relaunch or write a completed session. At accessibility sizes the heading shortens to Note or Sample while retaining its full spoken name.
+
+The target stays fixed when the lifter edits today's reps. For untimed work, the confirmation label and the write share the same resolved load, reps and distance. The progress bar represents plan position, including skipped targets. The logged count uses the active session's actual entries, including extra sets. Undo reverses the most recent plan action. A timed set still requires a fresh value. The next exercise preview omits timed metrics to avoid implying a rounded sprint time is exact.
+
+Storage stays at V8. The review and confirmation designs use the existing draft, duplicate check, import ledger and workout transactions.
+
 ## Training directly from a note
 
 On Add, review one workout note, then choose Train from this note. The session starts now, even when the note contains an earlier date. Planned weight, reps, distance, duration and notes stay available at the gym. Planned effort and time are displayed as targets. Confirming a timed set requires a time recorded today. Start and stop the stopwatch or enter the value manually. Skipping and undo update the plan without inflating history. Starting a plan creates neither a completed workout nor an import-ledger entry. Examples, unresolved text and multi-workout imports stay in review. Each unresolved line has a labelled multiline field for corrections, with Try again and Keep in workout notes below it.

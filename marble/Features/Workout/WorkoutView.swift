@@ -10,6 +10,9 @@ struct WorkoutView: View {
     @Query(WorkoutSessionQueries.active)
     private var activeSessions: [WorkoutSession]
 
+    // Finishing removes the plan. Only attach controls for the current session.
+    @Query private var trainingPlans: [WorkoutTrainingPlan]
+
     @Query(WorkoutSessionQueries.recentCompleted)
     private var recentSessions: [WorkoutSession]
 
@@ -39,9 +42,13 @@ struct WorkoutView: View {
 
                 List {
                 if let activeSession {
-                    TrainingPlanSection(session: activeSession)
+                    let training = trainingPlans.first { $0.sessionID == activeSession.id }
+                    if let training {
+                        TrainingPlanSection(session: activeSession, plan: training)
+                    }
                     ActiveWorkoutSection(
                         session: activeSession,
+                        training: training,
                         plannedSets: todayPlannedSets,
                         sprintPrescriptions: sprintPrescriptions,
                         sprintVariants: sprintVariants,
@@ -152,7 +159,9 @@ struct WorkoutView: View {
             Button("Cancel", role: .cancel) {}
                 .accessibilityIdentifier("Workout.Finish.Cancel")
         } message: {
-            Text("Your sets stay in the Journal and this session becomes part of your workout history.")
+            let count = activeSession?.entries.count ?? 0
+            Text(count == 0 ? "No sets logged. Finishing ends this session without adding sets." :
+                "\(count) \(count == 1 ? "set stays" : "sets stay") in your log. Any remaining targets will be left out.")
         }
         .alert("Workout Error", isPresented: Binding(
             get: { errorMessage != nil },
@@ -283,6 +292,7 @@ struct WorkoutView: View {
 
 private struct ActiveWorkoutSection: View {
     let session: WorkoutSession
+    let training: WorkoutTrainingPlan?
     let plannedSets: [PlannedSet]
     let sprintPrescriptions: [SprintPrescription]
     let sprintVariants: [SprintVariant]
@@ -345,10 +355,12 @@ private struct ActiveWorkoutSection: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
-                HStack(spacing: MarbleSpacing.xs) {
+                let actions = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout()) : AnyLayout(HStackLayout(spacing: MarbleSpacing.xs))
+                actions {
                     addSetButton
                     Button("Finish", systemImage: "checkmark", action: onFinish)
-                        .buttonStyle(MarbleActionButtonStyle(expandsHorizontally: true))
+                        .buttonStyle(MarbleActionButtonStyle(expandsHorizontally: true,
+                            prominence: planFinished ? .primary : .standard))
                         .accessibilityIdentifier("Workout.Finish")
                 }
             }
@@ -367,7 +379,7 @@ private struct ActiveWorkoutSection: View {
                 .accessibilityHint("Logs the last weight and reps for this exercise")
             }
 
-            if session.orderedEntries.isEmpty {
+            if session.entries.isEmpty && training == nil {
                 EmptyStateView(title: "No sets yet", message: "Complete a planned set or add a set to begin.", systemImage: "plus.circle")
                     .listRowSeparator(.hidden)
                     .listRowBackground(Theme.backgroundColor(for: colorScheme))
@@ -387,10 +399,17 @@ private struct ActiveWorkoutSection: View {
         }
     }
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private var planFinished: Bool {
+        guard let training else { return false }
+        return training.cursor >= training.sourceSetIDs.count
+    }
+
     @ViewBuilder
     private var addSetButton: some View {
-        let button = Button("Add Set", systemImage: "plus", action: onAddSet)
-            .buttonStyle(MarbleActionButtonStyle(expandsHorizontally: true, prominence: .primary))
+        let button = Button(training == nil ? "Add Set" : "Extra set", systemImage: "plus", action: onAddSet)
+            .buttonStyle(MarbleActionButtonStyle(expandsHorizontally: true, prominence: training == nil ? .primary : .standard))
             .accessibilityIdentifier("Workout.AddSet")
         if let namespace = logSetZoomNamespace {
             button.matchedTransitionSource(id: "log-set", in: namespace)
