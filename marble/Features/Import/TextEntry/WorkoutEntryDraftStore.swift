@@ -2,6 +2,7 @@ import Foundation
 
 /// Separate from the workout database: recovery never inserts a workout.
 nonisolated struct WorkoutEntryDraft: Codable, Equatable, Sendable {
+    var isExample: Bool?
     var version = 1
     var text: String
     var phase: WorkoutTextEntryViewModel.Phase

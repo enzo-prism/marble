@@ -1,5 +1,11 @@
 # Add Workout: text fidelity and review
 
+## 2.8 review and next-session behavior
+
+Review starts with weights, units and reps. Missing RPE stays unreported. The unit chooser handles weights interpreted differently under lb and kg defaults. A training example returns to the editor without creating journal, session or ledger rows. CSV review counts excluded warm-ups, unreadable rows and rounded ratings and requires acknowledgment before a write. The original input remains available during review. A recognized export with zero working sets stays out of the free-text parser. Re-import still uses the existing workout identity.
+
+After a save, View workout opens that session. Train this again creates a new active session with uncompleted targets. Log a completed copy reviews a historical copy before saving. Timed targets ask for today's measured time.
+
 ## September 5, 2026 implementation
 
 An owner Notes paste exposed a data-loss bug: two count-only drills were rejected,
@@ -55,8 +61,9 @@ confirmation saves one completed session, and replay cannot duplicate it.
 Review begins with exercise/set totals and per-exercise summaries, followed by
 editable title, date, exercises, and metrics. Original input remains expandable.
 Native controls and a solid action area support light/dark and Dynamic Type.
-History details and Repeat preserve the saved source exercise/set order, including
-repeated movements; repeating opens a review draft before any new session is saved.
+History preserves the saved exercise and set order, including repeated movements.
+Train this again starts an empty session with ordered targets. Log a completed
+copy opens an editable review draft.
 
 Unresolved text is not disposable. The person can retry an edited line or explicitly
 keep it in workout notes. Saving a single workout or selected batch blocks while
@@ -64,9 +71,9 @@ unresolved lines remain. A partially successful retry does not erase the remaind
 or append duplicate partial results. Stable line IDs preserve edits when other rows
 are removed. Resolved notes and review corrections participate in draft recovery.
 
-The existing journal contract still defaults missing RPE to 8 and missing rest to
-the exercise default; review identifies those defaults. They are not extracted
-observations. Primary metrics remain nil when absent.
+An unanswered RPE stays unrated. The exercise’s rest target supplies the timer
+when a note omits rest. Earlier versions stored an 8 for some unanswered ratings,
+so existing ratings are preserved. Missing primary metrics stay empty.
 
 ## Apple Intelligence boundaries
 

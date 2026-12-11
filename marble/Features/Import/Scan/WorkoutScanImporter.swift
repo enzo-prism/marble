@@ -155,7 +155,7 @@ enum WorkoutScanImporter {
                     distance: set.distance,
                     distanceUnit: set.distanceUnit,
                     durationSeconds: set.durationSeconds,
-                    difficulty: set.difficulty ?? 8,
+                    difficulty: set.difficulty ?? 0,
                     restAfterSeconds: set.restSeconds ?? resolved.defaultRestSeconds,
                     notes: composedNote(source: source, originName: originName, userNote: set.notes)
                 )
@@ -204,6 +204,7 @@ enum WorkoutScanImporter {
                 entries: createdEntries
             )
             context.insert(session)
+            summary.savedSessionID = session.id
         }
 
         do {
@@ -272,6 +273,7 @@ enum WorkoutScanImporter {
             summary.importedWorkouts += one.importedWorkouts
             summary.importedSets += one.importedSets
             summary.skipped += one.skipped
+            if one.importedWorkouts > 0 { summary.savedSessionID = summary.importedWorkouts == 1 ? one.savedSessionID : nil }
             try afterItem?()
         }
         do {

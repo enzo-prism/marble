@@ -84,9 +84,7 @@ struct DayDetailsSheet: View {
     private var summaryText: String {
         let uniqueExercises = Set(entries.map { $0.exercise.id }).count
         let averageRPE: String = {
-            guard !entries.isEmpty else { return "-" }
-            let total = entries.reduce(0) { $0 + $1.difficulty }
-            let avg = Double(total) / Double(entries.count)
+            guard let avg = SetEntry.averageEffort(in: entries) else { return "—" }
             return String(format: "%.1f", avg)
         }()
         return "\(entries.count) sets · \(uniqueExercises) exercises · Avg RPE \(averageRPE)"
@@ -171,9 +169,7 @@ struct WeekDetailsSheet: View {
     private var summaryText: String {
         let uniqueExercises = Set(entries.map { $0.exercise.id }).count
         let averageRPE: String = {
-            guard !entries.isEmpty else { return "-" }
-            let total = entries.reduce(0) { $0 + $1.difficulty }
-            let avg = Double(total) / Double(entries.count)
+            guard let avg = SetEntry.averageEffort(in: entries) else { return "—" }
             return String(format: "%.1f", avg)
         }()
         return "\(entries.count) sets · \(uniqueExercises) exercises · Avg RPE \(averageRPE)"

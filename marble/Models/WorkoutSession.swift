@@ -46,6 +46,25 @@ extension WorkoutSession {
         max(0, (endedAt ?? AppEnvironment.now).timeIntervalSince(startedAt))
     }
 
+    var displayTitle: String {
+        guard title == "Imported workout" || title == "Scanned workout" else { return title }
+        let names = orderedEntries.map { $0.exercise.name }
+        guard let first = names.first else { return title }
+        let additional = Set(names).count - 1
+        return additional > 0 ? "\(first) + \(additional)" : first
+    }
+
+    var recordedDurationText: String? {
+        // The importer offsets sets by milliseconds to preserve their source order.
+        if let ledger = entries.first?.importedWorkout,
+           entries.allSatisfy({ $0.importedWorkout?.id == ledger.id }) {
+            guard let seconds = ledger.durationSeconds, seconds > 0 else { return nil }
+            return DateHelper.formattedDuration(seconds: seconds)
+        }
+        guard Int(duration) > 0 else { return nil }
+        return DateHelper.formattedDuration(seconds: Int(duration))
+    }
+
     var orderedEntries: [SetEntry] {
         entries.sorted { lhs, rhs in
             if lhs.performedAt == rhs.performedAt { return lhs.createdAt < rhs.createdAt }

@@ -238,7 +238,7 @@ struct TrendsPulseCard: View {
                 accent: TrendsPalette.effort.color(for: colorScheme),
                 value: String(format: "%.1f", effort),
                 unit: "RPE",
-                detail: Self.effortDescriptor(effort),
+                detail: "\(derived.filteredEntries.lazy.filter { $0.recordedEffort != nil }.count) of \(derived.filteredEntries.count) sets rated",
                 deltaPercent: nil,
                 deltaLabel: nil
             ))

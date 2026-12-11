@@ -140,6 +140,7 @@ struct WorkoutSessionDetailView: View {
     private var startsRepeatReview = false
     @Environment(\.modelContext) private var modelContext
     @Environment(\.colorScheme) private var colorScheme
+    @State private var showingTraining = false
     @State private var repeatDraft: RepeatPresentation?
     @State private var sprintDetails: [UUID: SprintRepDetail] = [:]
     @State private var showingPrecisionNotice = false
@@ -171,7 +172,7 @@ struct WorkoutSessionDetailView: View {
                         .font(.headline)
                         .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
                         .fixedSize(horizontal: false, vertical: true)
-                    Text("\(session.entries.count) sets · \(DateHelper.formattedDuration(seconds: Int(session.duration)))")
+                    Text(["\(session.entries.count) sets", session.recordedDurationText].compactMap { $0 }.joined(separator: " · "))
                         .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
                         .fixedSize(horizontal: false, vertical: true)
                     if let notes = session.notes, !notes.isEmpty {
@@ -182,6 +183,7 @@ struct WorkoutSessionDetailView: View {
                 }
                 .accessibilityElement(children: .combine)
                 .listRowSeparator(.hidden)
+                TrainAgainButton(source: session) { showingTraining = true }
                 Button {
                     if sprintDetails.isEmpty {
                         repeatDraft = RepeatPresentation(draft: WorkoutRepeatDraft.make(from: session))
@@ -189,7 +191,7 @@ struct WorkoutSessionDetailView: View {
                         showingPrecisionNotice = true
                     }
                 } label: {
-                    Text("Repeat Workout")
+                    Text("Log a completed copy")
                         .font(.headline)
                         .lineLimit(nil)
                         .fixedSize(horizontal: false, vertical: true)
@@ -227,14 +229,14 @@ struct WorkoutSessionDetailView: View {
         .scrollContentBackground(.hidden)
         .background(Theme.backgroundColor(for: colorScheme))
         .userActivity("Prism.marble.viewingWorkout") { activity in
-            activity.title = session.title
+            activity.title = session.displayTitle
             activity.appEntityIdentifier = EntityIdentifier(for: WorkoutSessionEntity(session))
         }
-        .navigationTitle(session.title)
+        .navigationTitle(session.displayTitle)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                ShareLink(item: WorkoutSessionEntity(session), preview: SharePreview(session.title)) {
+                ShareLink(item: WorkoutSessionEntity(session), preview: SharePreview(session.displayTitle)) {
                     Label("Share Workout", systemImage: "square.and.arrow.up")
                 }
                 .accessibilityIdentifier("History.Share")
@@ -269,6 +271,7 @@ struct WorkoutSessionDetailView: View {
         } message: {
             Text("This workout has sprint times measured in tenths. The copy uses rounded whole seconds, with exact previous times and targets kept in its notes. Your original times and targets stay saved.")
         }
+        .sheet(isPresented: $showingTraining) { WorkoutView() }
         .sheet(item: $repeatDraft) { presentation in
             WorkoutTextEntryView(initialReviewDraft: presentation.draft)
                 .presentationDetents([.large])

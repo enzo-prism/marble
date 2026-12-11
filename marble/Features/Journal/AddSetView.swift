@@ -35,7 +35,7 @@ struct AddSetView: View {
     @State private var distance: Double?
     @State private var distanceUnit: DistanceUnit = .meters
     @State private var durationSeconds: Int?
-    @State private var difficulty: Int = 8
+    @State private var difficulty: Int = 0
     @State private var restAfterSeconds: Int = 60
     @State private var notes: String = ""
     @State private var showDetails = false
@@ -767,7 +767,7 @@ struct AddSetView: View {
             items.append(LastTimeMetric(label: "Duration", value: DateHelper.formattedClockDuration(seconds: duration)))
         }
 
-        items.append(LastTimeMetric(label: "Rest", value: DateHelper.formattedDuration(seconds: entry.restAfterSeconds)))
+        items.append(LastTimeMetric(label: "Rest target", value: DateHelper.formattedDuration(seconds: entry.restAfterSeconds)))
         return items
     }
 
@@ -1004,7 +1004,7 @@ struct AddSetView: View {
             sequenceOutcomes = []
             refreshProgressionHint(for: variant)
             logDuration = true
-            difficulty = 8
+            difficulty = 0
             restAfterSeconds = exercise.defaultRestSeconds
             return
         }
@@ -1060,7 +1060,7 @@ struct AddSetView: View {
                 durationSeconds = nil
                 logDuration = false
             }
-            difficulty = lastEntry.difficulty
+            difficulty = 0
             restAfterSeconds = lastEntry.restAfterSeconds
             return
         }
@@ -1073,7 +1073,7 @@ struct AddSetView: View {
         logDistance = exercise.metrics.distanceIsRequired
         durationSeconds = exercise.metrics.durationIsRequired ? 60 : nil
         logDuration = exercise.metrics.durationIsRequired
-        difficulty = 8
+        difficulty = 0
         restAfterSeconds = exercise.defaultRestSeconds
     }
 

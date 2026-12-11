@@ -1,5 +1,11 @@
 # Marble Testing
 
+## 2.8 acceptance and product study
+
+Exercise a fresh install with an explicit-unit note and a bare weight, a disposable sample, an all-warm-up export, a mixed CSV and a repeated import. Check the journal, backup/restore, Progress, effort coverage and units. For live repeat, plan three sets, confirm eight and six, skip one, resume after termination, undo, and finish. Only completed sets count. Test a changed or deleted source, repeated Watch delivery, mixed units, large text, VoiceOver, and the prior public V6 store before release.
+
+For an opt-in usability study, observe six to eight people using their own redacted notes. Time launch to a correct first personal save, check the actual rows, and observe their next real workout. For a six- to twelve-week notebook, compare manual-entry time with paste plus correction and final verification against identical expected records. Use matched datasets and alternate the order. Report raw completion counts and the measured ratio. For the 14-day return metric, count first real saves with a full follow-up window and subsequent sessions on a distinct actual training day. Exclude backfills and examples. This procedure does not add production telemetry.
+
 ## Workout imports (2.7.1 build 93)
 
 - `ImportViewModelTests` covers source filtering, stable selection, bulk selection, retry and ledger writes. `TCXWorkoutFileTests` covers real file reads, multi-lap totals, weighted heart rate, incomplete exports and renamed files.

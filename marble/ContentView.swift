@@ -248,16 +248,8 @@ struct ContentView: View {
                 await ExerciseSpotlightIndex.reindexAll()
                 await WorkoutSessionSpotlightIndex.refresh()
             }
-            let onboarding = OnboardingGate.currentDecision()
-            if onboarding.marksCompleteSilently {
-                OnboardingGate.markComplete()
-            }
-            // Stamped before the cover appears, so force-quitting on page 2
-            // resumes onboarding next launch instead of losing it forever.
-            if onboarding.recordsOnboardingStarted {
-                OnboardingGate.markBegun()
-            }
-            showingOnboarding = onboarding.presentsOnboarding
+            // Preferences are available in Settings and Progress when they become relevant.
+            showingOnboarding = TestHooks.forceOnboarding
             if TestHooks.isUITesting || TestHooks.seedDemoFixtures {
                 if let tab = Self.tab(for: TestHooks.initialTab) {
                     tabSelection.selected = tab

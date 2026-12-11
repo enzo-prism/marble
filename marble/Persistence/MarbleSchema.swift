@@ -106,6 +106,12 @@ enum MarbleSchemaV6: VersionedSchema {
     }
 }
 
+/// Adds a persisted training cursor without modifying shipped entities.
+enum MarbleSchemaV7: VersionedSchema {
+    static var versionIdentifier: Schema.Version { Schema.Version(7, 0, 0) }
+    static var models: [any PersistentModel.Type] { MarbleSchemaV6.models + [WorkoutTrainingPlan.self] }
+}
+
 // MARK: - Migration plan
 
 /// Ordered list of schema versions plus the migration stages between them.
@@ -136,7 +142,8 @@ enum MarbleMigrationPlan: SchemaMigrationPlan {
             MarbleSchemaV3.self,
             MarbleSchemaV4.self,
             MarbleSchemaV5.self,
-            MarbleSchemaV6.self
+            MarbleSchemaV6.self,
+            MarbleSchemaV7.self
         ]
     }
 

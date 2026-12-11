@@ -7,6 +7,9 @@ nonisolated enum WorkoutCSVParser {
     struct ParseResult: Equatable, Sendable {
         var kind: WorkoutImportPayloadKind
         var workouts: [Workout]
+        var omittedWarmups: Int
+        var unrecognizedRows: Int
+        var roundedEfforts: Int
     }
 
     struct Workout: Equatable, Sendable {
@@ -18,7 +21,7 @@ nonisolated enum WorkoutCSVParser {
     /// Parses `text` when it looks like a Hevy or Strong export. Returns nil when
     /// the first non-empty line is not a known header row, so Notes pastes that
     /// happen to contain commas stay on the text path.
-    static func parse(_ text: String, defaultWeightUnit: WeightUnit = .lb) -> ParseResult? {
+    static func parse(_ text: String, defaultWeightUnit: WeightUnit = .lb, includeEmpty: Bool = false) -> ParseResult? {
         let lines = CSVRecords.records(in: text)
         guard let headerLine = lines.first else { return nil }
         let delimiter = CSVFields.delimiter(in: headerLine)
@@ -36,10 +39,23 @@ nonisolated enum WorkoutCSVParser {
         var groups: [GroupKey: Group] = [:]
         var order: [GroupKey] = []
 
+        var omittedWarmups = 0
+        var unrecognizedRows = 0
+        var roundedEfforts = 0
         for line in lines.dropFirst() {
             let fields = CSVFields.parse(line, delimiter: delimiter)
-            guard let row = Row(fields: fields, columns: columns) else { continue }
-            guard row.hasSetValues else { continue }
+            if let column = columns.setType, fields.indices.contains(column), CSVSetType.isWarmup(fields[column]) {
+                omittedWarmups += 1
+                continue
+            }
+            if fields.map(normalizeHeader) == headers { continue }
+            guard let row = Row(fields: fields, columns: columns), row.hasSetValues else {
+                unrecognizedRows += 1
+                continue
+            }
+            if let column = columns.rpe, fields.indices.contains(column),
+               let raw = CSVNumber.positiveDouble(fields[column], decimalComma: columns.decimalComma),
+               let rating = row.difficulty, Double(rating) != raw { roundedEfforts += 1 }
 
             let key = GroupKey(title: row.title, startRaw: row.startRaw)
             if groups[key] == nil {
@@ -47,14 +63,15 @@ nonisolated enum WorkoutCSVParser {
                 groups[key] = Group(title: row.title, start: row.startDate, startRaw: row.startRaw)
             }
             groups[key]?.append(row)
+            groups[key]?.sourceRows.append(line)
         }
 
         let workouts: [Workout] = order.compactMap { key in
             guard let group = groups[key] else { return nil }
             return group.makeWorkout(kind: kind)
         }
-        guard !workouts.isEmpty else { return nil }
-        return ParseResult(kind: kind, workouts: workouts)
+        guard includeEmpty || !workouts.isEmpty else { return nil }
+        return ParseResult(kind: kind, workouts: workouts, omittedWarmups: omittedWarmups, unrecognizedRows: unrecognizedRows, roundedEfforts: roundedEfforts)
     }
 
     // MARK: - Detection
@@ -235,9 +252,6 @@ nonisolated enum WorkoutCSVParser {
             }
 
             let setType = field(columns.setType)
-            // Warmup rows inflate volume and PRs; drop them. Drop sets and
-            // failure sets stay — they are real working sets.
-            if CSVSetType.isWarmup(setType) { return nil }
 
             title = field(columns.title)
             if title.isEmpty { title = "Imported workout" }
@@ -289,6 +303,7 @@ nonisolated enum WorkoutCSVParser {
         /// same lift twice) starts a new exercise so sort-by-index cannot
         /// interleave the two blocks.
         var runs: [ExerciseBucket] = []
+        var sourceRows: [String] = []
 
         mutating func append(_ row: Row) {
             if end == nil { end = row.endDate }
@@ -347,36 +362,10 @@ nonisolated enum WorkoutCSVParser {
             }
 
             let identity = "\(kind.rawValue)|\(title)|\(startRaw)"
-            let sourceText = reconstructedSource(draft: draft)
+            let sourceText = sourceRows.joined(separator: "\n")
             return Workout(identityKey: identity, sourceText: sourceText, draft: draft)
         }
 
-        private func reconstructedSource(draft: ParsedWorkoutDraft) -> String {
-            var lines: [String] = [draft.title]
-            if let start {
-                lines.append(CSVWorkoutDate.display.string(from: start))
-            }
-            for exercise in draft.exercises {
-                lines.append(exercise.name)
-                for (index, set) in exercise.sets.enumerated() {
-                    var parts = ["Set \(index + 1):"]
-                    if let weight = set.weight {
-                        parts.append("\(CSVNumber.display(weight)) \(set.weightUnit.symbol)")
-                    }
-                    if let reps = set.reps {
-                        parts.append("x \(reps)")
-                    }
-                    if let duration = set.durationSeconds {
-                        parts.append("\(duration)s")
-                    }
-                    if let distance = set.distance {
-                        parts.append("\(CSVNumber.display(distance)) \(set.distanceUnit.rawValue)")
-                    }
-                    lines.append(parts.joined(separator: " "))
-                }
-            }
-            return lines.joined(separator: "\n")
-        }
     }
 
     private struct ExerciseBucket {

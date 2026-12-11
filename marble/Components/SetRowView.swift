@@ -17,31 +17,7 @@ struct SetRowView: View {
         sprintGoal: SprintGoalSnapshot? = nil,
         sprintDetail: SprintRepDetail? = nil
     ) -> String {
-        var parts: [String] = []
-        if let weight = entry.weight {
-            let formattedWeight = entry.exercise.formattedWeightSummary(weight, unit: entry.weightUnit)
-            if let reps = entry.reps {
-                parts.append("\(formattedWeight) × \(reps)")
-            } else {
-                parts.append(formattedWeight)
-            }
-        }
-
-        if entry.weight == nil, let reps = entry.reps {
-            parts.append("\(reps) reps")
-        }
-
-        if let distance = entry.distance {
-            parts.append(entry.exercise.formattedDistanceSummary(distance, unit: entry.distanceUnit))
-        }
-
-        if let sprintDetail {
-            parts.append(SprintTiming.text(tenths: sprintDetail.durationTenths))
-        } else if let duration = entry.durationSeconds {
-            parts.append(DateHelper.formattedDuration(seconds: duration))
-        }
-
-        let summary = parts.isEmpty ? "Set recorded" : parts.joined(separator: " · ")
+        let summary = performanceText(entry, sprintDetail: sprintDetail)
         var prefix = prBadge.isEmpty ? "" : "\(prBadge.accessibilityDescription). "
         if let imported = entry.importedWorkout {
             prefix += "Imported from \(imported.displayOrigin). "
@@ -50,7 +26,8 @@ struct SetRowView: View {
             let evaluation = SprintGoalEvaluation.evaluate(snapshot: sprintGoal, entry: entry, detail: sprintDetail)
             prefix += "\(evaluation.status.title). Target \(evaluation.targetText). \(evaluation.reason). "
         }
-        return "\(prefix)\(entry.exercise.name), \(summary), RPE \(entry.difficulty), Rest \(entry.restAfterSeconds) seconds"
+        let effort = entry.recordedEffort.map { ", RPE \($0)" } ?? ""
+        return "\(prefix)\(entry.exercise.name), \(summary)\(effort), Rest target \(entry.restAfterSeconds) seconds"
     }
 
     init(
@@ -133,7 +110,9 @@ struct SetRowView: View {
         }
     }
 
-    private var summaryLine: String {
+    private var summaryLine: String { Self.performanceText(entry, sprintDetail: sprintDetail) }
+
+    static func performanceText(_ entry: SetEntry, sprintDetail: SprintRepDetail? = nil) -> String {
         var parts: [String] = []
         if let weight = entry.weight {
             let formattedWeight = entry.exercise.formattedWeightSummary(weight, unit: entry.weightUnit)
@@ -171,8 +150,8 @@ struct SetRowView: View {
         if let sprintGoal, let repetitionNumber = sprintGoal.repetitionNumber {
             parts.append("Rep \(repetitionNumber)/\(sprintGoal.repetitionCount)")
         }
-        parts.append("RPE \(entry.difficulty)")
-        parts.append("Rest \(rest)")
+        if let effort = entry.recordedEffort { parts.append("RPE \(effort)") }
+        parts.append("Rest target \(rest)")
         return parts.joined(separator: " · ")
     }
 

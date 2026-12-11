@@ -46,7 +46,7 @@ enum WorkoutRepeatDraft {
                 weight: entry.weight, weightUnit: entry.weightUnit, reps: entry.reps,
                 distance: entry.distance, distanceUnit: entry.distanceUnit,
                 durationSeconds: entry.durationSeconds, restSeconds: entry.restAfterSeconds,
-                difficulty: entry.difficulty, notes: notes
+                difficulty: entry.recordedEffort, notes: notes
             )
             if exercises.last?.libraryExerciseID == entry.exercise.id {
                 exercises[exercises.count - 1].sets.append(set)
@@ -56,6 +56,6 @@ enum WorkoutRepeatDraft {
                 ))
             }
         }
-        return ParsedWorkoutDraft(performedAt: now, notes: session.notes, title: session.title, exercises: exercises)
+        return ParsedWorkoutDraft(performedAt: now, notes: session.notes, title: session.displayTitle, exercises: exercises)
     }
 }

@@ -388,6 +388,7 @@ struct TrendsContentView: View {
                             }
                         } else {
                             VStack(alignment: .leading, spacing: MarbleSpacing.xl) {
+                                RecentExerciseComparison()
                                 TrendsShareCardView(rows: lifetimeTopExercises)
                                 .padding(.horizontal, MarbleSpacing.xs)
                                 ProgressQuoteFooter(

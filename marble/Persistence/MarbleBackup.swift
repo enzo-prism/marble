@@ -100,6 +100,9 @@ enum MarbleBackupService {
         let progressMedia = try context.fetch(FetchDescriptor<ProgressMediaAttachment>())
         let customNotifications = try context.fetch(FetchDescriptor<CustomNotification>())
 
+        let activeSessionIDs = Set(sessions.filter(\.isActive).map(\.id))
+        let trainingPlans = try context.fetch(FetchDescriptor<WorkoutTrainingPlan>())
+            .filter { activeSessionIDs.contains($0.sessionID) }
         let payload = Payload(
             formatVersion: currentVersion,
             exportedAt: resolvedNow,
@@ -120,7 +123,8 @@ enum MarbleBackupService {
             bodyMetrics: bodyMetrics.map(BodyMetricRecord.init),
             importedWorkouts: importedWorkouts.map(ImportedWorkoutRecord.init),
             progressMedia: progressMedia.map(ProgressMediaRecord.init),
-            customNotifications: customNotifications.map(CustomNotificationRecord.init)
+            customNotifications: customNotifications.map(CustomNotificationRecord.init),
+            trainingPlans: trainingPlans.map(TrainingPlanRecord.init)
         )
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
@@ -270,6 +274,13 @@ enum MarbleBackupService {
             ))
         }
 
+        let existingTrainingPlans = Set(try context.fetch(FetchDescriptor<WorkoutTrainingPlan>()).map(\.sessionID))
+        for record in payload.trainingPlans ?? [] where !existingTrainingPlans.contains(record.sessionID) {
+            let plan = WorkoutTrainingPlan(sessionID: record.sessionID, sourceSetIDs: record.sourceSetIDs, cursor: record.cursor)
+            plan.lastActionIndex = record.lastActionIndex
+            plan.lastConfirmedID = record.lastConfirmedID
+            context.insert(plan)
+        }
         let existingSessions = Dictionary(uniqueKeysWithValues: try context.fetch(FetchDescriptor<WorkoutSession>()).map { ($0.id, $0) })
         // Same "never steal an owned entry" rule as the import-ledger adoption
         // below. `WorkoutSession.entries` has no inverse, so adopting an entry
@@ -626,7 +637,11 @@ enum MarbleBackupService {
         let importedWorkouts = payload.importedWorkouts ?? []
         let importedEntryIDs = importedWorkouts.flatMap(\.entryIDs)
 
-        guard hasUniqueIDs(days, id: \.id),
+        let trainingPlans = payload.trainingPlans ?? []
+        let activeSessionIDs = Set(payload.sessions.filter { $0.endedAt == nil }.map(\.id))
+        guard hasUniqueIDs(trainingPlans, id: \.sessionID),
+              trainingPlans.allSatisfy({ activeSessionIDs.contains($0.sessionID) && (0...$0.sourceSetIDs.count).contains($0.cursor) }),
+              hasUniqueIDs(days, id: \.id),
               hasUniqueIDs(plannedSets, id: \.id),
               payload.sets.allSatisfy({ exerciseIDs.contains($0.exerciseID) }),
               payload.supplementEntries.allSatisfy({ supplementTypeIDs.contains($0.typeID) }),
@@ -738,6 +753,7 @@ private nonisolated struct Payload: Codable {
     /// See `ProgressMediaRecord` for the full rationale.
     let progressMedia: [ProgressMediaRecord]?
     let customNotifications: [CustomNotificationRecord]?
+    var trainingPlans: [TrainingPlanRecord]? = nil
 
     /// Exercise deletion used to leave its sprint variants behind, and every
     /// backup exported afterwards carried them. Such a variant belongs to no
@@ -1200,5 +1216,21 @@ nonisolated enum PersistenceRecoveryNotice {
 
     static func acknowledge() {
         UserDefaults.standard.set(true, forKey: acknowledgedKey)
+    }
+}
+
+private struct TrainingPlanRecord: Codable {
+    let sessionID: UUID
+    let sourceSetIDs: [UUID]
+    let cursor: Int
+    let lastActionIndex: Int?
+    let lastConfirmedID: UUID?
+
+    init(_ plan: WorkoutTrainingPlan) {
+        sessionID = plan.sessionID
+        sourceSetIDs = plan.sourceSetIDs
+        cursor = plan.cursor
+        lastActionIndex = plan.lastActionIndex
+        lastConfirmedID = plan.lastConfirmedID
     }
 }

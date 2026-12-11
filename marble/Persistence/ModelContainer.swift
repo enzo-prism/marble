@@ -34,7 +34,7 @@ enum PersistenceController {
         }
     }
 
-    private static var schema: Schema { Schema(versionedSchema: MarbleSchemaV6.self) }
+    private static var schema: Schema { Schema(versionedSchema: MarbleSchemaV7.self) }
 
     private static func makePersistentContainer(at url: URL) throws -> ModelContainer {
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)

@@ -39,6 +39,7 @@ struct WorkoutView: View {
 
                 List {
                 if let activeSession {
+                    TrainingPlanSection(session: activeSession)
                     ActiveWorkoutSection(
                         session: activeSession,
                         plannedSets: todayPlannedSets,
@@ -297,10 +298,10 @@ private struct ActiveWorkoutSection: View {
             VStack(alignment: .leading, spacing: MarbleSpacing.m) {
                 HStack(alignment: .firstTextBaseline) {
                     VStack(alignment: .leading, spacing: MarbleSpacing.xxs) {
-                        Text(session.title)
+                        Text(session.displayTitle)
                             .font(MarbleTypography.rowTitle)
-                        if TestHooks.isAppStoreScreenshotting {
-                            Text("48:12")
+                        if TestHooks.isAppStoreScreenshotting || TestHooks.isUITesting {
+                            Text(DateHelper.formattedDuration(seconds: max(0, Int(AppEnvironment.now.timeIntervalSince(session.startedAt)))))
                                 .font(MarbleTypography.rowSubtitle.monospacedDigit())
                                 .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
                         } else {
@@ -536,7 +537,7 @@ struct WorkoutSessionRow: View {
     var body: some View {
         HStack {
             VStack(alignment: .leading, spacing: MarbleSpacing.xxxs) {
-                Text(session.title)
+                Text(session.displayTitle)
                     .font(MarbleTypography.rowTitle)
                 Text(session.startedAt, format: .dateTime.weekday(.abbreviated).month(.abbreviated).day())
                     .font(MarbleTypography.rowMeta)
@@ -546,9 +547,11 @@ struct WorkoutSessionRow: View {
             VStack(alignment: .trailing, spacing: MarbleSpacing.xxxs) {
                 Text("\(session.entries.count) sets")
                     .font(MarbleTypography.rowSubtitle)
-                Text(DateHelper.formattedDuration(seconds: Int(session.duration)))
-                    .font(MarbleTypography.rowMeta)
-                    .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
+                if let duration = session.recordedDurationText {
+                    Text(duration)
+                        .font(MarbleTypography.rowMeta)
+                        .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
+                }
             }
         }
         .accessibilityElement(children: .combine)

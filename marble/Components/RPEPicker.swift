@@ -11,14 +11,14 @@ struct RPEPicker: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MarbleSpacing.xs) {
-            Text("Difficulty (RPE)")
+            Text("Effort (optional RPE)")
                 .font(MarbleTypography.sectionTitle)
                 .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
 
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: MarbleSpacing.xs), count: 5), spacing: MarbleSpacing.xs) {
                 ForEach(showAll ? fullRange : quickRange, id: \.self) { rating in
                     Button {
-                        value = rating
+                        value = value == rating ? 0 : rating
                     } label: {
                         MarbleChipLabel(title: "\(rating)", isSelected: value == rating, isDisabled: false, isExpanded: true)
                     }

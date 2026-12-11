@@ -11,8 +11,7 @@ nonisolated enum ReviewPrompt {
     nonisolated enum Event: Equatable {
         /// A workout session that was finished with at least one set.
         case finishedWorkout
-        /// An imported workout that actually saved sets. Only the first one
-        /// may open the dialog; later imports still count toward cooldown.
+        /// An imported workout that actually saved sets.
         case importedWorkout
         /// A set that beat an existing personal record (not the first-ever set).
         case personalRecord
@@ -24,77 +23,28 @@ nonisolated enum ReviewPrompt {
 
     nonisolated enum Key {
         static let lastRequestAt = "reviewPrompt.lastRequestAt"
-        static let successfulEventCount = "reviewPrompt.successfulEventCount"
-        static let didSaveImportedWorkout = "reviewPrompt.didSaveImportedWorkout"
+        static let firstSuccess = "reviewPrompt.firstSuccess"
     }
 
-    /// Pure gate. Tests drive this with explicit values so `.standard` stays clean.
-    ///
-    /// 1. UI testing never asks — a system dialog would cover every flow.
-    /// 2. A later import is not the "first imported workout" success.
-    /// 3. A request inside the cooldown window is skipped.
-    /// 4. Otherwise this success may ask.
-    nonisolated static func shouldRequest(
-        after event: Event,
-        lastRequestAt: Date?,
-        hasSavedImportedWorkout: Bool,
-        now: Date,
-        isUITesting: Bool
-    ) -> Bool {
-        if isUITesting { return false }
-        if event == .importedWorkout, hasSavedImportedWorkout { return false }
-        if let lastRequestAt, now.timeIntervalSince(lastRequestAt) < cooldown {
+    static func shouldRequest(firstSuccess: Date?, lastRequestAt: Date?, now: Date,
+                              calendar: Calendar = .current) -> Bool {
+        guard let firstSuccess, calendar.startOfDay(for: now) > calendar.startOfDay(for: firstSuccess) else {
             return false
         }
-        return true
+        return lastRequestAt.map { now.timeIntervalSince($0) >= cooldown } ?? true
     }
 
-    /// Same rules, read from a throwaway defaults suite.
-    nonisolated static func shouldRequest(
-        after event: Event,
-        defaults: UserDefaults,
-        now: Date,
-        isUITesting: Bool
-    ) -> Bool {
-        shouldRequest(
-            after: event,
-            lastRequestAt: defaults.object(forKey: Key.lastRequestAt) as? Date,
-            hasSavedImportedWorkout: defaults.bool(forKey: Key.didSaveImportedWorkout),
-            now: now,
-            isUITesting: isUITesting
-        )
-    }
-
-    /// Records the success and, when the gate opens and a window scene is
-    /// available, asks the system. Writes nothing under UI testing or XCTest
-    /// so a unit/UI run cannot leak flags or present a dialog.
     @MainActor
-    static func consider(
-        after event: Event,
-        defaults: UserDefaults = .standard,
-        now: Date = AppEnvironment.now,
-        isUITesting: Bool = TestHooks.isUITesting
-    ) {
+    static func consider(after event: Event, defaults: UserDefaults = .standard,
+                         now: Date = AppEnvironment.now, isUITesting: Bool = TestHooks.isUITesting) {
         guard !isUITesting, !isRunningInXCTest else { return }
-
-        let alreadyImported = defaults.bool(forKey: Key.didSaveImportedWorkout)
-        defaults.set(
-            defaults.integer(forKey: Key.successfulEventCount) + 1,
-            forKey: Key.successfulEventCount
-        )
-        if event == .importedWorkout {
-            defaults.set(true, forKey: Key.didSaveImportedWorkout)
+        let first = defaults.object(forKey: Key.firstSuccess) as? Date
+        if first == nil {
+            defaults.set(now, forKey: Key.firstSuccess)
+            return
         }
-
-        guard shouldRequest(
-            after: event,
-            lastRequestAt: defaults.object(forKey: Key.lastRequestAt) as? Date,
-            hasSavedImportedWorkout: event == .importedWorkout ? alreadyImported : alreadyImported,
-            now: now,
-            isUITesting: false
-        ) else { return }
-
-        guard requestSystemReview() else { return }
+        guard shouldRequest(firstSuccess: first, lastRequestAt: defaults.object(forKey: Key.lastRequestAt) as? Date,
+                            now: now), requestSystemReview() else { return }
         defaults.set(now, forKey: Key.lastRequestAt)
     }
 

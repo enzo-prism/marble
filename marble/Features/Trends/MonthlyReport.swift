@@ -259,20 +259,18 @@ enum MonthlyReportBuilder {
             sets = entries.count
 
             var volume = 0.0
-            var rpeTotal = 0
             var muscleCounts: [ExerciseCategory: Int] = [:]
             let muscleCategories = Set(LifterAnalytics.muscleGroupCategories)
             for entry in entries {
                 if let weight = entry.weight, let reps = entry.reps {
                     volume += PersonalRecords.kilograms(weight, unit: entry.weightUnit) * Double(reps)
                 }
-                rpeTotal += entry.difficulty
                 if muscleCategories.contains(entry.exercise.category) {
                     muscleCounts[entry.exercise.category, default: 0] += 1
                 }
             }
             volumeKilograms = volume
-            averageRPE = entries.isEmpty ? nil : Double(rpeTotal) / Double(entries.count)
+            averageRPE = SetEntry.averageEffort(in: entries)
 
             topMuscleGroups = muscleCounts
                 .sorted { lhs, rhs in

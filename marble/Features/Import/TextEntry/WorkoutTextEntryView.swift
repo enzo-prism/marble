@@ -22,13 +22,18 @@ struct WorkoutTextEntryView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.scenePhase) private var scenePhase
     @FocusState private var textFocused: Bool
+    @Query(WorkoutSessionQueries.recentCompleted) private var recentSessions: [WorkoutSession]
+    @Query(WorkoutSessionQueries.active) private var activeSessions: [WorkoutSession]
     @State private var showingDiscardDialog = false
     /// Whether the clipboard holds text worth offering a Paste button for.
     /// `hasStrings` reads no content, so it never trips the paste-permission
     /// prompt; refreshed when the sheet appears and when the app foregrounds.
     @State private var clipboardHasText = false
+    @State private var savedWorkout: WorkoutSession?
     @State private var showingWorkoutSources = false
     @State private var showingFileImporter = false
+    @State private var checkingUnit = false
+    @State private var showingUnitChoice = false
     @State private var showingDictation = false
     @State private var showingSharedInbox = false
     @State private var sharedWorkoutCount = 0
@@ -342,6 +347,18 @@ struct WorkoutTextEntryView: View {
                     }
                 }
 
+                if presentation == .primaryTab, viewModel.text.isEmpty, let onShowWorkout {
+                    if let active = activeSessions.first {
+                        Button("Resume " + active.displayTitle, action: onShowWorkout)
+                    } else if let last = recentSessions.first, !last.entries.isEmpty {
+                        VStack(alignment: .leading, spacing: MarbleSpacing.xs) {
+                            Text(last.displayTitle).font(MarbleTypography.rowTitle)
+                            Text(last.startedAt, format: .dateTime.month().day()).font(MarbleTypography.caption)
+                            TrainAgainButton(source: last, onOpen: onShowWorkout)
+                        }
+                    }
+                }
+
                 // The editor is the primary task, so it precedes explanatory
                 // copy and import shortcuts. This keeps it reachable on the
                 // first screen even at Accessibility XXXL.
@@ -359,7 +376,7 @@ struct WorkoutTextEntryView: View {
                     )
                     .overlay(alignment: .topLeading) {
                         if viewModel.text.isEmpty {
-                            Text("Bench press 3x8 @ 185 lb\nIncline press 3x10 @ 60 lb\nPlank 3x45 seconds")
+                            Text("For example: Bench press 3x8 @ 135 lb")
                                 .font(MarbleTypography.rowSubtitle)
                                 .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
                                 .padding(MarbleSpacing.s)
@@ -380,7 +397,7 @@ struct WorkoutTextEntryView: View {
                         return true
                     }
 
-                Text("Write it naturally. Marble turns your words into structured sets for you to review before saving.")
+                Text("Type or paste a note. It stays on this device, and you review every set before saving.")
                     .font(MarbleTypography.rowMeta)
                     .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
                     .fixedSize(horizontal: false, vertical: true)
@@ -421,15 +438,15 @@ struct WorkoutTextEntryView: View {
                 if viewModel.text.isEmpty {
                     Menu {
                         Button("Strength workout") {
-                            viewModel.startNewWorkout(with: "Bench press 3 sets of 8 at 185 lb, resting 90 seconds\nIncline dumbbell press 3x10 @ 60 lb\nPlank 3x45 seconds")
+                            viewModel.startNewWorkout(with: "Bench press 3 sets of 8 at 185 lb, resting 90 seconds\nIncline dumbbell press 3x10 @ 60 lb\nPlank 3x45 seconds", example: true)
                         }
                         .accessibilityIdentifier("WorkoutEntry.Example.Strength")
                         Button("Run") {
-                            viewModel.startNewWorkout(with: "Easy run today: 5 kilometers in 28 minutes")
+                            viewModel.startNewWorkout(with: "Easy run today: 5 kilometers in 28 minutes", example: true)
                         }
                         .accessibilityIdentifier("WorkoutEntry.Example.Run")
                         Button("Multiple days") {
-                            viewModel.startNewWorkout(with: "Monday — Push\nBench 3x8 @ 185 lb\nCable fly 3x12\n\nWednesday — Pull\nDeadlift 3x5 @ 225 lb\nPull ups 3x8")
+                            viewModel.startNewWorkout(with: "Monday — Push\nBench 3x8 @ 185 lb\nCable fly 3x12\n\nWednesday — Pull\nDeadlift 3x5 @ 225 lb\nPull ups 3x8", example: true)
                         }
                         .accessibilityIdentifier("WorkoutEntry.Example.Multiple")
                     } label: {
@@ -474,7 +491,15 @@ struct WorkoutTextEntryView: View {
     private var reviewButton: some View {
         Button {
             textFocused = false
-            Task { await viewModel.preview(in: modelContext) }
+            let original = viewModel.text
+            checkingUnit = true
+            Task {
+                let needsUnit = await viewModel.needsUnitChoice()
+                checkingUnit = false
+                guard viewModel.text == original, viewModel.phase == .input else { return }
+                if needsUnit { showingUnitChoice = true }
+                else { await viewModel.preview(in: modelContext) }
+            }
         } label: {
             Text(previewButtonTitle)
         }
@@ -483,17 +508,26 @@ struct WorkoutTextEntryView: View {
             expandsHorizontally: true,
             prominence: .primary
         ))
-        .disabled(viewModel.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        .disabled(checkingUnit || viewModel.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         .padding(.horizontal, MarbleSpacing.m)
         .padding(.vertical, MarbleSpacing.s)
         .frame(maxWidth: MarbleLayout.formMaxWidth)
         .frame(maxWidth: .infinity)
         .background(Theme.backgroundColor(for: colorScheme))
         .accessibilityIdentifier("TextEntry.Preview")
+        .confirmationDialog("Which unit did you use for weights without a unit?", isPresented: $showingUnitChoice, titleVisibility: .visible) {
+            ForEach(WeightUnit.allCases) { unit in
+                Button(unit.symbol) {
+                    viewModel.chooseDefaultUnit(unit)
+                    Task { await viewModel.preview(in: modelContext) }
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        }
     }
 
     private var inputTitle: some View {
-        Text("Paste or type your workout")
+        Text("Paste your last workout")
             .font(MarbleTypography.emptyTitle)
             .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
     }
@@ -623,6 +657,7 @@ struct WorkoutTextEntryView: View {
         VStack(spacing: 0) {
             List {
                 Section {
+                    if viewModel.isExample { Text("Example · Nothing will be saved").font(.headline) }
                     Text(reviewSummary)
                         .font(MarbleTypography.rowTitle)
                         .fixedSize(horizontal: false, vertical: true)
@@ -637,6 +672,12 @@ struct WorkoutTextEntryView: View {
                     WorkoutReviewSectionHeader(title: "Your workout")
                 }
 
+                if let disclosure = viewModel.importDisclosure {
+                    Section("Import changes") {
+                        Text(disclosure)
+                        Toggle("Accept these changes", isOn: $viewModel.acceptedImportChanges)
+                    }
+                }
                 if !viewModel.unparsedLines.isEmpty {
                     Section {
                         ForEach(viewModel.unparsedReviewLines) { line in
@@ -778,7 +819,7 @@ struct WorkoutTextEntryView: View {
             expandsHorizontally: true,
             prominence: .primary
         ))
-        .disabled(!viewModel.canCommitWorkout)
+        .disabled(!viewModel.canCommitWorkout || (viewModel.importDisclosure != nil && !viewModel.acceptedImportChanges))
         .accessibilityIdentifier("TextEntry.Import")
         .padding(.horizontal, MarbleSpacing.m)
         .padding(.vertical, MarbleSpacing.s)
@@ -790,6 +831,11 @@ struct WorkoutTextEntryView: View {
     private func exerciseReviewSummary(_ exercise: ParsedExerciseDraft) -> String {
         let count = exercise.sets.count
         let summary = "\(exercise.trimmedName) · \(count) set\(count == 1 ? "" : "s")"
+        if let first = exercise.sets.first, let weight = first.weight,
+           exercise.sets.allSatisfy({ $0.weight == weight && $0.weightUnit == first.weightUnit && $0.reps != nil }) {
+            let reps = exercise.sets.compactMap(\.reps).map(String.init).joined(separator: ", ")
+            return "\(exercise.trimmedName) · \(weight.formatted()) \(first.weightUnit.symbol) × \(reps)"
+        }
         if exercise.sets.allSatisfy({ !$0.hasAnyValue }) {
             return summary + " · reps not specified"
         }
@@ -808,6 +854,7 @@ struct WorkoutTextEntryView: View {
     }
 
     private var importButtonTitle: String {
+        if viewModel.isExample { return "Finish example" }
         if !viewModel.unparsedLines.isEmpty { return "Review details" }
         let count = viewModel.draft.totalSetCount
         let destination = presentation == .primaryTab ? "Log" : "Journal"
@@ -826,6 +873,11 @@ struct WorkoutTextEntryView: View {
                     .font(MarbleTypography.emptyTitle)
                     .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
                     .accessibilityIdentifier("TextEntry.Imported")
+                if summary.importedWorkouts == 1, let first = viewModel.draft.importableExercises.first {
+                    Text(exerciseReviewSummary(first))
+                        .font(MarbleTypography.rowSubtitle)
+                        .multilineTextAlignment(.center)
+                }
                 if let volume = viewModel.celebration.volumeText {
                     Text("\(volume) total volume")
                         .font(MarbleTypography.rowSubtitle)
@@ -855,8 +907,21 @@ struct WorkoutTextEntryView: View {
                 }
             }
             if presentation == .primaryTab {
-                Button("View Log") { onShowJournal?() }
+                if let id = viewModel.lastSummary?.savedSessionID {
+                    Button("View workout") {
+                        savedWorkout = try? modelContext.fetch(FetchDescriptor<WorkoutSession>(predicate: #Predicate { $0.id == id })).first
+                        if savedWorkout == nil { onShowJournal?() }
+                    }
                     .buttonStyle(MarbleActionButtonStyle(prominence: .primary))
+                    .sheet(item: $savedWorkout) { session in
+                        NavigationStack {
+                            WorkoutSessionDetailView(session: session)
+                                .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { savedWorkout = nil } } }
+                        }
+                    }
+                }
+                Button("View Log") { onShowJournal?() }
+                    .buttonStyle(MarbleActionButtonStyle(prominence: viewModel.lastSummary?.savedSessionID == nil ? .primary : .standard))
                     .accessibilityIdentifier("TextEntry.Imported.ViewLog")
                     .padding(.top, MarbleSpacing.s)
 

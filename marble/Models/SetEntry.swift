@@ -39,7 +39,7 @@ final class SetEntry {
         distance: Double? = nil,
         distanceUnit: DistanceUnit = .meters,
         durationSeconds: Int? = nil,
-        difficulty: Int = 8,
+        difficulty: Int = 0,
         restAfterSeconds: Int,
         notes: String? = nil,
         createdAt: Date = Date(),
@@ -64,6 +64,21 @@ final class SetEntry {
 }
 
 extension SetEntry {
+    /// Zero represents an unanswered rating. Older recorded values stay intact.
+    var recordedEffort: Int? { (1...10).contains(difficulty) ? difficulty : nil }
+
+    static func averageEffort(in entries: [SetEntry]) -> Double? {
+        var total = 0
+        var count = 0
+        for entry in entries {
+            if let effort = entry.recordedEffort {
+                total += effort
+                count += 1
+            }
+        }
+        return count == 0 ? nil : Double(total) / Double(count)
+    }
+
     var distanceUnit: DistanceUnit {
         get { DistanceUnit(rawValue: distanceUnitRaw ?? "") ?? .meters }
         set { distanceUnitRaw = newValue == .meters ? nil : newValue.rawValue }

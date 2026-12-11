@@ -343,9 +343,7 @@ struct CalendarView: View {
     }
 
     private func averageRPE(for entries: [SetEntry]) -> String {
-        guard !entries.isEmpty else { return "-" }
-        let total = entries.reduce(0) { $0 + $1.difficulty }
-        let avg = Double(total) / Double(entries.count)
+        guard let avg = SetEntry.averageEffort(in: entries) else { return "—" }
         return String(format: "%.1f", avg)
     }
 
@@ -736,9 +734,7 @@ struct DaySummarySheet: View {
     }
 
     private var averageRPE: String {
-        guard !entries.isEmpty else { return "-" }
-        let total = entries.reduce(0) { $0 + $1.difficulty }
-        let avg = Double(total) / Double(entries.count)
+        guard let avg = SetEntry.averageEffort(in: entries) else { return "—" }
         return String(format: "%.1f", avg)
     }
 }

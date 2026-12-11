@@ -18,6 +18,7 @@ enum SetLogging {
     static func copySprintMetadata(
         from source: SetEntry,
         to destination: SetEntry,
+        measuredTenths: Int? = nil,
         in context: ModelContext
     ) {
         let sourceID = source.id
@@ -47,7 +48,7 @@ enum SetLogging {
         if let sourceDetail = (try? context.fetch(detailDescriptor))?.first {
             context.insert(SprintRepDetail(
                 setEntryID: destination.id,
-                durationTenths: sourceDetail.durationTenths,
+                durationTenths: measuredTenths ?? sourceDetail.durationTenths,
                 targetLowerTenths: sourceDetail.targetLowerTenths,
                 targetUpperTenths: sourceDetail.targetUpperTenths,
                 variantID: sourceDetail.variantID,

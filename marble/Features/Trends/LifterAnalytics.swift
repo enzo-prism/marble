@@ -32,7 +32,7 @@ nonisolated enum LifterAnalytics {
     static let oneRepMaxRepCap = 12
 
     /// Epley estimate, unit-normalized to kilograms. Deliberately NOT
-    /// RPE-adjusted: `difficulty` defaults to 8 in this app, so an RPE
+    /// RPE-adjusted: older journal entries can contain a default effort, so an RPE
     /// adjustment would silently inflate every estimate for users who never
     /// touch the dial. Returns nil for rep counts outside the valid window.
     static func estimatedOneRepMaxKilograms(weight: Double, unit: WeightUnit, reps: Int) -> Double? {

@@ -149,7 +149,7 @@ User notes append after that (`Imported from Hevy. paused`). Identical text or C
 identity re-imports stay unselected rather than duplicating. Re-scanning the same photo
 skips; the scan review copy says so.
 
-The deterministic parser also reads `RPE 8` / `rpe9` / `@RPE 8` on typed and scanned lines (not bare `@ 8`, which stays weight). Numbered session labels are titles, not exercises. Scan review can reorder exercises like Paste or Type. Blank RPE/rest in review save as 8 / the exercise default.
+The deterministic parser also reads `RPE 8` / `rpe9` / `@RPE 8` on typed and scanned lines (not bare `@ 8`, which stays weight). Numbered session labels are titles, not exercises. Scan review can reorder exercises like Paste or Type. A blank RPE stays unrated. A blank rest value uses the exercise’s timer target.
 
 Still out of scope: Share Extension, App Groups, a JSON workout schema, Foundation Models
 as the session splitter, Garmin reverse-engineering, `ImportSource.hevy` / `.strong`.

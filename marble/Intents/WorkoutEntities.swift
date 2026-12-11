@@ -99,7 +99,7 @@ nonisolated struct WorkoutSessionEntity: AppEntity, IndexedEntity, Transferable 
     @MainActor
     init(_ session: WorkoutSession) {
         id = session.id
-        title = session.title
+        title = session.displayTitle
         startedAt = session.startedAt
         endedAt = session.endedAt
         setCount = session.entries.count
@@ -108,7 +108,7 @@ nonisolated struct WorkoutSessionEntity: AppEntity, IndexedEntity, Transferable 
         let ids = session.entries.map(\.id)
         let details = (try? session.modelContext?.fetch(FetchDescriptor<SprintRepDetail>(predicate: #Predicate { ids.contains($0.setEntryID) }))) ?? []
         let timings = Dictionary(details.map { ($0.setEntryID, $0.durationTenths) }, uniquingKeysWith: { first, _ in first })
-        summary = (["\(session.title) — \(session.startedAt.formatted(date: .abbreviated, time: .shortened))", "\(setCount) sets"] + session.orderedEntries.map { LoggedSetEntity($0, durationTenths: timings[$0.id]).summary }).joined(separator: "\n")
+        summary = (["\(session.displayTitle) — \(session.startedAt.formatted(date: .abbreviated, time: .shortened))", "\(setCount) sets"] + session.orderedEntries.map { LoggedSetEntity($0, durationTenths: timings[$0.id]).summary }).joined(separator: "\n")
     }
 }
 

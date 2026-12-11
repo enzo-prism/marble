@@ -9,9 +9,7 @@ struct TrendDailySummary: Identifiable {
     var count: Int { entries.count }
     var uniqueExerciseCount: Int { Set(entries.map { $0.exercise.id }).count }
     var averageRPE: Double? {
-        guard !entries.isEmpty else { return nil }
-        let total = entries.reduce(0) { $0 + $1.difficulty }
-        return Double(total) / Double(entries.count)
+        SetEntry.averageEffort(in: entries)
     }
 
     var averageRPEText: String {
@@ -38,9 +36,7 @@ struct TrendWeeklySummary: Identifiable {
     var uniqueExerciseCount: Int { Set(entries.map { $0.exercise.id }).count }
     var totalVolumeScore: Double { weightedVolume + Double(repsVolume) + durationMinutes }
     var averageRPE: Double? {
-        guard !entries.isEmpty else { return nil }
-        let total = entries.reduce(0) { $0 + $1.difficulty }
-        return Double(total) / Double(entries.count)
+        SetEntry.averageEffort(in: entries)
     }
 
     var averageRPEText: String {

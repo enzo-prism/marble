@@ -129,7 +129,7 @@ nonisolated struct ParsedSetDraft: Equatable, Sendable, Identifiable, Codable {
     /// common case; the review screen only materializes a value here when the
     /// user explicitly overrides one set's date or time.
     var performedAt: Date?
-    /// RPE from a structured export. `nil` keeps the journal default of 8.
+    /// RPE from a structured export. `nil` leaves effort unreported.
     var difficulty: Int?
     /// Source note for this set (exercise notes, set notes, drop/failure tag).
     /// Provenance is composed at import time, not here.

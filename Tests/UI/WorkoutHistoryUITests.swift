@@ -1,6 +1,42 @@
 import XCTest
 
 final class WorkoutHistoryUITests: MarbleUITestCase {
+    func testNoteToNextWorkoutRecordsOnlyConfirmedSets() {
+        launchApp(fixtureMode: "empty", nowISO8601: "2026-12-10T18:00:00Z",
+                  extraEnvironment: ["MARBLE_DRAFT_NAMESPACE": UUID().uuidString])
+        navigateToTab(.addWorkout)
+        let editor = app.textViews["TextEntry.Editor"]
+        clearAndType(editor, text: "Yesterday\nBench Press 3x8 @ 135 lb")
+        forceTap(waitForIdentifier("TextEntry.Keyboard.Done", timeout: 8))
+        takeScreenshot("2.8-note")
+        forceTap(waitForIdentifier("TextEntry.Preview", timeout: 8))
+        let save = waitForIdentifier("TextEntry.Import", timeout: 20)
+        takeScreenshot("2.8-review")
+        forceTap(save)
+        forceTap(waitForIdentifier("TextEntry.Imported.AddAnother", timeout: 12))
+        forceTap(waitForIdentifier("History.TrainAgain", timeout: 8))
+        let confirm = waitForIdentifier("Training.Confirm", timeout: 12)
+        takeScreenshot("2.8-train")
+        forceTap(confirm)
+        forceTap(app.buttons["Edit this set"])
+        let reps = app.textFields["Reps"]
+        clearAndType(reps, text: "6")
+        dismissKeyboardIfPresent()
+        forceTap(waitForIdentifier("Training.Confirm", timeout: 8))
+        forceTap(app.buttons["Skip this set"])
+        XCTAssertFalse(app.buttons["Training.Confirm"].exists)
+        let finish = waitForIdentifier("Workout.Finish", timeout: 8)
+        scrollToElement(finish, in: app)
+        forceTap(finish)
+        forceTap(waitForIdentifier("Workout.Finish.Confirm", timeout: 8))
+        let completed = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "Workout.Recent.", "2 sets")).firstMatch
+        waitFor(completed, timeout: 10)
+        forceTap(completed)
+        let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "History.Set."))
+        XCTAssertEqual(rows.count, 2)
+        XCTAssertTrue(rows.allElementsBoundByIndex.contains { $0.label.contains("6") })
+    }
+
     func testRepeatWorkoutSupportsLargestAccessibilityText() {
         for appearance in [MarbleAppearance.light, MarbleAppearance.dark] {
             launchApp(

@@ -108,6 +108,7 @@ done
 base_version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$BASE_APP/Info.plist")"
 base_build="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$BASE_APP/Info.plist")"
 case "$BASE_REF" in
+    ae6699ac6e218814e835e713d77cc74ac0ed586f) expected_identity="2.7.1 (92)" ;;
     080d83445ef5c91b64da0559b88177b0857a8dc9) expected_identity="2.6.1 (84)" ;;
     80396c19481739184aaca00e5f175512b7a92ded) expected_identity="2.5 (77)" ;;
     9e8346f6cad4683991a78fbaf223baaf01e9f068) expected_identity="2.4 (61)" ;;
@@ -287,6 +288,11 @@ fi
 # not actually migrated — it has silently opened as the older schema.
 if ! sqlite3 "$STORE_PATH" ".tables" | tr ' ' '\n' | grep -Fxq 'ZBODYMETRICENTRY'; then
     echo "Candidate did not create the BodyMetricEntry table (V5 did not migrate)." >&2
+    exit 1
+fi
+
+if [[ "$(sqlite3 "$STORE_PATH" "SELECT count(*) FROM sqlite_master WHERE type='table' AND name='ZWORKOUTTRAININGPLAN'")" != 1 ]]; then
+    echo "Candidate did not create the WorkoutTrainingPlan table (V7 did not migrate)." >&2
     exit 1
 fi
 

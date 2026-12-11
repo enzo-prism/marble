@@ -38,7 +38,7 @@ enum LifterCoaching {
     struct ProgressionExposure: Identifiable, Equatable {
         let date: Date
         let e1RMKilograms: Double
-        let averageRPE: Double
+        let averageRPE: Double?
 
         var id: Date { date }
     }
@@ -105,8 +105,10 @@ enum LifterCoaching {
             let day = calendar.startOfDay(for: entry.performedAt)
             var accumulator = days[day] ?? DayAccumulator()
             accumulator.bestE1RM = max(accumulator.bestE1RM, estimate)
-            accumulator.rpeTotal += entry.difficulty
-            accumulator.setCount += 1
+            if let effort = entry.recordedEffort {
+                accumulator.rpeTotal += effort
+                accumulator.setCount += 1
+            }
             days[day] = accumulator
             if entry.performedAt >= latestPerformedAt {
                 latestPerformedAt = entry.performedAt
@@ -123,7 +125,7 @@ enum LifterCoaching {
                 e1RMKilograms: accumulator.bestE1RM,
                 averageRPE: accumulator.setCount > 0
                     ? Double(accumulator.rpeTotal) / Double(accumulator.setCount)
-                    : 0
+                    : nil
             )
         }
 
@@ -212,8 +214,9 @@ enum LifterCoaching {
         // Flat trend: only "adapted" when effort held steady or rose — a lift
         // that's flat while the lifter backed off is consolidating, not stuck.
         let half = exposures.count / 2
-        let earlier = exposures.prefix(exposures.count - half).map(\.averageRPE)
-        let recent = exposures.suffix(half).map(\.averageRPE)
+        let earlier = exposures.prefix(exposures.count - half).compactMap(\.averageRPE)
+        let recent = exposures.suffix(half).compactMap(\.averageRPE)
+        guard !earlier.isEmpty, !recent.isEmpty else { return .holding }
         let earlierMean = earlier.reduce(0, +) / Double(earlier.count)
         let recentMean = recent.reduce(0, +) / Double(recent.count)
         if recentMean >= earlierMean - effortMatchTolerance {
@@ -263,7 +266,8 @@ enum LifterCoaching {
 
         let reps = session.compactMap(\.reps)
         guard let minReps = reps.min(), minReps >= doubleProgressionRepCeiling else { return nil }
-        let averageRPE = Double(session.reduce(0) { $0 + $1.difficulty }) / Double(session.count)
+        guard session.allSatisfy({ $0.recordedEffort != nil }),
+              let averageRPE = SetEntry.averageEffort(in: session) else { return nil }
         guard averageRPE <= doubleProgressionMaxRPE else { return nil }
 
         let nextWeight = nextLoadSuggestion(after: weight, unit: unit)

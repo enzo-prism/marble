@@ -269,7 +269,7 @@ struct TrendsDerivedData {
             LifterAnalytics.oneRepMaxSeries(entries: filteredEntries, exercise: $0, calendar: calendar)
         }
         let repRangeBuckets = LifterAnalytics.repRangeDistribution(entries: filteredEntries)
-        let effortSummaries = consistencySummaries.filter { $0.count > 0 }
+        let effortSummaries = consistencySummaries.filter { $0.averageRPE != nil }
 
         // Coaching layer. Range entries say what the lifter is doing now;
         // history says where their records and streaks actually stand.
@@ -348,9 +348,7 @@ struct TrendsDerivedData {
             now: now,
             calendar: calendar
         )
-        let averageEffort: Double? = filteredEntries.isEmpty
-            ? nil
-            : Double(filteredEntries.reduce(0) { $0 + $1.difficulty }) / Double(filteredEntries.count)
+        let averageEffort: Double? = SetEntry.averageEffort(in: filteredEntries)
 
         return TrendsDerivedData(
             filteredEntries: filteredEntries,

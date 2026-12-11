@@ -1,6 +1,8 @@
 # Marble Release Handoff
 
-**App Store Connect state refreshed: 2026-11-29.**
+## 2.8 (94) — release preparation, December 10, 2026
+
+The public baseline is 2.7.1 (92). Build 93 is the preceding TestFlight upload. Build 94 contains first-run, import review, effort accounting and live repeat changes. App Review instructions and tester notes are under AppStore. Production verification uses the upload receipt, exact-candidate five-gate manifest and physical-device checklist. Distribution outcomes are recorded after Apple confirms them.
 
 ## Workout imports — 2.7.1 (93), internal TestFlight (2026-11-29)
 

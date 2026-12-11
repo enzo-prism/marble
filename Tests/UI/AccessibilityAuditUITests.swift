@@ -856,10 +856,10 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
     // This does not establish the emoji's contrast or replace VoiceOver testing.
     private var historyFixtureSummaries: [String] {
         [
-            "Squat, 245 lb × 5, RPE 8, Rest 150 seconds",
-            "Squat, 245 lb × 5, RPE 8, Rest 150 seconds",
-            "Squat, 255 lb × 3, RPE 9, Rest 150 seconds",
-            "Calf Raises, 90 lb × 12, RPE 6, Rest 60 seconds"
+            "Squat, 245 lb × 5, RPE 8, Rest target 150 seconds",
+            "Squat, 245 lb × 5, RPE 8, Rest target 150 seconds",
+            "Squat, 255 lb × 3, RPE 9, Rest target 150 seconds",
+            "Calf Raises, 90 lb × 12, RPE 6, Rest target 60 seconds"
         ]
     }
 

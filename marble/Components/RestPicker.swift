@@ -14,7 +14,7 @@ struct RestPicker: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MarbleSpacing.xs) {
-            Text("Rest")
+            Text("Rest target")
                 .font(MarbleTypography.sectionTitle)
                 .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
 

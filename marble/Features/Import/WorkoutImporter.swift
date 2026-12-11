@@ -20,6 +20,7 @@ nonisolated enum WorkoutImporterError: LocalizedError, Equatable {
 enum WorkoutImporter {
     struct Summary: Sendable, Equatable {
         var importedWorkouts: Int = 0
+        var savedSessionID: UUID?
         var importedSets: Int = 0
         var skipped: Int = 0
         /// Exercises the import had to create because no library row matched.

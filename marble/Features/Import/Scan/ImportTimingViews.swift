@@ -79,7 +79,7 @@ struct ImportDateSection: View {
                 if let durationLine {
                     Text(durationLine)
                 }
-                Text("Blank RPE saves as 8. Blank rest uses the exercise default.")
+                Text("Effort is optional. Blank rest uses the exercise’s timer target.")
             }
             .font(MarbleTypography.caption)
             .foregroundStyle(Theme.primaryTextColor(for: colorScheme))

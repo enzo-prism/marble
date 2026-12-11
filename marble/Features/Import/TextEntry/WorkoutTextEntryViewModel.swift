@@ -67,6 +67,9 @@ final class WorkoutTextEntryViewModel {
     typealias ImportHandler = (ParsedWorkoutDraft, String, ModelContext) throws -> WorkoutImporter.Summary
 
     private(set) var phase: Phase = .input { didSet { scheduleDraftSave() } }
+    private(set) var isExample = false
+    private(set) var importDisclosure: String?
+    var acceptedImportChanges = false
     var text = "" { didSet { scheduleDraftSave() } }
     var draft = ParsedWorkoutDraft() { didSet { scheduleDraftSave() } }
     private(set) var sessions: [WorkoutImportSession] = [] { didSet { scheduleDraftSave() } }
@@ -125,12 +128,12 @@ final class WorkoutTextEntryViewModel {
         var totalSets: Int = 0
     }
 
-    private let parser: WorkoutScanParsing
+    private var parser: WorkoutScanParsing
     /// Test seam: when nil, `commit` calls `WorkoutScanImporter` directly.
     private let importHandler: ImportHandler?
     /// Unit assumed for weights written without one ("Bench 3x8 @ 100") — the
     /// user's preferred unit, not a hardcoded lb.
-    private let defaultWeightUnit: WeightUnit
+    private var defaultWeightUnit: WeightUnit
     private var matcher = ExerciseMatcher(candidates: [])
     /// Bumped on every `preview` so a second tap cancels the in-flight parse.
     private var previewGeneration = 0
@@ -168,6 +171,8 @@ final class WorkoutTextEntryViewModel {
         do {
             guard let saved = try draftStore.load() else { return }
             text = saved.text
+            isExample = saved.isExample ?? false
+            readImportDisclosure(from: text)
             phase = saved.phase == .processing ? .input : saved.phase
             draft = saved.draft
             sessions = saved.sessions
@@ -222,7 +227,7 @@ final class WorkoutTextEntryViewModel {
             } else {
                 persistOpenReview()
                 try draftStore.save(WorkoutEntryDraft(
-                    text: text, phase: phase, draft: draft, sessions: sessions,
+                    isExample: isExample, text: text, phase: phase, draft: draft, sessions: sessions,
                     reviewingSessionID: reviewingSessionID, resolutions: resolutions,
                     externalID: externalID, unparsedLines: unparsedLines,
                     unparsedLineIDs: unparsedLineIDs
@@ -341,7 +346,47 @@ final class WorkoutTextEntryViewModel {
 
     // MARK: - Parse
 
+    func chooseDefaultUnit(_ unit: WeightUnit) {
+        defaultWeightUnit = unit
+        parser = FoundationModelsWorkoutScanParser(defaultWeightUnit: unit)
+        SharedDefaults.suite.set(unit.rawValue, forKey: SharedDefaults.Key.preferredWeightUnit)
+    }
+
+    func needsUnitChoice() async -> Bool {
+        guard SharedDefaults.suite.string(forKey: SharedDefaults.Key.preferredWeightUnit) == nil else { return false }
+        return await Self.hasImplicitWeightUnit(in: text, now: AppEnvironment.now)
+    }
+
+    @concurrent
+    private nonisolated static func hasImplicitWeightUnit(in text: String, now: Date) async -> Bool {
+        func weights(_ unit: WeightUnit) -> [WeightUnit] {
+            let segments = WorkoutImportOrchestrator.segments(from: text, referenceDate: now, defaultWeightUnit: unit)
+            return segments.flatMap { segment in
+                let draft = segment.draft ?? HandwrittenWorkoutParser.parseDetailed(segment.sourceText, referenceDate: now, defaultWeightUnit: unit).draft
+                return draft.exercises.flatMap { $0.sets.compactMap { $0.weight == nil ? nil : $0.weightUnit } }
+            }
+        }
+        return weights(.lb) != weights(.kg)
+    }
+
+    @discardableResult
+    private func readImportDisclosure(from text: String) -> Bool {
+        acceptedImportChanges = false
+        importDisclosure = nil
+        guard let csv = WorkoutCSVParser.parse(text, defaultWeightUnit: defaultWeightUnit, includeEmpty: true) else { return true }
+        var details: [String] = []
+        if csv.omittedWarmups > 0 { details.append("\(csv.omittedWarmups) warm-up rows excluded from working sets") }
+        if csv.unrecognizedRows > 0 { details.append("\(csv.unrecognizedRows) unreadable rows omitted") }
+        if csv.roundedEfforts > 0 { details.append("\(csv.roundedEfforts) effort ratings rounded to a whole number") }
+        if !details.isEmpty { importDisclosure = details.joined(separator: " · ") }
+        return !csv.workouts.isEmpty
+    }
+
     func preview(in context: ModelContext) async {
+        guard readImportDisclosure(from: text) else {
+            errorMessage = "No working sets to import. " + (importDisclosure ?? "Check the export.")
+            return
+        }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
             errorMessage = "Type or paste a workout first."
@@ -370,7 +415,11 @@ final class WorkoutTextEntryViewModel {
             guard generation == previewGeneration else { return }
             batchProgress = (index + 1, segments.count)
             parseStage = .readingNotation
-            let parsed = await parseSegment(segment, sessionCount: segments.count)
+            var parsed = await parseSegment(segment, sessionCount: segments.count)
+            if parsed.draft.title == Self.defaultTitle, let first = parsed.draft.importableExercises.first {
+                let extra = Set(parsed.draft.importableExercises.map(\.trimmedName)).count - 1
+                parsed.draft.title = extra == 0 ? first.trimmedName : "\(first.trimmedName) + \(extra)"
+            }
             let hasContent = parsed.draft.hasContent
             // Keep an unreadable block in a real multi-workout paste so the
             // review screen can point to it instead of silently dropping it.
@@ -949,6 +998,8 @@ final class WorkoutTextEntryViewModel {
     // MARK: - Commit
 
     func commit(into context: ModelContext) {
+        if isExample { reset(); return }
+        guard importDisclosure == nil || acceptedImportChanges else { return }
         persistOpenReview()
         guard saveDraftNow() else {
             errorMessage = "Save your draft successfully before adding this workout. Try saving again."
@@ -996,6 +1047,8 @@ final class WorkoutTextEntryViewModel {
     }
 
     func commitSelected(into context: ModelContext) {
+        if isExample { reset(); return }
+        guard importDisclosure == nil || acceptedImportChanges else { return }
         persistOpenReview()
         guard saveDraftNow() else {
             errorMessage = "Save your draft successfully before adding these workouts. Try saving again."
@@ -1208,6 +1261,9 @@ final class WorkoutTextEntryViewModel {
     }()
 
     func reset() {
+        isExample = false
+        importDisclosure = nil
+        acceptedImportChanges = false
         previewGeneration += 1
         hasRestoredDraft = false
         draftStorageMessage = nil
@@ -1235,8 +1291,9 @@ final class WorkoutTextEntryViewModel {
     /// Starts a fresh root-tab draft from a Shortcut or deep-link handoff.
     /// This is an explicit user action, so replacing any previous root draft is
     /// less surprising than silently appending unrelated workouts together.
-    func startNewWorkout(with initialText: String) {
+    func startNewWorkout(with initialText: String, example: Bool = false) {
         reset()
+        isExample = example
         text = initialText
     }
 }

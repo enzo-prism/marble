@@ -1,0 +1,27 @@
+{
+  "version": "2.8",
+  "build": "94",
+  "locale": "en-US",
+  "device": "iPhone 17 Pro Max, iOS 27.0",
+  "fixture": "Yesterday / Bench Press 3x8 @ 135 lb, captured in the note-to-next-workout UI test",
+  "screenshots": [
+    {
+      "order": 1,
+      "rawName": "01-workout-note",
+      "headline": "Paste your last workout.",
+      "supportingText": "Start with the notes you already keep."
+    },
+    {
+      "order": 2,
+      "rawName": "02-review-sets",
+      "headline": "Check every set.",
+      "supportingText": "Review your weights and reps before saving."
+    },
+    {
+      "order": 3,
+      "rawName": "03-train-again",
+      "headline": "Take it to the gym.",
+      "supportingText": "See your last set. Confirm what you do today."
+    }
+  ]
+}

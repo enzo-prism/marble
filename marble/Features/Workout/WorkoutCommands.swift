@@ -119,7 +119,7 @@ enum WorkoutCommands {
             distance: resolvedDistance,
             distanceUnit: resolvedDistanceUnit,
             durationSeconds: resolvedDuration,
-            difficulty: request.effort ?? lastEntry?.difficulty ?? 8,
+            difficulty: request.effort ?? 0,
             restAfterSeconds: lastEntry?.restAfterSeconds ?? model.defaultRestSeconds,
             // Notes are intentionally NOT inherited: a note about a previous set
             // silently reattached to a new one reads as a lie in the journal.
@@ -235,7 +235,12 @@ enum WorkoutCommands {
     static func repeatSet(_ source: SetEntry, into session: WorkoutSession?, requestID: UUID? = nil, in context: ModelContext) -> SetEntry? {
         let now = AppEnvironment.now
         let duplicate = source.duplicated(at: now)
+        duplicate.difficulty = 0
         if let requestID { duplicate.id = requestID }
+        if let session {
+            do { try WorkoutTrainingPlan.reconcileRepeat(duplicate, session: session, context: context) }
+            catch { return nil }
+        }
         context.insert(duplicate)
         SetLogging.copySprintMetadata(from: source, to: duplicate, in: context)
         guard commit(duplicate, session: session, in: context) else { return nil }

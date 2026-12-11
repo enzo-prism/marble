@@ -10,6 +10,13 @@ struct WorkoutTextBatchReview: View {
 
     var body: some View {
         List {
+            if viewModel.isExample { Text("Example · Nothing will be saved") }
+            if let disclosure = viewModel.importDisclosure {
+                Section("Import changes") {
+                    Text(disclosure)
+                    Toggle("Accept these changes", isOn: Bindable(viewModel).acceptedImportChanges)
+                }
+            }
             Section {
                 VStack(alignment: .leading, spacing: MarbleSpacing.xs) {
                     Text(summaryLine)
@@ -67,14 +74,14 @@ struct WorkoutTextBatchReview: View {
             Button {
                 onImport()
             } label: {
-                Text(importTitle)
+                Text(viewModel.isExample ? "Finish example" : importTitle)
             }
             .buttonStyle(MarbleActionButtonStyle(
                 isEnabledOverride: viewModel.canCommitSelectedSessions,
                 expandsHorizontally: true,
                 prominence: .primary
             ))
-            .disabled(!viewModel.canCommitSelectedSessions)
+            .disabled(!viewModel.canCommitSelectedSessions || (viewModel.importDisclosure != nil && !viewModel.acceptedImportChanges))
             .padding(.horizontal, MarbleSpacing.m)
             .padding(.vertical, MarbleSpacing.s)
             .background(Theme.backgroundColor(for: colorScheme))
