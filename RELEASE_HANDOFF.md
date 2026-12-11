@@ -2,6 +2,10 @@
 
 ## Train from a note — 2.8 (95)
 
+[Build 95](https://appstoreconnect.apple.com/apps/6757725234/testflight/ios/1981a56a-636c-4e7a-97d5-a17a86a18755) is valid and in internal TestFlight group A. The signed app, Watch app, widget and Share extension all report 2.8 (95). The release source is `b91a51ea4465c1057a6f43bc688cf74ba7535447` on `release/2.8-95`. The uploaded IPA has SHA-256 `1130c02da7c5e88ea9cd4a57eda88558725405fc80862950d7527c469a1deb24`. Apple’s strict TestFlight check returned zero issues after tester notes were verified.
+
+The App Store 2.8 draft has revised metadata, reviewer instructions and three new iPhone screenshots. All three checksums matched the local assets, and five earlier iPhone screenshots kept their original placement IDs. Public production was 2.7.1 (92) at this verification. [Release checks](https://github.com/enzo-prism/marble/actions/runs/48731939754) and physical acceptance govern submission.
+
 On Add, review “Bench Press 3x8 @ 135 lb” and choose Train from this note. Reduce the first set to seven reps, confirm it, skip the next two and finish. History should contain one seven-rep set. For “Plank 3x45s”, confirm becomes available after entering or timing today’s effort. Backup and restore preserve pending targets. Restoring an older backup after finishing preserves the completed state.
 
 The build 95 simulator run covering the unit suite and timed note flow passed 1,119 tests with 10 skips. The Pro Max tested direct note training and the largest-text review. The three-set note in the test fixture ended with one confirmed seven-rep set. The upgrade from internal 94 preserved the original store identity, its seeded workout and all 40 exercises.
