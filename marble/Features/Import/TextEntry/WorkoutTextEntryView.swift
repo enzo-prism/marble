@@ -325,7 +325,6 @@ struct WorkoutTextEntryView: View {
                     let title = viewModel.isExample ? "Sample note" : "Workout note"
                     Text(largeText ? (viewModel.isExample ? "Sample" : "Note") : title)
                         .font(largeText ? .headline : .title2.bold())
-                        .accessibilityLabel(title)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
                     Spacer(minLength: 0)

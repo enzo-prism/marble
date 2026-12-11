@@ -10,9 +10,6 @@ struct WorkoutView: View {
     @Query(WorkoutSessionQueries.active)
     private var activeSessions: [WorkoutSession]
 
-    // Finishing removes the plan. Only attach controls for the current session.
-    @Query private var trainingPlans: [WorkoutTrainingPlan]
-
     @Query(WorkoutSessionQueries.recentCompleted)
     private var recentSessions: [WorkoutSession]
 
@@ -42,21 +39,20 @@ struct WorkoutView: View {
 
                 List {
                 if let activeSession {
-                    let training = trainingPlans.first { $0.sessionID == activeSession.id }
-                    if let training {
-                        TrainingPlanSection(session: activeSession, plan: training)
+                    TrainingPlanSection(session: activeSession) { hasPlan, planFinished in
+                        ActiveWorkoutSection(
+                            session: activeSession,
+                            hasPlan: hasPlan,
+                            planFinished: planFinished,
+                            plannedSets: todayPlannedSets,
+                            sprintPrescriptions: sprintPrescriptions,
+                            sprintVariants: sprintVariants,
+                            onAddSet: openAddSet,
+                            onCompletePlanned: completePlannedSet,
+                            onRepeatSet: repeatSet,
+                            onFinish: { showingFinishConfirmation = true }
+                        )
                     }
-                    ActiveWorkoutSection(
-                        session: activeSession,
-                        training: training,
-                        plannedSets: todayPlannedSets,
-                        sprintPrescriptions: sprintPrescriptions,
-                        sprintVariants: sprintVariants,
-                        onAddSet: openAddSet,
-                        onCompletePlanned: completePlannedSet,
-                        onRepeatSet: repeatSet,
-                        onFinish: { showingFinishConfirmation = true }
-                    )
                 } else {
                     StartWorkoutSection(
                         title: suggestedTitle,
@@ -292,7 +288,8 @@ struct WorkoutView: View {
 
 private struct ActiveWorkoutSection: View {
     let session: WorkoutSession
-    let training: WorkoutTrainingPlan?
+    let hasPlan: Bool
+    let planFinished: Bool
     let plannedSets: [PlannedSet]
     let sprintPrescriptions: [SprintPrescription]
     let sprintVariants: [SprintVariant]
@@ -379,7 +376,7 @@ private struct ActiveWorkoutSection: View {
                 .accessibilityHint("Logs the last weight and reps for this exercise")
             }
 
-            if session.entries.isEmpty && training == nil {
+            if session.entries.isEmpty && !hasPlan {
                 EmptyStateView(title: "No sets yet", message: "Complete a planned set or add a set to begin.", systemImage: "plus.circle")
                     .listRowSeparator(.hidden)
                     .listRowBackground(Theme.backgroundColor(for: colorScheme))
@@ -401,15 +398,10 @@ private struct ActiveWorkoutSection: View {
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    private var planFinished: Bool {
-        guard let training else { return false }
-        return training.cursor >= training.sourceSetIDs.count
-    }
-
     @ViewBuilder
     private var addSetButton: some View {
-        let button = Button(training == nil ? "Add Set" : "Extra set", systemImage: "plus", action: onAddSet)
-            .buttonStyle(MarbleActionButtonStyle(expandsHorizontally: true, prominence: training == nil ? .primary : .standard))
+        let button = Button(!hasPlan ? "Add Set" : "Extra set", systemImage: "plus", action: onAddSet)
+            .buttonStyle(MarbleActionButtonStyle(expandsHorizontally: true, prominence: !hasPlan ? .primary : .standard))
             .accessibilityIdentifier("Workout.AddSet")
         if let namespace = logSetZoomNamespace {
             button.matchedTransitionSource(id: "log-set", in: namespace)

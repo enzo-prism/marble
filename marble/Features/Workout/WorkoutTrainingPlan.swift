@@ -117,13 +117,31 @@ struct TrainAgainButton: View {
     }
 }
 
-struct TrainingPlanSection: View {
+struct TrainingPlanSection<Actions: View>: View {
     let session: WorkoutSession
-    let plan: WorkoutTrainingPlan
+    private let actions: (Bool, Bool) -> Actions
+    @Query private var plans: [WorkoutTrainingPlan]
     @Environment(\.modelContext) private var context
     @State private var failure: String?
 
+    init(session: WorkoutSession, @ViewBuilder actions: @escaping (Bool, Bool) -> Actions) {
+        self.session = session
+        self.actions = actions
+        let id = session.id
+        _plans = Query(filter: #Predicate<WorkoutTrainingPlan> { $0.sessionID == id })
+    }
+
     var body: some View {
+        // Finishing deletes the plan. Outgoing list rows can still draw during
+        // the transition, so give the session controls values, never the model.
+        let plan = plans.first { $0.modelContext != nil && !$0.isDeleted }
+        if let plan {
+            targets(for: plan)
+        }
+        actions(plan != nil, plan.map { $0.cursor >= $0.sourceSetIDs.count } ?? false)
+    }
+
+    private func targets(for plan: WorkoutTrainingPlan) -> some View {
         Section {
             VStack(alignment: .leading, spacing: MarbleSpacing.s) {
                 let ids = plan.sourceSetIDs
@@ -208,13 +226,14 @@ private struct UpcomingTarget: View {
                 sprintDetail: nil, emptyLabel: "") : ""
             let suffix = metrics.isEmpty ? "" : " · " + metrics
             let summary = "Up next · \(target.exercise.name)\(suffix)"
-            Label(summary, systemImage: "arrow.right")
-                .font(.subheadline)
-                .fixedSize(horizontal: false, vertical: true)
-                .foregroundStyle(.primary)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(summary)
-                .accessibilityIdentifier("Training.Next")
+            HStack(alignment: .firstTextBaseline) {
+                Image(systemName: "arrow.right").accessibilityHidden(true)
+                Text(summary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("Training.Next")
+            }
+            .font(.subheadline)
+            .foregroundStyle(.primary)
         }
     }
 }
