@@ -2,7 +2,7 @@
 
 ## Training directly from a note
 
-On Add, review one workout note, then choose Train from this note. The session starts now, even when the note contains an earlier date. Planned weight, reps, distance, duration and notes stay available at the gym. Planned effort and time are displayed as targets. Confirming a timed set requires a time recorded today. Start and stop the stopwatch or enter the value manually. Skipping and undo update the plan without inflating history. Starting a plan creates neither a completed workout nor an import-ledger entry. Examples, unresolved text and multi-workout imports stay in review.
+On Add, review one workout note, then choose Train from this note. The session starts now, even when the note contains an earlier date. Planned weight, reps, distance, duration and notes stay available at the gym. Planned effort and time are displayed as targets. Confirming a timed set requires a time recorded today. Start and stop the stopwatch or enter the value manually. Skipping and undo update the plan without inflating history. Starting a plan creates neither a completed workout nor an import-ledger entry. Examples, unresolved text and multi-workout imports stay in review. Each unresolved line has a labelled multiline field for corrections, with Try again and Keep in workout notes below it.
 
 ## 2.8 review and next-session behavior
 

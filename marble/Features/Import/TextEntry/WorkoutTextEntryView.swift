@@ -1201,6 +1201,10 @@ private struct UnparsedLineRow: View {
         VStack(alignment: .leading, spacing: MarbleSpacing.s) {
             TextField("Workout detail", text: $editedText, axis: .vertical)
                 .font(MarbleTypography.rowSubtitle)
+                .lineLimit(2...)
+                .textFieldStyle(.roundedBorder)
+                .frame(minHeight: 44)
+                .accessibilityLabel("Workout detail \(index + 1)")
                 .onSubmit { onSubmit(editedText) }
                 .submitLabel(.done)
                 .accessibilityIdentifier("TextEntry.Unparsed.Line.\(index)")
@@ -1252,7 +1256,12 @@ private struct TextEntryExerciseSection: View {
 
     var body: some View {
         Section {
-            TextField("Exercise name", text: $exercise.name)
+            TextField("Exercise name", text: $exercise.name, axis: .vertical)
+                .lineLimit(1...4)
+                .textFieldStyle(.roundedBorder)
+                .controlSize(.large)
+                .frame(minHeight: 44, alignment: .leading)
+                .accessibilityLabel("Exercise name")
                 .font(MarbleTypography.rowTitle)
                 .onChange(of: exercise.name) { _, _ in onNameChanged() }
                 .accessibilityIdentifier("TextEntry.Exercise.Name.\(exercise.id.uuidString)")

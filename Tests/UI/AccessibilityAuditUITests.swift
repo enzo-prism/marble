@@ -110,6 +110,7 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
                 if unresolved {
                     let detail = app.descendants(matching: .any).matching(identifier: "TextEntry.Unparsed.Line.0").firstMatch
                     scrollToElement(detail, in: app.collectionViews.firstMatch)
+                    XCTAssertGreaterThanOrEqual(detail.frame.height, 44)
                 }
                 try runAudit(name: "WorkoutNotes_\(unresolved ? "Unresolved" : "Review")_\(appearance.envValue)_\(sizeLabel)")
                 let includeTime = app.switches["TextEntry.IncludeTime"]
@@ -124,6 +125,7 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
                 if auditControls.count == 1, !includeTime.exists {
                     scrollToElement(includeTime, in: list, maxSwipes: 16)
                 }
+                var previousBounds: CGRect?
                 for _ in 0..<24 {
                     let viewport = workoutNotesAuditViewport(list)
                     let distance: CGFloat
@@ -135,14 +137,24 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
                         }
                         if auditControls.allSatisfy({ $0.isHittable }) && viewport.contains(bounds) { break }
                         distance = min(max(viewport.midY - bounds.midY, -viewport.height * 0.4), viewport.height * 0.4)
+                        if let last = previousBounds, abs(bounds.midY - last.midY) < 1 {
+                            // A field or reorderable exercise row can consume a drag. A native
+                            // swipe starts scrolling without pressing and holding the row.
+                            previousBounds = nil
+                            if distance > 0 { list.swipeDown(velocity: .slow) }
+                            else { list.swipeUp(velocity: .slow) }
+                            continue
+                        }
+                        previousBounds = bounds
                     } else {
+                        previousBounds = nil
                         // List virtualizes offscreen rows. Move less than one viewport so a
                         // search for the earlier retry buttons cannot skip the later switch.
                         distance = viewport.height * (includeTime.exists ? 0.20 : -0.20)
                     }
                     let start = list.coordinate(withNormalizedOffset: .zero)
-                        .withOffset(CGVector(dx: viewport.midX - list.frame.minX, dy: viewport.midY - list.frame.minY))
-                    start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance)),
+                        .withOffset(CGVector(dx: viewport.maxX - list.frame.minX - 12, dy: viewport.midY - list.frame.minY))
+                    start.press(forDuration: 0, thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance)),
                                 withVelocity: .slow, thenHoldForDuration: 0.3)
                 }
                 for control in auditControls {
