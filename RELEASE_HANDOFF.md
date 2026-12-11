@@ -2,6 +2,10 @@
 
 ## Verification follow-up — 2.8 (96)
 
+[Build 96](https://appstoreconnect.apple.com/apps/6757725234/testflight/ios/ed02153e-f75f-4206-967f-380ec3e6ad9f) is valid, has verified en-US tester notes and is available to internal TestFlight group A. Strict TestFlight validation returned zero issues. The signed release source is `857ab5a0478aa986afd95c9ca7ce1d6aef3b5a46` on `release/2.8-96`. The uploaded IPA SHA-256 is `04f1957479d860dbfec4cd264b75228c6b0f35a0af6710ae2a3f639b8f055f98`.
+
+All 65 non-History snapshot cases passed. The two separate History runs passed at default and largest text sizes. The three review accessibility cases passed. The exact-source unit gate passed. [Candidate checks](https://github.com/enzo-prism/marble/actions/runs/48737523306) track the complete suite. Public submission requires build 96 physical acceptance and the verified full gate manifest. The public version at upload was 2.7.1 (92).
+
 Build 96 carries forward the build 95 app behavior and V8 storage format. The review summary now has a separate screenshot contrast test at default text size in both appearances. On iPhone 17 its rendered label measured 21:1 in light mode and 17:1 in dark mode. The native audit can scroll that label behind navigation, so the test repositions and measures the visible text whenever iOS flags it. The default Add tab reference now covers the shipped workout-note heading.
 
 ## Train from a note — 2.8 (95)
