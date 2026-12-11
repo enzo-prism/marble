@@ -2,6 +2,10 @@
 
 ## Duplicate review on compact iPhones — 2.8 (98)
 
+[Build 98 in TestFlight](https://appstoreconnect.apple.com/apps/6757725234/testflight/ios/3d3e9657-8194-4b4c-9628-8767d1d59418) is valid and available to internal group A. App Store Connect returned zero strict TestFlight validation issues. The en-US beta notes match the repository. The signed source, `e36ca1f0264f63d4333772588f7574813825feb1`, is on `release/2.8-98`. The uploaded IPA has SHA-256 `65aaa3d31f293f22c28432fdb2ca8bcba07f1d427bf349dca4f4edc7657bfc3d`.
+
+The unit run passed with 1,118 passes and ten skips. On iPhone 17, the same-day duplicate and changed-date flow passed, along with training directly from a note and recording only the performed set. Supplementary checks on the same app source positioned the rest value below the pinned header on iPhone 17 Pro Max and explicitly set the widget baselines to their reference text size. All ten supplementary tests passed. The changes after the signed release ref affect tests and this document. [Full release checks](https://github.com/enzo-prism/marble/actions/runs/48757624836) and build 98 physical iPhone acceptance govern submission. The public version at upload was 2.7.1 (92).
+
 Reviewing the same note twice on the same day shows the existing journal entry warning beside the workout summary. The save control reads “Already in your log.” Changing the training date rechecks the note and allows a new entry on that date. Same-day duplicate protection and the V8 storage schema carry forward.
 
 ## History review at largest text — 2.8 (97)
