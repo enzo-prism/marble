@@ -113,7 +113,11 @@ final class WorkoutHistoryUITests: MarbleUITestCase {
             XCTAssertGreaterThan(repeatButton.frame.width, 100)
             takeScreenshot("History_Repeat_XXXL_\(appearance.envValue)")
             repeatButton.tap()
-            XCTAssertTrue(waitForIdentifier("TextEntry.Title", timeout: 8).exists)
+            let summary = waitForIdentifier("TextEntry.ReviewSummary", timeout: 8)
+            XCTAssertEqual(summary.label, "2 exercises · 4 sets")
+            let title = app.descendants(matching: .any).matching(identifier: "TextEntry.Title").firstMatch
+            scrollToElement(title, in: app)
+            XCTAssertTrue(title.isHittable)
             XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "TextEntry.Imported").firstMatch.exists,
                            "Opening a repeat at largest text must still wait for confirmation")
         }

@@ -1,5 +1,9 @@
 # Marble Release Handoff
 
+## History review at largest text — 2.8 (97)
+
+The largest-text repeat test checks the sheet’s visible two-exercise, four-set review, scrolls to the editable title and requires that field to be reachable before saving. At this text size the summaries fill the first screen. Build 97 preserves build 96’s application behavior and schema.
+
 ## Verification follow-up — 2.8 (96)
 
 [Build 96](https://appstoreconnect.apple.com/apps/6757725234/testflight/ios/ed02153e-f75f-4206-967f-380ec3e6ad9f) is valid, has verified en-US tester notes and is available to internal TestFlight group A. Strict TestFlight validation returned zero issues. The signed release source is `857ab5a0478aa986afd95c9ca7ce1d6aef3b5a46` on `release/2.8-96`. The uploaded IPA SHA-256 is `04f1957479d860dbfec4cd264b75228c6b0f35a0af6710ae2a3f639b8f055f98`.
