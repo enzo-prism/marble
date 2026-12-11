@@ -2,7 +2,7 @@
 
 ## History review at largest text — 2.8 (97)
 
-The largest-text repeat test checks the sheet’s visible two-exercise, four-set review, scrolls to the editable title and requires that field to be reachable before saving. At this text size the summaries fill the first screen. Unrecognized note lines use a labelled, multiline correction field with a minimum 44-point hit target. Exercise names also wrap at large text sizes. Build 97 keeps the V8 storage schema.
+The largest-text repeat test checks the sheet’s visible two-exercise, four-set review, scrolls to the editable title and requires that field to be reachable before saving. At this text size the summaries fill the first screen. Unrecognized note lines use a labelled, multiline correction field with a minimum 44-point hit target. Exercise names also wrap at large text sizes. A count-only exercise shows “Reps unspecified” followed by its set count. The review audit repositions identified text into the visible list before measuring its rendered contrast against the 4.5:1 threshold. Build 97 keeps the V8 storage schema.
 
 ## Verification follow-up — 2.8 (96)
 

@@ -159,7 +159,10 @@ final class ImportFlowUITests: MarbleUITestCase {
         let second = app.descendants(matching: .any).matching(identifier: "TextEntry.Unparsed.Line.1").firstMatch
         scrollToElement(second, in: app.collectionViews.firstMatch)
         waitFor(second, timeout: 8)
-        clearAndType(second, text: "Second detail edited")
+        second.tap()
+        second.typeKey("a", modifierFlags: .command)
+        second.typeText("Second detail edited")
+        XCTAssertEqual(second.value as? String, "Second detail edited")
         dismissKeyboardIfPresent()
         let firstKeep = app.buttons["TextEntry.Unparsed.KeepNote.0"]
         scrollToElement(firstKeep, in: app.collectionViews.firstMatch)

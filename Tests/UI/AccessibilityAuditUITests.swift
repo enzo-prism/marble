@@ -152,10 +152,7 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
                         // search for the earlier retry buttons cannot skip the later switch.
                         distance = viewport.height * (includeTime.exists ? 0.20 : -0.20)
                     }
-                    let start = list.coordinate(withNormalizedOffset: .zero)
-                        .withOffset(CGVector(dx: viewport.maxX - list.frame.minX - 12, dy: viewport.midY - list.frame.minY))
-                    start.press(forDuration: 0, thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance)),
-                                withVelocity: .slow, thenHoldForDuration: 0.3)
+                    dragReviewList(list, in: viewport, by: distance)
                 }
                 for control in auditControls {
                     XCTAssertTrue(control.isHittable, "Expected a hittable control: \(control.identifier)")
@@ -164,6 +161,14 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
                 try runAudit(name: "WorkoutNotes_Timing_\(unresolved ? "Unresolved" : "Review")_\(appearance.envValue)_\(sizeLabel)")
             }
         }
+    }
+
+    private func dragReviewList(_ list: XCUIElement, in viewport: CGRect, by distance: CGFloat) {
+        // The inset gutter sits outside editable List rows and inside the scroll indicator.
+        let start = list.coordinate(withNormalizedOffset: .zero).withOffset(
+            CGVector(dx: viewport.maxX - list.frame.minX - 12, dy: viewport.midY - list.frame.minY))
+        start.press(forDuration: 0, thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance)),
+                    withVelocity: .slow, thenHoldForDuration: 0.3)
     }
 
     private func workoutNotesAuditViewport(_ list: XCUIElement) -> CGRect {
@@ -745,15 +750,10 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
             let nativePlainText = identity.type == .button && !identity.identifier.isEmpty
                 && ["Cancel", "Save", "Done"].contains(identity.label)
                 && app.navigationBars.buttons.matching(identifier: identity.identifier).firstMatch.exists
-            // Audit callbacks retain nodes while the footer verification above
-            // scrolls the List. Reposition only these text-only review components
-            // before measuring; never sample the navigation bar at an old row frame.
-            // Count-only guidance is also plain text: audit-v9 reports black
-            // text on white. Its exact rendered pixels must still meet 4.5:1.
-            let reviewSummary = nameHasReviewPrefix(auditName) && identity.type == .staticText
-                && (identity.identifier == "TextEntry.ReviewSummary"
-                    || identity.identifier.hasPrefix("TextEntry.ExerciseSummary.")
-                    || identity.identifier.hasPrefix("TextEntry.Exercise.CountOnly."))
+            // The OS can scroll this List while auditing it. For app-identified plain
+            // text, check the rendered label only after its full frame is visible.
+            let identifiedReviewText = nameHasReviewPrefix(auditName) && identity.type == .staticText
+                && identity.identifier.hasPrefix("TextEntry.") && !identity.label.isEmpty
             // Audit-v11's exact text frames measured 13.08, 21.0, 8.46 and
             // 12.63:1 respectively. Recheck each fresh rendering at 4.5:1.
             let editorPlainText = auditName.hasPrefix("ExerciseEditor_") && identity.type == .staticText
@@ -762,30 +762,35 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
                 && identity.label == "New exercise in your library"
             let reviewTimingLabel = nameHasReviewPrefix(auditName) && identity.type == .staticText
                 && identity.label == "Include Time"
-            guard investigated || nativePlainText || reviewSummary || editorPlainText || reviewLibraryGuidance || reviewFooter || reviewTimingLabel else { return true }
+            guard investigated || nativePlainText || identifiedReviewText || editorPlainText || reviewLibraryGuidance || reviewFooter || reviewTimingLabel else { return true }
             if (reviewLibraryGuidance || reviewTimingLabel) && reviewControl == nil { return true }
             let hitTarget = reviewControl ?? element
             if nameHasReviewPrefix(auditName), identity.type == .staticText {
                 let list = app.collectionViews.firstMatch
-                for _ in 0..<12 {
+                var lastY: CGFloat?
+                for attempt in 0..<20 {
                     guard list.exists else { return true }
                     let viewport = workoutNotesAuditViewport(list)
-                    if !element.exists {
-                        // Summary/menu rows precede the timing footer; footer
-                        // labels follow it. Reveal the correct side of the List.
-                        let start = list.coordinate(withNormalizedOffset: .zero)
-                            .withOffset(CGVector(dx: viewport.midX - list.frame.minX, dy: viewport.midY - list.frame.minY))
-                        let direction: CGFloat = reviewFooter ? -1 : 1
-                        start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: direction * viewport.height * 0.4)),
-                                    withVelocity: .slow, thenHoldForDuration: 0.3)
-                        continue
+                    let distance: CGFloat
+                    if element.exists {
+                        let frame = element.frame
+                        if hitTarget.isHittable && viewport.contains(frame) { break }
+                        distance = min(max(viewport.midY - frame.midY, -viewport.height * 0.4), viewport.height * 0.4)
+                        if let previous = lastY, abs(frame.midY - previous) < 1 {
+                            if distance > 0 { list.swipeDown(velocity: .slow) }
+                            else { list.swipeUp(velocity: .slow) }
+                            lastY = nil
+                            continue
+                        }
+                        lastY = frame.midY
+                    } else {
+                        // Reacquire lazy rows on either side of the original audit position.
+                        let startsBelow = reviewFooter || identity.identifier.hasPrefix("TextEntry.Exercise.CountOnly.")
+                        let towardLaterRows = attempt < 6 ? startsBelow : !startsBelow
+                        distance = (towardLaterRows ? -1 : 1) * viewport.height * 0.45
+                        lastY = nil
                     }
-                    if hitTarget.isHittable && viewport.contains(element.frame) { break }
-                    let distance = min(max(viewport.midY - element.frame.midY, -viewport.height * 0.4), viewport.height * 0.4)
-                    let start = list.coordinate(withNormalizedOffset: .zero)
-                        .withOffset(CGVector(dx: viewport.midX - list.frame.minX, dy: viewport.midY - list.frame.minY))
-                    start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance)),
-                                withVelocity: .slow, thenHoldForDuration: 0.3)
+                    dragReviewList(list, in: viewport, by: distance)
                 }
                 guard element.exists, hitTarget.isHittable, workoutNotesAuditViewport(list).contains(element.frame) else { return true }
             }

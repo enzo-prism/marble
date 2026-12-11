@@ -685,7 +685,7 @@ struct WorkoutTextEntryView: View {
                             .accessibilityIdentifier("TextEntry.ExerciseSummary.\(exercise.id.uuidString)")
                     }
                 } header: {
-                    WorkoutReviewSectionHeader(title: "Your workout")
+                    WorkoutReviewSectionHeader(title: "Your workout", identifier: "Summary")
                 }
 
                 if let disclosure = viewModel.importDisclosure {
@@ -704,17 +704,18 @@ struct WorkoutTextEntryView: View {
                             })
                         }
                     } header: {
-                        WorkoutReviewSectionHeader(title: "Keep every detail")
+                        WorkoutReviewSectionHeader(title: "Keep every detail", identifier: "Unresolved")
                     } footer: {
                         VStack(alignment: .leading, spacing: MarbleSpacing.xxs) {
                             if let note = viewModel.modelIssueNote {
                                 Text(note)
                                     .accessibilityIdentifier("TextEntry.ModelIssue")
                             }
-                            Text("These lines need a closer look. Edit and retry, or keep them in workout notes before saving.")
+                            Text("Edit the text and try again, or keep it in workout notes.")
+                                .accessibilityIdentifier("TextEntry.Unparsed.Guidance")
                         }
                         .font(MarbleTypography.caption)
-                        .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
+                        .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
                     }
                 }
 
@@ -726,7 +727,7 @@ struct WorkoutTextEntryView: View {
                         .accessibilityLabel("Workout title")
                         .accessibilityIdentifier("TextEntry.Title")
                 } header: {
-                    WorkoutReviewSectionHeader(title: "Workout")
+                    WorkoutReviewSectionHeader(title: "Workout", identifier: "Workout")
                 } footer: {
                     // Model reads are good but not exact; say so where the numbers
                     // are reviewed rather than implying the parse is certain.
@@ -1164,6 +1165,7 @@ struct WorkoutTextEntryView: View {
 /// Review headings stay legible at the scroll edges in both appearances.
 private struct WorkoutReviewSectionHeader: View {
     let title: String
+    let identifier: String
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
@@ -1172,6 +1174,7 @@ private struct WorkoutReviewSectionHeader: View {
             .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
             .fixedSize(horizontal: false, vertical: true)
             .background(Theme.backgroundColor(for: colorScheme))
+            .accessibilityIdentifier("TextEntry.SectionHeader." + identifier)
     }
 }
 
@@ -1276,7 +1279,7 @@ private struct TextEntryExerciseSection: View {
             )
 
             if !exercise.sets.isEmpty && exercise.sets.allSatisfy({ !$0.hasAnyValue }) {
-                Text("\(exercise.sets.count) sets recorded. Reps were not specified; you can leave them blank.")
+                Text("Reps unspecified · \(exercise.sets.count) \(exercise.sets.count == 1 ? "set" : "sets")")
                     .font(MarbleTypography.caption)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("TextEntry.Exercise.CountOnly.\(exercise.id.uuidString)")
@@ -1310,7 +1313,7 @@ private struct TextEntryExerciseSection: View {
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: MarbleSpacing.s))
                 : AnyLayout(HStackLayout(spacing: MarbleSpacing.s))
             layout {
-                WorkoutReviewSectionHeader(title: "Exercise")
+                WorkoutReviewSectionHeader(title: "Exercise", identifier: "Exercise." + exercise.id.uuidString)
                     .accessibilityIdentifier("TextEntry.Section.Exercise")
                 if !dynamicTypeSize.isAccessibilitySize { Spacer() }
                 HStack(spacing: MarbleSpacing.s) {
