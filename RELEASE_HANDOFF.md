@@ -1,5 +1,9 @@
 # Marble Release Handoff
 
+## Verification follow-up — 2.8 (96)
+
+Build 96 carries forward the build 95 app behavior and V8 storage format. The review summary now has a separate screenshot contrast test at default text size in both appearances. On iPhone 17 its rendered label measured 21:1 in light mode and 17:1 in dark mode. The native audit can scroll that label behind navigation, so the test repositions and measures the visible text whenever iOS flags it. The default Add tab reference now covers the shipped workout-note heading.
+
 ## Train from a note — 2.8 (95)
 
 [Build 95](https://appstoreconnect.apple.com/apps/6757725234/testflight/ios/1981a56a-636c-4e7a-97d5-a17a86a18755) is valid and in internal TestFlight group A. The signed app, Watch app, widget and Share extension all report 2.8 (95). The release source is `b91a51ea4465c1057a6f43bc688cf74ba7535447` on `release/2.8-95`. The uploaded IPA has SHA-256 `1130c02da7c5e88ea9cd4a57eda88558725405fc80862950d7527c469a1deb24`. Apple’s strict TestFlight check returned zero issues after tester notes were verified.

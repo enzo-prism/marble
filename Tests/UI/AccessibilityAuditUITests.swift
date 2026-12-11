@@ -49,6 +49,29 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
         }
     }
 
+    func testWorkoutReviewSummaryContrastInBothAppearances() throws {
+        for appearance in [MarbleAppearance.light, MarbleAppearance.dark] {
+            launchApp(appearance: appearance, fixtureMode: "empty", forceReduceTransparency: true,
+                      accessibilityAudit: true, extraEnvironment: ["MARBLE_DRAFT_NAMESPACE": UUID().uuidString])
+            clearAndType(waitForIdentifier("TextEntry.Editor", timeout: 8), text: "Bounds (2 sets)\nSprints 2 sets, 50m total")
+            dismissKeyboardIfPresent()
+            forceTap(waitForIdentifier("TextEntry.Preview", timeout: 8))
+            let summary = waitForIdentifier("TextEntry.ReviewSummary", timeout: 60)
+            XCTAssertEqual(summary.label, "1 exercise · 2 sets")
+            XCTAssertTrue(workoutNotesAuditViewport(app.collectionViews.firstMatch).contains(summary.frame))
+            let screenshot = XCUIScreen.main.screenshot()
+            let image = try XCTUnwrap(screenshot.image.cgImage)
+            let scale = CGFloat(image.width) / app.windows.firstMatch.frame.width
+            let rect = summary.frame.applying(CGAffineTransform(scaleX: scale, y: scale))
+            let ratio = try XCTUnwrap(measuredContrastRatio(in: image, rect: rect))
+            let proof = XCTAttachment(screenshot: screenshot)
+            proof.name = "ReviewSummary_\(appearance.envValue)_contrast_\(String(format: "%.1f", ratio))"
+            proof.lifetime = .keepAlways
+            add(proof)
+            XCTAssertGreaterThanOrEqual(ratio, 4.5)
+        }
+    }
+
     func testWorkoutNotesReviewAccessibility_DefaultText() throws {
         try runWorkoutNotesReviewAudits(contentSizeCategory: nil, sizeLabel: "Default")
     }
@@ -716,7 +739,8 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
             // Count-only guidance is also plain text: audit-v9 reports black
             // text on white. Its exact rendered pixels must still meet 4.5:1.
             let reviewSummary = nameHasReviewPrefix(auditName) && identity.type == .staticText
-                && (identity.identifier.hasPrefix("TextEntry.ExerciseSummary.")
+                && (identity.identifier == "TextEntry.ReviewSummary"
+                    || identity.identifier.hasPrefix("TextEntry.ExerciseSummary.")
                     || identity.identifier.hasPrefix("TextEntry.Exercise.CountOnly."))
             // Audit-v11's exact text frames measured 13.08, 21.0, 8.46 and
             // 12.63:1 respectively. Recheck each fresh rendering at 4.5:1.
@@ -738,7 +762,7 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
                         // Summary/menu rows precede the timing footer; footer
                         // labels follow it. Reveal the correct side of the List.
                         let start = list.coordinate(withNormalizedOffset: .zero)
-                            .withOffset(CGVector(dx: viewport.maxX - list.frame.minX - 5, dy: viewport.midY - list.frame.minY))
+                            .withOffset(CGVector(dx: viewport.midX - list.frame.minX, dy: viewport.midY - list.frame.minY))
                         let direction: CGFloat = reviewFooter ? -1 : 1
                         start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: direction * viewport.height * 0.4)),
                                     withVelocity: .slow, thenHoldForDuration: 0.3)
@@ -747,7 +771,7 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
                     if hitTarget.isHittable && viewport.contains(element.frame) { break }
                     let distance = min(max(viewport.midY - element.frame.midY, -viewport.height * 0.4), viewport.height * 0.4)
                     let start = list.coordinate(withNormalizedOffset: .zero)
-                        .withOffset(CGVector(dx: viewport.maxX - list.frame.minX - 5, dy: viewport.midY - list.frame.minY))
+                        .withOffset(CGVector(dx: viewport.midX - list.frame.minX, dy: viewport.midY - list.frame.minY))
                     start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance)),
                                 withVelocity: .slow, thenHoldForDuration: 0.3)
                 }
