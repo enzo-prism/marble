@@ -2,6 +2,10 @@
 
 ## History review at largest text — 2.8 (97)
 
+[Build 97](https://appstoreconnect.apple.com/apps/6757725234/testflight/ios/aa2d269c-fa16-4176-bc1d-258ca93ebeb4) is valid and in internal TestFlight group A. The en-US tester instructions match the repository and strict TestFlight validation reported zero issues. The signed source is `485f7030759f8ed749a6b38740f5992ad194caae` on `release/2.8-97`. The IPA SHA-256 is `b0d3e541361368e30acc24c7dabcab7e43fb131aaac4dceefde8432ac1c81841`. The four archived targets report 2.8 (97).
+
+The exact-source unit gate passed with 1,118 passes and ten skips. The default-size workout review audit on iPhone 17 Pro Max passed in light and dark appearances. Across the final app changes, 1,183 unit and snapshot tests passed with ten skips. One exercise summary occupied a 400-by-52-point accessibility row. The rendered words in the captured light-mode screenshot measured 21:1. The contrast check now recognizes the words and checks each line when the row includes excess whitespace. The [complete release checks](https://github.com/enzo-prism/marble/actions/runs/48749507754) and physical iPhone acceptance apply to this source and build. The public release at upload was 2.7.1 (92).
+
 The largest-text repeat test checks the sheet’s visible two-exercise, four-set review, scrolls to the editable title and requires that field to be reachable before saving. At this text size the summaries fill the first screen. Unrecognized note lines use a labelled, multiline correction field with a minimum 44-point hit target. Exercise names also wrap at large text sizes. A count-only exercise shows “Reps unspecified” followed by its set count. The review audit repositions identified text into the visible list before measuring its rendered contrast against the 4.5:1 threshold. Build 97 keeps the V8 storage schema.
 
 ## Verification follow-up — 2.8 (96)
