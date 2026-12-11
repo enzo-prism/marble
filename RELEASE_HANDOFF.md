@@ -1,5 +1,15 @@
 # Marble Release Handoff
 
+## Workout notes and live training — 2.8 (100) · December 11, 2026
+
+[Build 100 in TestFlight](https://appstoreconnect.apple.com/apps/6757725234/testflight/ios/3dc522b6-bdfc-47c6-baa8-e2b2991a07e5) is valid and available to internal group A. Strict TestFlight validation reported zero issues. The en-US tester notes match the repository. The frozen source at `release/2.8-100` is `60c25ed4770428680bfeeb02218ce0e408623a55`. The exported IPA has SHA-256 `68343379fed24ce7e5ebc2093ae34b1f268702ed9bff3805eb02d0ae6a6ad628`. The iPhone and Watch apps, widget and Share extension passed signature and version checks. Build 99 was reserved on a separate release branch.
+
+Review shows the interpreted sets before asking whether to train or save. During a session the log button reflects edited values while the target stays visible. Finishing deletes a transient plan, so the session controls receive only its state. This fixed a simulator crash during the exit animation. The storage format remains V8.
+
+The signed source passed 1,118 unit tests with ten skips, plus the eight snapshot cases covering Add and the workout composer. All 12 targeted simulator checks passed on iPhone 17 with iOS 27.0. They covered native Add audits in light and dark, the largest text setting, review contrast, clear and undo, sample isolation, changing a duplicate’s date, manual and accessory entry, training directly from notes, repeating a workout and timed sets. The review summary measured 21:1 contrast in light mode and 17:1 in dark mode. History held one seven-rep set after two skips, and two confirmed sets after a repeat with a six-rep edit.
+
+[Full release checks](https://github.com/enzo-prism/marble/actions/runs/48873425622) track the five automated gates for this source. Before public submission, verify the complete results and record physical iPhone acceptance against this exact build using [the test plan](TESTING.md). The public App Store remains on 2.7.1 (92).
+
 ## Duplicate review on compact iPhones — 2.8 (98)
 
 [Build 98 in TestFlight](https://appstoreconnect.apple.com/apps/6757725234/testflight/ios/3d3e9657-8194-4b4c-9628-8767d1d59418) is valid and available to internal group A. App Store Connect returned zero strict TestFlight validation issues. The en-US beta notes match the repository. The signed source, `e36ca1f0264f63d4333772588f7574813825feb1`, is on `release/2.8-98`. The uploaded IPA has SHA-256 `65aaa3d31f293f22c28432fdb2ca8bcba07f1d427bf349dca4f4edc7657bfc3d`.

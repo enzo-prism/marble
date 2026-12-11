@@ -4,7 +4,7 @@
 
 The editor groups File, Dictate and the system Paste action. Paste appears only when text is available. The app checks availability without reading clipboard contents. Exercise recognition stays local and runs after a typing pause. The preview shows up to eight recognized rows and four unresolved lines. Review remains the place to verify the complete workout.
 
-Samples are practice data. Clear stores a single in-memory undo value with the example flag. Another nonempty note supersedes that value. Undo does not restore a parsed review, survive a relaunch or write a completed session. At accessibility sizes the heading shortens to Note or Sample while retaining its full spoken name.
+Samples are practice data. Clear stores a single in-memory undo value with the example flag. Another nonempty note supersedes that value. Undo does not restore a parsed review, survive a relaunch or write a completed session. At accessibility sizes the heading shortens to Note or Sample and exposes that same text to accessibility services.
 
 The target stays fixed when the lifter edits today's reps. For untimed work, the confirmation label and the write share the same resolved load, reps and distance. The progress bar represents plan position, including skipped targets. The logged count uses the active session's actual entries, including extra sets. Undo reverses the most recent plan action. A timed set still requires a fresh value. The next exercise preview omits timed metrics to avoid implying a rounded sprint time is exact.
 
