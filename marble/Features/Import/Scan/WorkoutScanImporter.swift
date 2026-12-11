@@ -133,16 +133,7 @@ enum WorkoutScanImporter {
         }
 
         for exercise in exercises {
-            let name = exercise.trimmedName
-            let profile = exercise.metricsProfile
-            let resolved = try exerciseResolver.resolve(
-                name: name,
-                category: WorkoutImportMapper.inferredCategory(for: name),
-                metrics: profile,
-                defaultRestSeconds: defaultRestSeconds(for: profile),
-                libraryExerciseID: exercise.libraryExerciseID,
-                createNew: exercise.createsNewLibraryExercise
-            )
+            let resolved = try resolveExercise(exercise, using: &exerciseResolver)
 
             for set in exercise.sets {
                 let orderedDate = cascaded(effectiveDate(of: set))
@@ -284,6 +275,14 @@ enum WorkoutScanImporter {
         }
         summary.createdExercises = max(0, WorkoutImporter.exerciseCount(in: context) - exercisesBefore)
         return summary
+    }
+
+    static func resolveExercise(_ exercise: ParsedExerciseDraft, using resolver: inout WorkoutImportMapper.Resolver) throws -> Exercise {
+        let name = exercise.trimmedName
+        let profile = exercise.metricsProfile
+        return try resolver.resolve(name: name, category: WorkoutImportMapper.inferredCategory(for: name),
+                                    metrics: profile, defaultRestSeconds: defaultRestSeconds(for: profile),
+                                    libraryExerciseID: exercise.libraryExerciseID, createNew: exercise.createsNewLibraryExercise)
     }
 
     /// Cardio/timed-only movements rest 0; anything with load or reps gets a sane

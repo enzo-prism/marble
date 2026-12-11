@@ -1,5 +1,9 @@
 # Marble Testing
 
+## Build 95 acceptance
+
+Start a training plan directly from a reviewed strength note. Verify zero journal sets and zero import receipts before the first confirmation. Change eight reps to seven, confirm once, skip the remaining targets and finish. The session and journal must each contain one actual set. Round-trip an active plan through backup, reopen storage, and test edited reps, optional effort and timed intervals. Check older stores, including 2.7.1 (92) and TestFlight 2.8 (94). Verify review and workout controls in light and dark at standard and largest text settings.
+
 ## 2.8 acceptance and product study
 
 Exercise a fresh install with an explicit-unit note and a bare weight, a disposable sample, an all-warm-up export, a mixed CSV and a repeated import. Check the journal, backup/restore, Progress, effort coverage and units. For live repeat, plan three sets, confirm eight and six, skip one, resume after termination, undo, and finish. Only completed sets count. Test a changed or deleted source, repeated Watch delivery, mixed units, large text, VoiceOver, and the prior public V6 store before release.

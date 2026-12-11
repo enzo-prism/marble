@@ -70,7 +70,7 @@ struct MarbleBackupSummary: Equatable {
 
 @MainActor
 enum MarbleBackupService {
-    static let currentVersion = 1
+    static let currentVersion = 2
 
     static func makeDocument(in context: ModelContext, now: Date? = nil) throws -> MarbleBackupDocument {
         let resolvedNow = now ?? AppEnvironment.now
@@ -103,8 +103,9 @@ enum MarbleBackupService {
         let activeSessionIDs = Set(sessions.filter(\.isActive).map(\.id))
         let trainingPlans = try context.fetch(FetchDescriptor<WorkoutTrainingPlan>())
             .filter { activeSessionIDs.contains($0.sessionID) }
+        let noteTargets = try context.fetch(FetchDescriptor<NoteTrainingTarget>()).filter { activeSessionIDs.contains($0.sessionID) && $0.exercise != nil }
         let payload = Payload(
-            formatVersion: currentVersion,
+            formatVersion: noteTargets.isEmpty ? 1 : currentVersion,
             exportedAt: resolvedNow,
             exercises: exercises.map(ExerciseRecord.init),
             sets: sets.map(SetRecord.init),
@@ -124,7 +125,8 @@ enum MarbleBackupService {
             importedWorkouts: importedWorkouts.map(ImportedWorkoutRecord.init),
             progressMedia: progressMedia.map(ProgressMediaRecord.init),
             customNotifications: customNotifications.map(CustomNotificationRecord.init),
-            trainingPlans: trainingPlans.map(TrainingPlanRecord.init)
+            trainingPlans: trainingPlans.map(TrainingPlanRecord.init),
+            noteTargets: try noteTargets.map(NoteTargetRecord.init)
         )
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
@@ -274,14 +276,21 @@ enum MarbleBackupService {
             ))
         }
 
+        let existingSessions = Dictionary(uniqueKeysWithValues: try context.fetch(FetchDescriptor<WorkoutSession>()).map { ($0.id, $0) })
         let existingTrainingPlans = Set(try context.fetch(FetchDescriptor<WorkoutTrainingPlan>()).map(\.sessionID))
-        for record in payload.trainingPlans ?? [] where !existingTrainingPlans.contains(record.sessionID) {
+        for record in payload.trainingPlans ?? [] where !existingTrainingPlans.contains(record.sessionID) && existingSessions[record.sessionID]?.isActive != false {
             let plan = WorkoutTrainingPlan(sessionID: record.sessionID, sourceSetIDs: record.sourceSetIDs, cursor: record.cursor)
             plan.lastActionIndex = record.lastActionIndex
             plan.lastConfirmedID = record.lastConfirmedID
             context.insert(plan)
         }
-        let existingSessions = Dictionary(uniqueKeysWithValues: try context.fetch(FetchDescriptor<WorkoutSession>()).map { ($0.id, $0) })
+        let currentTargetIDs = Set(try context.fetch(FetchDescriptor<NoteTrainingTarget>()).map(\.id))
+        let importedPlans = Dictionary(uniqueKeysWithValues: try context.fetch(FetchDescriptor<WorkoutTrainingPlan>()).map { ($0.sessionID, Set($0.sourceSetIDs)) })
+        for record in payload.noteTargets ?? [] where !currentTargetIDs.contains(record.id) && existingSessions[record.sessionID]?.isActive != false {
+            guard importedPlans[record.sessionID]?.contains(record.id) == true else { continue }
+            guard let exercise = exercises[record.exerciseID] else { throw MarbleBackupError.missingExercise(record.exerciseID) }
+            context.insert(try NoteTrainingTarget(id: record.id, sessionID: record.sessionID, exercise: exercise, set: record.set))
+        }
         // Same "never steal an owned entry" rule as the import-ledger adoption
         // below. `WorkoutSession.entries` has no inverse, so adopting an entry
         // that another session already groups would NOT remove it from that
@@ -584,7 +593,7 @@ enum MarbleBackupService {
         } catch {
             throw MarbleBackupError.invalidPayload
         }
-        guard payload.formatVersion == currentVersion else {
+        guard (1...currentVersion).contains(payload.formatVersion) else {
             throw MarbleBackupError.unsupportedVersion(payload.formatVersion)
         }
         return payload.droppingOrphanedSprintVariants()
@@ -639,7 +648,12 @@ enum MarbleBackupService {
 
         let trainingPlans = payload.trainingPlans ?? []
         let activeSessionIDs = Set(payload.sessions.filter { $0.endedAt == nil }.map(\.id))
-        guard hasUniqueIDs(trainingPlans, id: \.sessionID),
+        let targetsBySession = Dictionary(grouping: trainingPlans, by: \.sessionID).mapValues { Set($0.flatMap(\.sourceSetIDs)) }
+        let noteTargets = payload.noteTargets ?? []
+        guard hasUniqueIDs(noteTargets, id: \.id),
+              noteTargets.allSatisfy({ exerciseIDs.contains($0.exerciseID) && !setIDs.contains($0.id)
+                  && targetsBySession[$0.sessionID]?.contains($0.id) == true }),
+              hasUniqueIDs(trainingPlans, id: \.sessionID),
               trainingPlans.allSatisfy({ activeSessionIDs.contains($0.sessionID) && (0...$0.sourceSetIDs.count).contains($0.cursor) }),
               hasUniqueIDs(days, id: \.id),
               hasUniqueIDs(plannedSets, id: \.id),
@@ -754,6 +768,7 @@ private nonisolated struct Payload: Codable {
     let progressMedia: [ProgressMediaRecord]?
     let customNotifications: [CustomNotificationRecord]?
     var trainingPlans: [TrainingPlanRecord]? = nil
+    var noteTargets: [NoteTargetRecord]? = nil
 
     /// Exercise deletion used to leave its sprint variants behind, and every
     /// backup exported afterwards carried them. Such a variant belongs to no
@@ -1232,5 +1247,20 @@ private struct TrainingPlanRecord: Codable {
         cursor = plan.cursor
         lastActionIndex = plan.lastActionIndex
         lastConfirmedID = plan.lastConfirmedID
+    }
+}
+
+private struct NoteTargetRecord: Codable {
+    let id: UUID
+    let sessionID: UUID
+    let exerciseID: UUID
+    let set: ParsedSetDraft
+
+    init(_ item: NoteTrainingTarget) throws {
+        guard let exercise = item.exercise else { throw MarbleBackupError.invalidPayload }
+        id = item.id
+        sessionID = item.sessionID
+        exerciseID = exercise.id
+        set = try item.readSet()
     }
 }

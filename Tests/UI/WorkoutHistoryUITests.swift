@@ -1,6 +1,56 @@
 import XCTest
 
 final class WorkoutHistoryUITests: MarbleUITestCase {
+    func testTrainDirectlyFromNoteLogsOnlyTheActualSet() {
+        launchApp(fixtureMode: "empty", extraEnvironment: ["MARBLE_DRAFT_NAMESPACE": UUID().uuidString])
+        let editor = waitForIdentifier("TextEntry.Editor", timeout: 8)
+        clearAndType(editor, text: "Bench Press 3x8 @ 135 lb")
+        forceTap(waitForIdentifier("TextEntry.Keyboard.Done", timeout: 8))
+        takeScreenshot("PlanNoteInput")
+        forceTap(waitForIdentifier("TextEntry.Preview", timeout: 8))
+        let start = waitForIdentifier("TextEntry.TrainFromNote", timeout: 20)
+        takeScreenshot("PlanNoteReview")
+        forceTap(start)
+        let confirm = waitForIdentifier("Training.Confirm", timeout: 12)
+        let reps = app.steppers["Training.Reps"]
+        waitFor(reps, timeout: 8)
+        reps.buttons["Training.Reps-Decrement"].tap()
+        takeScreenshot("NotePlanFirstSet")
+        forceTap(confirm)
+        let skip = app.buttons["Skip this set"]
+        forceTap(skip)
+        forceTap(skip)
+        let finish = waitForIdentifier("Workout.Finish", timeout: 8)
+        scrollToElement(finish, in: app)
+        forceTap(finish)
+        forceTap(waitForIdentifier("Workout.Finish.Confirm", timeout: 8))
+        let recent = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "Workout.Recent."))
+        XCTAssertEqual(recent.count, 1)
+        forceTap(recent.firstMatch)
+        let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "History.Set."))
+        XCTAssertEqual(rows.count, 1)
+        XCTAssertTrue(rows.firstMatch.label.contains("× 7"))
+    }
+
+    func testTimedNoteRequiresTodaysMeasurement() {
+        launchApp(fixtureMode: "empty", extraEnvironment: ["MARBLE_DRAFT_NAMESPACE": UUID().uuidString])
+        clearAndType(waitForIdentifier("TextEntry.Editor", timeout: 8), text: "Plank 3x45s")
+        forceTap(waitForIdentifier("TextEntry.Keyboard.Done", timeout: 8))
+        forceTap(waitForIdentifier("TextEntry.Preview", timeout: 8))
+        forceTap(waitForIdentifier("TextEntry.TrainFromNote", timeout: 20))
+        let confirm = waitForIdentifier("Training.Confirm", timeout: 12)
+        XCTAssertFalse(confirm.isEnabled)
+        let time = app.textFields["Time today in seconds"]
+        time.tap()
+        time.typeText("32")
+        forceTap(waitForIdentifier("Training.Keyboard.Done", timeout: 8))
+        XCTAssertTrue(confirm.isEnabled)
+        forceTap(confirm)
+        XCTAssertTrue(waitForIdentifier("Training.Confirm", timeout: 8).exists)
+        XCTAssertFalse(confirm.isEnabled)
+        XCTAssertTrue(app.buttons["Undo last confirmation"].exists)
+    }
+
     func testNoteToNextWorkoutRecordsOnlyConfirmedSets() {
         launchApp(fixtureMode: "empty", nowISO8601: "2026-12-10T18:00:00Z",
                   extraEnvironment: ["MARBLE_DRAFT_NAMESPACE": UUID().uuidString])
@@ -21,7 +71,7 @@ final class WorkoutHistoryUITests: MarbleUITestCase {
         forceTap(app.buttons["Edit this set"])
         let reps = app.textFields["Reps"]
         clearAndType(reps, text: "6")
-        dismissKeyboardIfPresent()
+        forceTap(waitForIdentifier("Training.Keyboard.Done", timeout: 8))
         forceTap(waitForIdentifier("Training.Confirm", timeout: 8))
         forceTap(app.buttons["Skip this set"])
         XCTAssertFalse(app.buttons["Training.Confirm"].exists)

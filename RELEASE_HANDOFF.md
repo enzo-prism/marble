@@ -1,5 +1,14 @@
 # Marble Release Handoff
 
+## Train from a note — 2.8 (95)
+
+On Add, review “Bench Press 3x8 @ 135 lb” and choose Train from this note. Reduce the first set to seven reps, confirm it, skip the next two and finish. History should contain one seven-rep set. For “Plank 3x45s”, confirm becomes available after entering or timing today’s effort. Backup and restore preserve pending targets. Restoring an older backup after finishing preserves the completed state.
+
+The build 95 simulator run covering the unit suite and timed note flow passed 1,119 tests with 10 skips. The Pro Max tested direct note training and the largest-text review. The three-set note in the test fixture ended with one confirmed seven-rep set. The upgrade from internal 94 preserved the original store identity, its seeded workout and all 40 exercises.
+
+Build 95 introduces SwiftData V8. The release migration matrix includes internal build 94 and the public build 92 store. Use the build 95 release ref, upload receipt, gate manifest and physical-device acceptance record for production.
+
+
 ## 2.8 (94) — internal TestFlight, December 10, 2026
 
 The frozen source is `release/2.8-94` at `4e3a1b63ad5af5ec29d80e52fa91d732074a38e1`. [Build 94 in App Store Connect](https://appstoreconnect.apple.com/apps/6757725234/testflight/ios/9a7b1ae5-542f-4dd1-99b5-2e3594f960c7) is valid and in internal testing with test group A. The en-US tester notes match the repository. The release Mac signed the iPhone, Widgets, Share and Watch targets with its existing distribution certificate. The signed IPA and build-specific receipt live in the December 10 task directory under `sign-build94/` and `marble/.asc/artifacts/upload-receipts/`, respectively.

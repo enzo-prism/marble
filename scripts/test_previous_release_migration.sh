@@ -108,6 +108,7 @@ done
 base_version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$BASE_APP/Info.plist")"
 base_build="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$BASE_APP/Info.plist")"
 case "$BASE_REF" in
+    4e3a1b63ad5af5ec29d80e52fa91d732074a38e1) expected_identity="2.8 (94)" ;;
     ae6699ac6e218814e835e713d77cc74ac0ed586f) expected_identity="2.7.1 (92)" ;;
     080d83445ef5c91b64da0559b88177b0857a8dc9) expected_identity="2.6.1 (84)" ;;
     80396c19481739184aaca00e5f175512b7a92ded) expected_identity="2.5 (77)" ;;
@@ -296,6 +297,10 @@ if [[ "$(sqlite3 "$STORE_PATH" "SELECT count(*) FROM sqlite_master WHERE type='t
     exit 1
 fi
 
+if [[ "$(sqlite3 "$STORE_PATH" "SELECT count(*) FROM sqlite_master WHERE type='table' AND name='ZNOTETRAININGTARGET'")" != 1 ]]; then
+    echo "Candidate did not create the NoteTrainingTarget table (V8 did not migrate)." >&2
+    exit 1
+fi
 EXERCISE_COUNT_AFTER="$(sqlite3 "$STORE_PATH" 'SELECT COUNT(*) FROM ZEXERCISE;')"
 if [[ "$EXERCISE_COUNT_AFTER" != "$EXERCISE_COUNT_BEFORE" ]]; then
     echo "Exercise data changed during migration: $EXERCISE_COUNT_BEFORE -> $EXERCISE_COUNT_AFTER" >&2

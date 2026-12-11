@@ -113,32 +113,40 @@ struct SetRowView: View {
     private var summaryLine: String { Self.performanceText(entry, sprintDetail: sprintDetail) }
 
     static func performanceText(_ entry: SetEntry, sprintDetail: SprintRepDetail? = nil) -> String {
+        performanceText(exercise: entry.exercise, weight: entry.weight, weightUnit: entry.weightUnit, reps: entry.reps,
+                        distance: entry.distance, distanceUnit: entry.distanceUnit, durationSeconds: entry.durationSeconds,
+                        sprintDetail: sprintDetail, emptyLabel: "Set recorded")
+    }
+
+    static func performanceText(exercise: Exercise, weight: Double?, weightUnit: WeightUnit, reps: Int?,
+                                distance: Double?, distanceUnit: DistanceUnit, durationSeconds: Int?,
+                                sprintDetail: SprintRepDetail?, emptyLabel: String) -> String {
         var parts: [String] = []
-        if let weight = entry.weight {
-            let formattedWeight = entry.exercise.formattedWeightSummary(weight, unit: entry.weightUnit)
-            if let reps = entry.reps {
+        if let weight {
+            let formattedWeight = exercise.formattedWeightSummary(weight, unit: weightUnit)
+            if let reps {
                 parts.append("\(formattedWeight) × \(reps)")
             } else {
                 parts.append(formattedWeight)
             }
         }
 
-        if entry.weight == nil, let reps = entry.reps {
+        if weight == nil, let reps {
             parts.append("\(reps) reps")
         }
 
-        if let distance = entry.distance {
-            parts.append(entry.exercise.formattedDistanceSummary(distance, unit: entry.distanceUnit))
+        if let distance {
+            parts.append(exercise.formattedDistanceSummary(distance, unit: distanceUnit))
         }
 
         if let sprintDetail {
             parts.append(SprintTiming.text(tenths: sprintDetail.durationTenths))
-        } else if let duration = entry.durationSeconds {
+        } else if let duration = durationSeconds {
             parts.append(DateHelper.formattedDuration(seconds: duration))
         }
 
         if parts.isEmpty {
-            return "Set recorded"
+            return emptyLabel
         }
 
         return parts.joined(separator: " · ")

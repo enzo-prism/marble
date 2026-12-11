@@ -72,6 +72,50 @@ final class NextWorkoutTests: MarbleTestCase {
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<SetEntry>()), 3)
     }
 
+    func testReviewShowsChangingLoadsAndARepLadderInSourceOrder() {
+        let ramp = ParsedExerciseDraft(name: "Squat", sets: [
+            ParsedSetDraft(weight: 90, weightUnit: .kg, reps: 8),
+            ParsedSetDraft(weight: 100, weightUnit: .kg, reps: 6),
+            ParsedSetDraft(weight: 110, weightUnit: .kg, reps: 4)])
+        XCTAssertEqual(ramp.reviewSummary, "Squat · 3 sets · 90 kg × 8, 100 kg × 6, 110 kg × 4")
+        let ladder = ParsedExerciseDraft(name: "Pull-up", sets: [8, 6, 4, 2].map { ParsedSetDraft(reps: $0) })
+        XCTAssertEqual(ladder.reviewSummary, "Pull-up · 4 sets · 8 reps, 6 reps, 4 reps · +1 more")
+    }
+
+    func testTrainFromNoteCreatesNoHistoryAndRestoresPendingTargets() async throws {
+        let context = makeInMemoryContext()
+        let model = WorkoutTextEntryViewModel(parser: HeuristicWorkoutScanParser())
+        model.startNewWorkout(with: "Bench press 3x8 @ 135 lb", example: true)
+        await model.preview(in: context)
+        XCTAssertNil(model.startTraining(in: context))
+        model.startNewWorkout(with: "Bench press 3x8 @ 135 lb")
+        await model.preview(in: context)
+        let session = try XCTUnwrap(model.startTraining(in: context))
+        XCTAssertTrue(session.entries.isEmpty)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<SetEntry>()), 0)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<ImportedWorkout>()), 0)
+        let restored = makeInMemoryContext()
+        let backup = try MarbleBackupService.makeDocument(in: context)
+        _ = try MarbleBackupService.restore(data: backup.data, into: restored)
+        let active = try XCTUnwrap(restored.fetch(WorkoutSessionQueries.active).first)
+        let plan = try XCTUnwrap(restored.fetch(FetchDescriptor<WorkoutTrainingPlan>()).first)
+        XCTAssertEqual(plan.sourceSetIDs.count, 3)
+        let target = try XCTUnwrap(TrainingTarget.find(id: plan.sourceSetIDs[0], in: restored))
+        XCTAssertNil(target.previous)
+        XCTAssertEqual(target.set.weight, 135)
+        XCTAssertEqual(target.set.reps, 8)
+        let actual = SetEntry(exercise: target.exercise, performedAt: AppEnvironment.now, weight: 135, reps: 8, restAfterSeconds: 90)
+        try WorkoutTrainingPlan.reconcileRepeat(actual, session: active, context: restored)
+        XCTAssertEqual(plan.cursor, 1)
+        XCTAssertTrue(WorkoutCommands.commit(actual, session: active, in: restored))
+        XCTAssertTrue(WorkoutCommands.finish(active, in: restored))
+        XCTAssertEqual(try restored.fetchCount(FetchDescriptor<SetEntry>()), 1)
+        XCTAssertEqual(try restored.fetchCount(FetchDescriptor<NoteTrainingTarget>()), 0)
+        _ = try MarbleBackupService.restore(data: backup.data, into: restored)
+        XCTAssertEqual(try restored.fetchCount(FetchDescriptor<WorkoutTrainingPlan>()), 0)
+        XCTAssertEqual(try restored.fetchCount(FetchDescriptor<NoteTrainingTarget>()), 0)
+    }
+
     func testExamplesAndUnacceptedCSVChangesCannotWrite() async throws {
         let context = makeInMemoryContext()
         let model = WorkoutTextEntryViewModel(parser: HeuristicWorkoutScanParser())

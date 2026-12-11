@@ -98,6 +98,9 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
                 let auditControls = unresolved && contentSizeCategory == nil
                     ? [includeTime, app.buttons["TextEntry.Unparsed.Retry.0"], app.buttons["TextEntry.Unparsed.KeepNote.0"]]
                     : [includeTime]
+                if auditControls.count == 1, !includeTime.exists {
+                    scrollToElement(includeTime, in: list, maxSwipes: 16)
+                }
                 for _ in 0..<24 {
                     let viewport = workoutNotesAuditViewport(list)
                     let distance: CGFloat
@@ -115,7 +118,7 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
                         distance = viewport.height * (includeTime.exists ? 0.20 : -0.20)
                     }
                     let start = list.coordinate(withNormalizedOffset: .zero)
-                        .withOffset(CGVector(dx: viewport.maxX - list.frame.minX - 5, dy: viewport.midY - list.frame.minY))
+                        .withOffset(CGVector(dx: viewport.midX - list.frame.minX, dy: viewport.midY - list.frame.minY))
                     start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance)),
                                 withVelocity: .slow, thenHoldForDuration: 0.3)
                 }
@@ -424,6 +427,8 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
         dismissSheet()
     }
 
+    private static let reviewDateGuidance = "Sets use this date unless you give them their own."
+
     @available(iOS 17.0, *)
     private func runAudit(name: String) throws {
         takeScreenshot(name)
@@ -432,10 +437,7 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
         var issueIdentities: [ObjectIdentifier: AuditElementIdentity] = [:]
         // iOS 26's all-category audit can scroll this List while sampling contrast.
         // Recheck each flagged footer: the runtime can move a label that started visible.
-        let footerLabels = [
-            "Applied to every set unless a set has its own date & time.",
-            "Blank RPE saves as 8. Blank rest uses the exercise default."
-        ]
+        let footerLabels = [Self.reviewDateGuidance]
         do {
             // This runtime cannot run the dynamicType audit at XXXL. Keep all
             // other categories (including textClipped) running in both themes.
@@ -651,8 +653,7 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
             // Footer verification can invalidate the framework's retained AX
             // node. Resolve its original identity against the current hierarchy.
             let reviewFooter = nameHasReviewPrefix(auditName) && identity.type == .staticText
-                && ["Applied to every set unless a set has its own date & time.",
-                    "Blank RPE saves as 8. Blank rest uses the exercise default."].contains(identity.label)
+                && identity.label == Self.reviewDateGuidance
             // Progress Pulse tiles are single accessibility elements (children
             // ignored), so their text nodes cannot be queried, yet iOS 27's
             // audit still reports one of them ("Jan 12 – 18", black on white

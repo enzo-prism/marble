@@ -767,7 +767,7 @@ struct AddSetView: View {
             items.append(LastTimeMetric(label: "Duration", value: DateHelper.formattedClockDuration(seconds: duration)))
         }
 
-        items.append(LastTimeMetric(label: "Rest target", value: DateHelper.formattedDuration(seconds: entry.restAfterSeconds)))
+        items.append(LastTimeMetric(label: "Rest target", value: DateHelper.formattedDuration(seconds: entry.restAfterSeconds), identifier: "Rest"))
         return items
     }
 
@@ -1569,6 +1569,7 @@ private extension AddSetView {
 struct LastTimeMetric: Hashable {
     let label: String
     let value: String
+    var identifier: String? = nil
 }
 
 struct LastTimeContent {
@@ -1640,7 +1641,7 @@ struct LastTimeCardView: View {
                 .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
                 .monospacedDigit()
                 .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("AddSet.LastTime.Value.\(metric.label)")
+                .accessibilityIdentifier("AddSet.LastTime.Value.\(metric.identifier ?? metric.label)")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

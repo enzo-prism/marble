@@ -2,9 +2,11 @@
 
 ## Marble 2.8
 
+A reviewed note can describe today’s plan or a workout already completed. Choose **Train from this note** to open an empty live session. Its targets survive app restarts and a backup restore. Confirm a set as written, adjust reps with the stepper, log optional effort, or enter and time an interval. Only confirmed sets contribute to history and progress. **Add to Log** still saves a completed workout.
+
 Add opens directly on a private note composer. The review shows working weights and reps. Sample workouts are disposable. The latest completed workout can seed a live training plan. Confirmed sets enter the journal, skipping advances the plan, and the cursor resumes after an interruption. Log a completed copy retains retrospective entry. The Progress overview compares the first recorded set across two distinct training days for the latest movement. Settings and Progress retain unit and weekly-goal preferences.
 
-New missing effort is stored as zero, outside the valid 1–10 RPE scale, and excluded from averages and effort-dependent coaching. Previously stored ratings, including deliberate eights and indistinguishable historical defaults, are preserved. Rest values describe timer targets. V7 adds a standalone training-plan entity and backs up in-progress targets with the session.
+New missing effort is stored as zero, outside the valid 1–10 RPE scale, and excluded from averages and effort-dependent coaching. Previously stored ratings, including deliberate eights and indistinguishable historical defaults, are preserved. Rest values describe timer targets. V7 introduced the live plan. V8 adds pending note targets. Backups containing these targets use format 2 so older apps cannot silently drop them. Other exports retain format 1.
 
 A local-only workout + supplements journal for iOS, built with SwiftUI and SwiftData — and
 a calm UI layer for pulling in workouts from Apple Health, Garmin, and Strava.

@@ -113,6 +113,48 @@ nonisolated struct ParsedExerciseDraft: Equatable, Sendable, Identifiable, Codab
     }
 }
 
+extension ParsedExerciseDraft {
+    @MainActor var reviewSummary: String {
+        let count = sets.count
+        let base = "\(trimmedName) · \(count) \(count == 1 ? "set" : "sets")"
+        guard let first = sets.first else { return base }
+        if sets.allSatisfy({ !$0.hasAnyValue }) { return base + " · reps not specified" }
+        if let weight = first.weight, first.reps != nil,
+           sets.allSatisfy({ $0.weight == weight && $0.weightUnit == first.weightUnit && $0.reps != nil
+               && $0.distance == nil && $0.durationSeconds == nil }) {
+            let reps = sets.prefix(5).compactMap(\.reps).map(String.init).joined(separator: ", ")
+            return "\(trimmedName) · \(weight.formatted()) \(first.weightUnit.symbol) × \(reps)" + (count > 5 ? " … · \(count) sets" : "")
+        }
+        var groups: [(text: String, count: Int)] = []
+        var represented = 0
+        for set in sets {
+            var metrics: [String] = []
+            if let weight = set.weight {
+                let reps = set.reps.map { " × \($0)" } ?? ""
+                metrics.append("\(weight.formatted()) \(set.weightUnit.symbol)" + reps)
+            } else if let reps = set.reps {
+                metrics.append("\(reps) reps")
+            }
+            if let distance = set.distance { metrics.append("\(distance.formatted()) \(set.distanceUnit.symbol)") }
+            if let time = set.durationSeconds { metrics.append(DateHelper.formattedDuration(seconds: time)) }
+            let text = metrics.isEmpty ? "unspecified" : metrics.joined(separator: " · ")
+            if groups.last?.text == text {
+                groups[groups.count - 1].count += 1
+            } else {
+                guard groups.count < 3 else { break }
+                groups.append((text, 1))
+            }
+            represented += 1
+        }
+        if groups.count == 1, let group = groups.first, group.count == count {
+            return base + " · " + group.text + (count > 1 ? " each" : "")
+        }
+        let description = groups.map { $0.count == 1 ? $0.text : "\($0.count) sets of \($0.text)" }.joined(separator: ", ")
+        let remaining = count - represented
+        return base + " · " + description + (remaining > 0 ? " · +\(remaining) more" : "")
+    }
+}
+
 nonisolated struct ParsedSetDraft: Equatable, Sendable, Identifiable, Codable {
     var id: UUID
     var weight: Double?

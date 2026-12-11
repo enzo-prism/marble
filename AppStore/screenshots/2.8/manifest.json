@@ -1,27 +1,27 @@
 {
   "version": "2.8",
-  "build": "94",
+  "build": "95",
   "locale": "en-US",
   "device": "iPhone 17 Pro Max, iOS 27.0",
-  "fixture": "Yesterday / Bench Press 3x8 @ 135 lb, captured in the note-to-next-workout UI test",
+  "fixture": "Bench Press 3x8 @ 135 lb, captured in testTrainDirectlyFromNoteLogsOnlyTheActualSet on build 95",
   "screenshots": [
     {
       "order": 1,
       "rawName": "01-workout-note",
-      "headline": "Paste your last workout.",
-      "supportingText": "Start with the notes you already keep."
+      "headline": "Start with your note.",
+      "supportingText": "Type or paste the workout you have planned."
     },
     {
       "order": 2,
       "rawName": "02-review-sets",
-      "headline": "Check every set.",
-      "supportingText": "Review your weights and reps before saving."
+      "headline": "Review your plan.",
+      "supportingText": "Check the weights and reps, then start training."
     },
     {
       "order": 3,
-      "rawName": "03-train-again",
-      "headline": "Take it to the gym.",
-      "supportingText": "See your last set. Confirm what you do today."
+      "rawName": "03-train-from-note",
+      "headline": "Log what you did.",
+      "supportingText": "Adjust your reps and confirm each finished set."
     }
   ]
 }

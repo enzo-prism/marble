@@ -112,6 +112,11 @@ enum MarbleSchemaV7: VersionedSchema {
     static var models: [any PersistentModel.Type] { MarbleSchemaV6.models + [WorkoutTrainingPlan.self] }
 }
 
+enum MarbleSchemaV8: VersionedSchema {
+    static var versionIdentifier: Schema.Version { Schema.Version(8, 0, 0) }
+    static var models: [any PersistentModel.Type] { MarbleSchemaV7.models + [NoteTrainingTarget.self] }
+}
+
 // MARK: - Migration plan
 
 /// Ordered list of schema versions plus the migration stages between them.
@@ -143,7 +148,8 @@ enum MarbleMigrationPlan: SchemaMigrationPlan {
             MarbleSchemaV4.self,
             MarbleSchemaV5.self,
             MarbleSchemaV6.self,
-            MarbleSchemaV7.self
+            MarbleSchemaV7.self,
+            MarbleSchemaV8.self
         ]
     }
 

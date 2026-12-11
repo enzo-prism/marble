@@ -995,6 +995,24 @@ final class WorkoutTextEntryViewModel {
         }
     }
 
+    var canTrainFromNote: Bool {
+        phase == .review && !isExample && !isDrillingInFromBatch && sessions.count <= 1
+            && (sessions.first?.kind ?? .typedText) == .typedText && canCommitWorkout
+            && (importDisclosure == nil || acceptedImportChanges)
+    }
+
+    func startTraining(in context: ModelContext) -> WorkoutSession? {
+        guard canTrainFromNote, saveDraftNow() else { return nil }
+        do {
+            let session = try WorkoutTrainingPlan.start(from: draftApplyingResolutions(draft), in: context)
+            reset()
+            return session
+        } catch {
+            errorMessage = error.localizedDescription
+            return nil
+        }
+    }
+
     // MARK: - Commit
 
     func commit(into context: ModelContext) {

@@ -141,5 +141,9 @@ final class SprintTimePRTests: MarbleTestCase {
         // Implausibly long "reps" (left running overnight) are rejected.
         engine.start(at: now)
         XCTAssertNil(engine.stop(at: now.addingTimeInterval(4_000)))
+        engine.start(at: now)
+        XCTAssertEqual(engine.stop(at: now.addingTimeInterval(4_000), maximumTenths: 864_000), 40_000)
+        XCTAssertNil(SprintTiming.tenths(fromInput: "1e300"))
+        XCTAssertNil(SprintTiming.tenths(fromInput: "inf"))
     }
 }

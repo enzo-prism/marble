@@ -273,6 +273,16 @@ enum WorkoutCommands {
     @discardableResult
     static func finish(_ session: WorkoutSession, in context: ModelContext) -> Bool {
         guard session.isActive else { return true }
+        let id = session.id
+        do {
+            let targets = try context.fetch(FetchDescriptor<NoteTrainingTarget>(predicate: #Predicate { $0.sessionID == id }))
+            for target in targets { context.delete(target) }
+            let plans = try context.fetch(FetchDescriptor<WorkoutTrainingPlan>(predicate: #Predicate { $0.sessionID == id }))
+            for plan in plans { context.delete(plan) }
+        } catch {
+            context.rollback()
+            return false
+        }
         session.finish()
         guard context.saveOrRollback() else { return false }
         RestActivityController.shared.cancelRest()

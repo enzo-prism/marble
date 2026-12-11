@@ -12,15 +12,14 @@ nonisolated struct SprintStopwatchEngine: Equatable {
         startedAt = date
     }
 
-    /// Stops and returns the elapsed tenths, clamped to the plausible sprint
-    /// window; nil when not running or the clock went backwards.
-    mutating func stop(at date: Date) -> Int? {
+    /// Stops the timer and returns tenths within the selected activity’s time window.
+    mutating func stop(at date: Date, maximumTenths: Int = SprintTiming.maxTenths) -> Int? {
         guard let startedAt else { return nil }
         self.startedAt = nil
         let elapsed = date.timeIntervalSince(startedAt)
-        guard elapsed > 0 else { return nil }
+        guard maximumTenths > 0, elapsed > 0, elapsed < (Double(maximumTenths) + 0.5) / 10 else { return nil }
         let tenths = SprintTiming.tenths(fromSeconds: elapsed)
-        return SprintTiming.isPlausible(tenths: tenths) ? tenths : nil
+        return (1...maximumTenths).contains(tenths) ? tenths : nil
     }
 
     mutating func reset() {
@@ -29,7 +28,9 @@ nonisolated struct SprintStopwatchEngine: Equatable {
 
     func elapsedTenths(at date: Date) -> Int {
         guard let startedAt else { return 0 }
-        return max(0, SprintTiming.tenths(fromSeconds: date.timeIntervalSince(startedAt)))
+        let elapsed = date.timeIntervalSince(startedAt)
+        guard elapsed.isFinite, elapsed > 0 else { return 0 }
+        return SprintTiming.tenths(fromSeconds: min(elapsed, 86_400))
     }
 }
 
@@ -42,6 +43,9 @@ nonisolated struct SprintStopwatchEngine: Equatable {
 /// unit-tested with injected dates.
 struct SprintStopwatchView: View {
     @Binding var tenths: Int?
+    var maximumTenths = SprintTiming.maxTenths
+
+    var onRunningChanged: (Bool) -> Void = { _ in }
 
     @State private var engine = SprintStopwatchEngine()
     @Environment(\.colorScheme) private var colorScheme
@@ -69,14 +73,16 @@ struct SprintStopwatchView: View {
 
             Button {
                 if engine.isRunning {
-                    if let stopped = engine.stop(at: AppEnvironment.now) {
+                    if let stopped = engine.stop(at: AppEnvironment.now, maximumTenths: maximumTenths) {
                         tenths = stopped
                         MarbleHaptics.success()
                     }
                 } else {
+                    tenths = nil
                     engine.start(at: AppEnvironment.now)
                     MarbleHaptics.lightImpact()
                 }
+                onRunningChanged(engine.isRunning)
             } label: {
                 Label(
                     engine.isRunning ? "Stop" : "Start",

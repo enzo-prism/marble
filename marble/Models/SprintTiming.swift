@@ -77,7 +77,7 @@ nonisolated enum SprintTiming {
         let normalized = input
             .trimmingCharacters(in: .whitespaces)
             .replacingOccurrences(of: ",", with: ".")
-        guard let seconds = Double(normalized), seconds > 0 else { return nil }
+        guard let seconds = Double(normalized), seconds > 0, seconds < (Double(maxTenths) + 0.5) / 10 else { return nil }
         let tenths = Self.tenths(fromSeconds: seconds)
         return isPlausible(tenths: tenths) ? tenths : nil
     }

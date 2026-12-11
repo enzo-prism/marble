@@ -1,5 +1,9 @@
 # Add Workout: text fidelity and review
 
+## Training directly from a note
+
+On Add, review one workout note, then choose Train from this note. The session starts now, even when the note contains an earlier date. Planned weight, reps, distance, duration and notes stay available at the gym. Planned effort and time are displayed as targets. Confirming a timed set requires a time recorded today. Start and stop the stopwatch or enter the value manually. Skipping and undo update the plan without inflating history. Starting a plan creates neither a completed workout nor an import-ledger entry. Examples, unresolved text and multi-workout imports stay in review.
+
 ## 2.8 review and next-session behavior
 
 Review starts with weights, units and reps. Missing RPE stays unreported. The unit chooser handles weights interpreted differently under lb and kg defaults. A training example returns to the editor without creating journal, session or ledger rows. CSV review counts excluded warm-ups, unreadable rows and rounded ratings and requires acknowledgment before a write. The original input remains available during review. A recognized export with zero working sets stays out of the free-text parser. Re-import still uses the existing workout identity.

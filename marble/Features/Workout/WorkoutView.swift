@@ -84,6 +84,7 @@ struct WorkoutView: View {
                 .scrollContentBackground(.hidden)
                 .background(Theme.backgroundColor(for: colorScheme))
                 .accessibilityIdentifier("Workout.List")
+                .marbleKeyboardToolbar(doneIdentifier: "Training.Keyboard.Done")
                 .navigationTitle("Workout")
                 .navigationBarTitleDisplayMode(.inline)
                 .navigationBarGlassBackground()

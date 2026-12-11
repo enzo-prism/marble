@@ -73,16 +73,16 @@ struct ImportDateSection: View {
                 .lineLimit(1...3)
                 .writingToolsBehavior(.disabled)
                 .accessibilityIdentifier("\(idPrefix).Notes")
-        } footer: {
-            VStack(alignment: .leading, spacing: MarbleSpacing.xxs) {
-                Text("Applied to every set unless a set has its own date & time.")
+            VStack(alignment: .leading, spacing: MarbleSpacing.xs) {
+                Text("Sets use this date unless you give them their own.")
                 if let durationLine {
                     Text(durationLine)
                 }
-                Text("Effort is optional. Blank rest uses the exercise’s timer target.")
             }
-            .font(MarbleTypography.caption)
+            .font(MarbleTypography.rowMeta)
             .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
+            .fixedSize(horizontal: false, vertical: true)
+            .listRowBackground(Theme.backgroundColor(for: colorScheme))
         }
     }
 
@@ -357,7 +357,7 @@ struct ImportSetAnnotationFields: View {
             accessibilityIdentifier: "\(idPrefix).Set.Rest.\(set.id.uuidString)"
         )
         OptionalIntegerField(
-            title: "RPE",
+            title: "RPE (optional)",
             value: Binding(
                 get: { set.difficulty },
                 set: { newValue in

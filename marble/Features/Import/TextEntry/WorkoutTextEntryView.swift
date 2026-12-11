@@ -392,8 +392,8 @@ struct WorkoutTextEntryView: View {
                         await viewModel.updateLivePreview(for: viewModel.text)
                     }
                     .dropDestination(for: String.self) { items, _ in
-                        guard let pasted = items.first else { return false }
-                        viewModel.ingestPastedText(pasted)
+                        guard !items.isEmpty else { return false }
+                        viewModel.ingestSources(items)
                         return true
                     }
 
@@ -425,8 +425,7 @@ struct WorkoutTextEntryView: View {
                     Spacer()
                     if clipboardHasText {
                         PasteButton(payloadType: String.self) { strings in
-                            guard let pasted = strings.first else { return }
-                            viewModel.ingestPastedText(pasted)
+                            viewModel.ingestSources(strings)
                         }
                         .labelStyle(.titleAndIcon)
                         .tint(Theme.primaryTextColor(for: colorScheme))
@@ -527,7 +526,7 @@ struct WorkoutTextEntryView: View {
     }
 
     private var inputTitle: some View {
-        Text("Paste your last workout")
+        Text("Your workout note")
             .font(MarbleTypography.emptyTitle)
             .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
     }
@@ -662,6 +661,23 @@ struct WorkoutTextEntryView: View {
                         .font(MarbleTypography.rowTitle)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("TextEntry.ReviewSummary")
+                    if let onShowWorkout, viewModel.canTrainFromNote, activeSessions.isEmpty {
+                        Button {
+                            guard let session = viewModel.startTraining(in: modelContext) else { return }
+                            onShowWorkout()
+                            Task {
+                                await NativeWorkoutController.shared.start(for: session)
+                                await WorkoutActivityController.refresh()
+                            }
+                        } label: {
+                            Text("Train from this note")
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(minHeight: 44)
+                        }
+                        .buttonStyle(MarbleActionButtonStyle(expandsHorizontally: true, prominence: .primary))
+                        .accessibilityHint("Start now. Each set enters your journal when you confirm it.")
+                        .accessibilityIdentifier("TextEntry.TrainFromNote")
+                    }
                     ForEach(viewModel.draft.importableExercises) { exercise in
                         Text(exerciseReviewSummary(exercise))
                             .font(MarbleTypography.rowMeta)
@@ -703,8 +719,11 @@ struct WorkoutTextEntryView: View {
                 }
 
                 Section {
-                    TextField("Workout title", text: $viewModel.draft.title)
+                    TextField("Workout title", text: $viewModel.draft.title, axis: .vertical)
                         .font(MarbleTypography.rowTitle)
+                        .lineLimit(1...4)
+                        .frame(minHeight: 44, alignment: .leading)
+                        .accessibilityLabel("Workout title")
                         .accessibilityIdentifier("TextEntry.Title")
                 } header: {
                     WorkoutReviewSectionHeader(title: "Workout")
@@ -829,22 +848,7 @@ struct WorkoutTextEntryView: View {
     }
 
     private func exerciseReviewSummary(_ exercise: ParsedExerciseDraft) -> String {
-        let count = exercise.sets.count
-        let summary = "\(exercise.trimmedName) · \(count) set\(count == 1 ? "" : "s")"
-        if let first = exercise.sets.first, let weight = first.weight,
-           exercise.sets.allSatisfy({ $0.weight == weight && $0.weightUnit == first.weightUnit && $0.reps != nil }) {
-            let reps = exercise.sets.compactMap(\.reps).map(String.init).joined(separator: ", ")
-            return "\(exercise.trimmedName) · \(weight.formatted()) \(first.weightUnit.symbol) × \(reps)"
-        }
-        if exercise.sets.allSatisfy({ !$0.hasAnyValue }) {
-            return summary + " · reps not specified"
-        }
-        if let first = exercise.sets.first, let distance = first.distance,
-           exercise.sets.allSatisfy({ $0.distance == distance && $0.distanceUnit == first.distanceUnit }),
-           let value = Formatters.distance.string(from: NSNumber(value: distance)) {
-            return summary + " · \(value) \(first.distanceUnit.symbol) each"
-        }
-        return summary
+        exercise.reviewSummary
     }
 
     private var reviewSummary: String {

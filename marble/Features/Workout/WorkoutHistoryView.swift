@@ -197,9 +197,7 @@ struct WorkoutSessionDetailView: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(Theme.primaryTextColor(for: colorScheme))
-                .foregroundStyle(Theme.backgroundColor(for: colorScheme))
+                .buttonStyle(MarbleActionButtonStyle(expandsHorizontally: true, prominence: .standard))
                 .disabled(session.entries.isEmpty || detailLoadFailed || !detailsLoaded)
                 .accessibilityHint("Review and edit a copy for today before saving")
                 .accessibilityIdentifier("History.Repeat")
