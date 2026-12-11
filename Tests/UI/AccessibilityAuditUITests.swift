@@ -1,4 +1,5 @@
 import XCTest
+import Vision
 
 final class AccessibilityAuditUITests: MarbleUITestCase {
     private var allowDynamicTypeAuditSkip = false
@@ -809,10 +810,17 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
             // supply the measured text contrast of a low-contrast label.
             let textFrame = nativePlainText ? frame.insetBy(dx: min(8, frame.width / 10), dy: 4) : frame
             let currentScreenshot = XCUIScreen.main.screenshot()
+            let pixelFrame = textFrame.applying(CGAffineTransform(scaleX: scale, y: scale))
             guard let currentImage = UIImage(data: currentScreenshot.pngRepresentation)?.cgImage,
                   textFrame.width >= 4, textFrame.height >= 4, window.contains(textFrame),
-                  let ratio = measuredContrastRatio(in: currentImage, rect: textFrame.applying(CGAffineTransform(scaleX: scale, y: scale)))
-            else { return true }
+                  var ratio = measuredContrastRatio(in: currentImage, rect: pixelFrame) else { return true }
+            if ratio < 4.5 && identifiedReviewText && identity.identifier.hasPrefix("TextEntry.ExerciseSummary.") {
+                // A one-line summary can expose the full 400 × 52 pt List row.
+                // Measure each rendered line inside that row using the same screenshot.
+                guard let textRatio = exerciseSummaryContrast(in: currentImage, row: pixelFrame, label: identity.label)
+                else { return true }
+                ratio = textRatio
+            }
             let evidence = XCTAttachment(screenshot: currentScreenshot)
             evidence.name = "\(auditName)_Measured_\(element.identifier.isEmpty ? element.label : element.identifier)"
             evidence.lifetime = .keepAlways
@@ -834,6 +842,30 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
 
     /// WCAG contrast ratio between the 2nd and 98th percentile luminance of
     /// the pixels in `rect` (image pixel coordinates).
+    private func exerciseSummaryContrast(in image: CGImage, row: CGRect, label: String) -> Double? {
+        guard let crop = image.cropping(to: row.integral) else { return nil }
+        let request = VNRecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        request.recognitionLanguages = ["en-US"]
+        request.usesLanguageCorrection = false
+        do { try VNImageRequestHandler(cgImage: crop).perform([request]) }
+        catch { return nil }
+        let lines = (request.results ?? []).sorted { $0.boundingBox.midY > $1.boundingBox.midY }
+        let recognized = lines.compactMap { $0.topCandidates(1).first?.string }.joined(separator: " ")
+        // Vision reads the middle-dot separator as a bullet on some runtimes.
+        func normalized(_ text: String) -> String {
+            String(text.replacingOccurrences(of: "•", with: "·").filter { !$0.isWhitespace })
+        }
+        guard !lines.isEmpty, normalized(recognized) == normalized(label) else { return nil }
+        let ratios = lines.compactMap { line -> Double? in
+            let box = VNImageRectForNormalizedRect(line.boundingBox, crop.width, crop.height)
+            let rect = CGRect(x: box.minX, y: CGFloat(crop.height) - box.maxY, width: box.width, height: box.height)
+            return measuredContrastRatio(in: crop, rect: rect)
+        }
+        guard ratios.count == lines.count else { return nil }
+        return ratios.min()
+    }
+
     private func measuredContrastRatio(in image: CGImage, rect: CGRect) -> Double? {
         let bounds = rect.integral.intersection(CGRect(x: 0, y: 0, width: image.width, height: image.height))
         guard !bounds.isNull, bounds.width >= 4, bounds.height >= 4,
