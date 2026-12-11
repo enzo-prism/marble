@@ -1,5 +1,9 @@
 # Marble Release Handoff
 
+## Duplicate review on compact iPhones — 2.8 (98)
+
+Reviewing the same note twice on the same day shows the existing journal entry warning beside the workout summary. The save control reads “Already in your log.” Changing the training date rechecks the note and allows a new entry on that date. Same-day duplicate protection and the V8 storage schema carry forward.
+
 ## History review at largest text — 2.8 (97)
 
 [Build 97](https://appstoreconnect.apple.com/apps/6757725234/testflight/ios/aa2d269c-fa16-4176-bc1d-258ca93ebeb4) is valid and in internal TestFlight group A. The en-US tester instructions match the repository and strict TestFlight validation reported zero issues. The signed source is `485f7030759f8ed749a6b38740f5992ad194caae` on `release/2.8-97`. The IPA SHA-256 is `b0d3e541361368e30acc24c7dabcab7e43fb131aaac4dceefde8432ac1c81841`. The four archived targets report 2.8 (97).

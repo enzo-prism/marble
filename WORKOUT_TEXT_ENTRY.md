@@ -8,6 +8,8 @@ On Add, review one workout note, then choose Train from this note. The session s
 
 Review starts with weights, units and reps. Missing RPE stays unreported. The unit chooser handles weights interpreted differently under lb and kg defaults. A training example returns to the editor without creating journal, session or ledger rows. CSV review counts excluded warm-ups, unreadable rows and rounded ratings and requires acknowledgment before a write. The original input remains available during review. A recognized export with zero working sets stays out of the free-text parser. Re-import still uses the existing workout identity.
 
+A same-day duplicate shows a warning beside the review summary and “Already in your log” on the save button. Change the date to record the same note on a different day.
+
 After a save, View workout opens that session. Train this again creates a new active session with uncompleted targets. Log a completed copy reviews a historical copy before saving. Timed targets ask for today's measured time.
 
 ## September 5, 2026 implementation

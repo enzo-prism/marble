@@ -211,7 +211,10 @@ final class ImportFlowUITests: MarbleUITestCase {
         reviewWorkout()
 
         let duplicate = waitForIdentifier("TextEntry.AlreadyImported", timeout: 8)
-        forceTap(waitForIdentifier("TextEntry.Import", timeout: 8))
+        XCTAssertTrue(duplicate.isHittable)
+        let save = waitForIdentifier("TextEntry.Import", timeout: 8)
+        XCTAssertEqual(save.label, "Already in your log")
+        forceTap(save)
         // An accidental second tap must retain the editable review, not report
         // a successful import or discard the draft.
         XCTAssertTrue(app.navigationBars["Review Workout"].exists)

@@ -661,6 +661,13 @@ struct WorkoutTextEntryView: View {
                         .font(MarbleTypography.rowTitle)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("TextEntry.ReviewSummary")
+                    if viewModel.alreadyImported {
+                        Text(WorkoutTextEntryViewModel.duplicateGuidance)
+                            .font(MarbleTypography.rowMeta)
+                            .foregroundStyle(.primary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("TextEntry.AlreadyImported")
+                    }
                     if let onShowWorkout, viewModel.canTrainFromNote, activeSessions.isEmpty {
                         Button {
                             guard let session = viewModel.startTraining(in: modelContext) else { return }
@@ -747,15 +754,6 @@ struct WorkoutTextEntryView: View {
                 )
                 .onChange(of: viewModel.draft.performedAt) { _, _ in
                     viewModel.refreshDuplicateState(in: modelContext)
-                }
-
-                if viewModel.alreadyImported {
-                    Section {
-                        Label("This workout is already in your journal. Importing again will skip it.", systemImage: "exclamationmark.triangle")
-                            .font(MarbleTypography.rowMeta)
-                            .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
-                            .accessibilityIdentifier("TextEntry.AlreadyImported")
-                    }
                 }
 
                 ForEach($viewModel.draft.exercises) { $exercise in
@@ -860,6 +858,7 @@ struct WorkoutTextEntryView: View {
 
     private var importButtonTitle: String {
         if viewModel.isExample { return "Finish example" }
+        if viewModel.alreadyImported { return "Already in your log" }
         if !viewModel.unparsedLines.isEmpty { return "Review details" }
         let count = viewModel.draft.totalSetCount
         let destination = presentation == .primaryTab ? "Log" : "Journal"
