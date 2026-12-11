@@ -25,7 +25,17 @@ final class AddSetAccessibilityUITests: MarbleUITestCase {
 
         for identifier in ["AddSet.LastTime.Value.Weight", "AddSet.LastTime.Value.Rest", "AddSet.LastTime.LoggedAt"] {
             let text = app.staticTexts[identifier]
-            scrollToElement(text, in: addSetListContainer(), maxSwipes: 20)
+            let list = addSetListContainer()
+            scrollToElement(text, in: list, maxSwipes: 20)
+            // The pinned section header can cover the top of a hittable label.
+            // Bring the entire value below it before reading the pixels.
+            let heading = app.staticTexts["AddSet.LastTimeHeading"]
+            for _ in 0..<4 where heading.exists && text.exists && heading.frame.maxY + 4 > text.frame.minY {
+                let start = list.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.45))
+                let distance = min(list.frame.height * 0.3, heading.frame.maxY + 24 - text.frame.minY)
+                start.press(forDuration: 0, thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance)),
+                            withVelocity: .slow, thenHoldForDuration: 0.25)
+            }
             XCTAssertTrue(try isAddSetHistoryTextFullyDrawn(identifier: identifier),
                           "The complete \(identifier) text must be drawn inside its bounds at XXXL.")
             takeScreenshot("AddSet_A11y_\(identifier)")

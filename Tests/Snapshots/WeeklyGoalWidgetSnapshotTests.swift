@@ -113,6 +113,7 @@ final class WeeklyGoalWidgetSnapshotTests: SnapshotTestCase {
                 autoreleasepool {
                     let configured = view
                         .environment(\.colorScheme, scheme)
+                        .environment(\.dynamicTypeSize, .large)
                         .transaction { $0.disablesAnimations = true }
                         .padding(8)
                         .frame(width: size.width, height: size.height)
