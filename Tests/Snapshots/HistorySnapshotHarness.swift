@@ -64,9 +64,7 @@ func assertMountedSnapshot<V: View>(
         let activityName = "\(name)_\(variant.suffix)"
         XCTContext.runActivity(named: activityName) { _ in
             autoreleasepool {
-                guard let scene = UIApplication.shared.connectedScenes
-                    .compactMap({ $0 as? UIWindowScene })
-                    .first(where: { $0.activationState == .foregroundActive }) else {
+                guard let scene = waitForForegroundSnapshotScene() else {
                     XCTFail("History snapshots require an active UIWindowScene", file: file, line: line)
                     return
                 }
@@ -211,4 +209,17 @@ private final class HistorySnapshotWindow: UIWindow {
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) is unsupported") }
     override var safeAreaInsets: UIEdgeInsets { snapshotInsets }
+}
+
+@MainActor
+private func waitForForegroundSnapshotScene() -> UIWindowScene? {
+    // On a cold simulator XCTest can start the first snapshot before UIKit
+    // delivers scene activation. Keep processing events until it is ready.
+    let deadline = ProcessInfo.processInfo.systemUptime + 5
+    repeat {
+        if let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene })
+            .first(where: { $0.activationState == .foregroundActive }) { return scene }
+        RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+    } while ProcessInfo.processInfo.systemUptime < deadline
+    return nil
 }
