@@ -163,7 +163,7 @@ struct ExerciseEditorView: View {
             VStack(alignment: .leading, spacing: MarbleSpacing.xs) {
                 TextField("Exercise name", text: $draft.name, prompt: Text("e.g. Bench Press")
                     .foregroundStyle(Theme.secondaryTextColor(for: colorScheme)))
-                    .font(.title2.weight(.semibold))
+                    .font(MarbleTypography.screenTitle)
                     .textInputAutocapitalization(.words)
                     .submitLabel(.done)
                     .onSubmit { focusedField = nil }
@@ -340,7 +340,7 @@ struct ExerciseEditorView: View {
             } label: {
                 HStack {
                     Label("Icon & favorite", systemImage: "star")
-                        .font(.body)
+                        .font(MarbleTypography.body)
                         .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
                     Spacer()
                     Image(systemName: "chevron.right")

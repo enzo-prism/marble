@@ -52,12 +52,12 @@ struct WorkoutHistoryView: View {
                             .font(.title2)
                             .accessibilityHidden(true)
                         Text(search.isEmpty && !filtersByDate ? "No completed sessions" : "No matching sessions")
-                            .font(.headline)
+                            .font(MarbleTypography.sectionTitle)
                             .fixedSize(horizontal: false, vertical: true)
                         Text(search.isEmpty && !filtersByDate
                             ? "Finished workouts and pasted or scanned sessions appear here. Health and Strava imports and individual sets stay in Log."
                             : "Try another exercise, workout name, or date.")
-                            .font(.body)
+                            .font(MarbleTypography.body)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
@@ -169,14 +169,16 @@ struct WorkoutSessionDetailView: View {
             Section {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(session.startedAt, format: .dateTime.weekday(.wide).month(.wide).day().year())
-                        .font(.headline)
+                        .font(MarbleTypography.sectionTitle)
                         .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
                         .fixedSize(horizontal: false, vertical: true)
                     Text(["\(session.entries.count) sets", session.recordedDurationText].compactMap { $0 }.joined(separator: " · "))
+                        .font(MarbleTypography.rowSubtitle)
                         .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
                         .fixedSize(horizontal: false, vertical: true)
                     if let notes = session.notes, !notes.isEmpty {
                         Text(notes)
+                            .font(MarbleTypography.body)
                             .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -192,7 +194,7 @@ struct WorkoutSessionDetailView: View {
                     }
                 } label: {
                     Text("Log a completed copy")
-                        .font(.headline)
+                        .font(MarbleTypography.sectionTitle)
                         .lineLimit(nil)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, minHeight: 44)

@@ -49,7 +49,10 @@ The Progress overview reuses the same session order and rotation engine as a cen
 footer (`ProgressQuoteFooter`, `DailyHighlightQuoteRotator` with `centered: true`): same
 12-second rotation, tap-to-advance, and swipe, no counter, same VoiceOver/Reduce Motion behavior.
 The overview filters that order to complete quotes that fit one line at the current
-available width, scaled body size and Bold Text setting. The author uses a scaled caption. The overview measures with the same italic system serif it renders. The Daily Highlights card retains its smaller caption size. Quotes never shrink or truncate. Resizing or changing Dynamic Type
+available width, Dynamic Type size and Bold Text setting. The overview measures and
+renders the quote in SF Pro Italic at 15 pt by default, scaled like a subheadline.
+The author and the Daily Highlights quote use caption sizing. Quotes never shrink
+or truncate. Resizing or changing Dynamic Type
 recomputes eligibility. If no quote fits, this decorative footer is empty. The author
 remains underneath. The Daily Highlights card applies the same rule to its own
 measured content width; its position counter counts only eligible quotes.

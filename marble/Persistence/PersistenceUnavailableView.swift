@@ -17,12 +17,12 @@ struct PersistenceUnavailableView: View {
                     .font(.largeTitle)
                     .accessibilityHidden(true)
                 Text("Unable to open workouts")
-                    .font(.title2.bold())
+                    .font(MarbleTypography.screenTitle)
                     .accessibilityIdentifier("Storage.Unavailable.Title")
                 Text(failure.guidance)
-                    .font(.body)
+                    .font(MarbleTypography.body)
                 Text("Logging is paused. Marble has not replaced or erased your saved workout files.")
-                    .font(.body)
+                    .font(MarbleTypography.body)
                 Button("Try Again", action: retry)
                     .buttonStyle(MarbleActionButtonStyle(expandsHorizontally: true, prominence: .primary))
                     .disabled(isPreparingCopy)
@@ -53,7 +53,7 @@ struct PersistenceUnavailableView: View {
                 }
                 if copyFailed {
                     Text("The copy couldn't be prepared. Your original files remain in place. Try again after storage access is restored.")
-                        .font(.body)
+                        .font(MarbleTypography.body)
                         .accessibilityIdentifier("Storage.CopyError")
                 }
             }

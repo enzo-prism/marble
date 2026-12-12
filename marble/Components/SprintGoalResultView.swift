@@ -152,7 +152,7 @@ struct SprintGoalResultCard: View {
                 .font(MarbleTypography.smallLabel)
                 .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
             Text(value)
-                .font(.title3.weight(.semibold))
+                .font(MarbleTypography.heading)
                 .monospacedDigit()
                 .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
         }

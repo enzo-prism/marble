@@ -94,6 +94,7 @@ struct SetRowView: View {
                 .foregroundStyle(Theme.secondaryTextColor(for: resolvedScheme))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, MarbleSpacing.xxxs)
         .contentShape(Rectangle())
         .background(Theme.backgroundColor(for: resolvedScheme))
         // This row supplies its own spoken summary and has no child actions.

@@ -22,7 +22,7 @@ struct DailyHighlightQuoteRotator: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.legibilityWeight) private var legibilityWeight
     @ScaledMetric(relativeTo: .caption) private var quotePointSize: CGFloat = 12
-    @ScaledMetric(relativeTo: .body) private var overviewPointSize: CGFloat = 17
+    @ScaledMetric(relativeTo: .subheadline) private var overviewPointSize: CGFloat = 15
     @State private var manualSelection: DailyHighlightQuoteRotation.ManualSelection?
 
     private let rotationInterval: TimeInterval = 12
@@ -30,8 +30,7 @@ struct DailyHighlightQuoteRotator: View {
     var body: some View {
         let font = ProgressOverviewQuotes.font(
             pointSize: centered ? overviewPointSize : quotePointSize,
-            bold: legibilityWeight == .bold,
-            serif: centered
+            bold: legibilityWeight == .bold
         )
         let quotes = ProgressOverviewQuotes.fitting(
             quotePool ?? DailyHighlightQuoteLibrary.sessionQuotes,
@@ -175,9 +174,8 @@ struct ProgressQuoteFooter: View {
 /// session order, so taps, swipes and automatic rotation only visit fitting quotes.
 /// If none fit at the current width/text size, the decorative footer stays empty.
 enum ProgressOverviewQuotes {
-    static func font(pointSize: CGFloat, bold: Bool = false, serif: Bool = false) -> UIFont {
-        let system = UIFont.systemFont(ofSize: pointSize).fontDescriptor
-        let base = serif ? (system.withDesign(.serif) ?? system) : system
+    static func font(pointSize: CGFloat, bold: Bool = false) -> UIFont {
+        let base = UIFont.systemFont(ofSize: pointSize).fontDescriptor
         let traits: UIFontDescriptor.SymbolicTraits = bold ? [.traitItalic, .traitBold] : [.traitItalic]
         let descriptor = base.withSymbolicTraits(traits) ?? base
         return UIFont(descriptor: descriptor, size: pointSize)

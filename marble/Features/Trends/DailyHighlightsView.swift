@@ -70,7 +70,7 @@ private struct DailyHighlightsCard: View {
             cardHeader
 
             Text(summary.headline)
-                .font(.title2.weight(.semibold))
+                .font(MarbleTypography.screenTitle)
                 .foregroundStyle(primary)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
@@ -141,7 +141,7 @@ private struct DailyHighlightsCard: View {
         ForEach(summary.stats.prefix(3)) { stat in
             VStack(alignment: .leading, spacing: MarbleSpacing.xxxs) {
                 Text(stat.value)
-                    .font(.title3.weight(.bold))
+                    .font(MarbleTypography.heading)
                     .monospacedDigit()
                     .foregroundStyle(primary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -186,7 +186,7 @@ private struct DailyHighlightAchievementView: View {
                     achievementText
                     Spacer(minLength: MarbleSpacing.xs)
                     Text(achievement.value)
-                        .font(.title3.weight(.semibold))
+                        .font(MarbleTypography.heading)
                         .monospacedDigit()
                         .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
                         .multilineTextAlignment(.trailing)
@@ -201,7 +201,7 @@ private struct DailyHighlightAchievementView: View {
 
     private var icon: some View {
         Image(systemName: achievement.kind.systemImage)
-            .font(.callout.weight(.semibold))
+            .font(MarbleTypography.sectionTitle)
             .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
             .frame(width: 36, height: 36)
             .background(Theme.controlFillColor(for: colorScheme), in: Circle())
@@ -217,7 +217,7 @@ private struct DailyHighlightAchievementView: View {
                 .fixedSize(horizontal: false, vertical: true)
             if dynamicTypeSize.isAccessibilitySize {
                 Text(achievement.value)
-                    .font(.title2.weight(.semibold))
+                    .font(MarbleTypography.screenTitle)
                     .monospacedDigit()
                     .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
                     .fixedSize(horizontal: false, vertical: true)

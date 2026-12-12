@@ -831,7 +831,7 @@ struct TrendsGoalRing: View {
             .rotationEffect(.degrees(-90))
             VStack(spacing: -2) {
                 Text("\(done)")
-                    .font(.system(.title, design: .rounded).weight(.heavy))
+                    .font(TrendsFont.metric)
                     .monospacedDigit()
                     .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
                     .minimumScaleFactor(0.6)

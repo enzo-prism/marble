@@ -85,7 +85,7 @@ struct TrendsShareCardView: View {
     private var secondary: Color { Theme.secondaryTextColor(for: colorScheme) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MarbleSpacing.xl) {
+        VStack(alignment: .leading, spacing: MarbleSpacing.xl + MarbleSpacing.xxxs) {
             HStack(alignment: .firstTextBaseline, spacing: MarbleSpacing.s) {
                 Text("Top Exercises")
                     .fixedSize(horizontal: false, vertical: true)
@@ -124,7 +124,7 @@ struct TrendsShareCardView: View {
 
     private func record(_ row: TrendsShareCardRow, rank: Int) -> some View {
         let name = Text(row.exerciseName)
-            .font(.body)
+            .font(MarbleTypography.body)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
         return Group {
@@ -139,7 +139,7 @@ struct TrendsShareCardView: View {
                         }
                         .fixedSize(horizontal: false, vertical: true)
                     }
-                    .font(.subheadline)
+                    .font(MarbleTypography.rowSubtitle)
                     .foregroundStyle(secondary)
                 }
             } else {
@@ -147,7 +147,7 @@ struct TrendsShareCardView: View {
                     name
                     VStack(alignment: .trailing, spacing: MarbleSpacing.xxxs) {
                         Text(row.weight)
-                            .font(.body.weight(.medium).monospacedDigit())
+                            .font(MarbleTypography.rowTitle.monospacedDigit())
                         Text(row.date)
                             .font(.caption)
                             .foregroundStyle(secondary)

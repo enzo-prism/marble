@@ -84,7 +84,7 @@ struct OnboardingView: View {
         ) {
             VStack(spacing: MarbleSpacing.s) {
                 Text("\(weeklyTarget)")
-                    .font(.system(size: 56, weight: .semibold, design: .default))
+                    .font(.largeTitle.weight(.semibold).monospacedDigit())
                     .monospacedDigit()
                     .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
                     .accessibilityHidden(true)

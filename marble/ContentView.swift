@@ -54,6 +54,7 @@ struct ContentView: View {
                 }
                 .tag(AppTab.trends)
         }
+        .font(MarbleTypography.body)
         .marbleSessionAccessory(
             rest: restTimer.activeRest,
             session: activeSessions.first,

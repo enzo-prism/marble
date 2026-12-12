@@ -13,7 +13,7 @@ struct WorkoutLiveActivity: Widget {
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) { Label("Workout", systemImage: "figure.strengthtraining.traditional").font(.caption) }
-                DynamicIslandExpandedRegion(.trailing) { Text("\(context.state.setCount) sets").font(.headline) }
+                DynamicIslandExpandedRegion(.trailing) { Text("\(context.state.setCount) sets").font(.subheadline.weight(.semibold)) }
                 DynamicIslandExpandedRegion(.bottom) { WorkoutActivityCard(context: context) }
             } compactLeading: {
                 Image(systemName: "figure.strengthtraining.traditional")
@@ -34,7 +34,7 @@ private struct WorkoutActivityCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
-                Text(context.state.title).font(.headline).lineLimit(1).privacySensitive()
+                Text(context.state.title).font(.subheadline.weight(.semibold)).lineLimit(1).privacySensitive()
                 Spacer(minLength: 8)
                 Text(context.attributes.startedAt, style: .timer).monospacedDigit()
                     .accessibilityLabel("Workout elapsed time")

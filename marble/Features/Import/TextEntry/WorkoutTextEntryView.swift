@@ -128,7 +128,7 @@ struct WorkoutTextEntryView: View {
                     }
                     if let message = viewModel.draftStorageMessage {
                         VStack(alignment: .leading) {
-                            Text(message).font(.callout)
+                            Text(message).font(MarbleTypography.body)
                             Button(viewModel.hasUnreadableSavedDraft ? "Try Opening Again" : "Try Saving Again") {
                                 if viewModel.hasUnreadableSavedDraft { viewModel.retryOpeningDraft() }
                                 else { viewModel.saveDraftNow() }
@@ -285,7 +285,7 @@ struct WorkoutTextEntryView: View {
             ScrollView {
                 VStack(spacing: MarbleSpacing.l) {
                     Image(systemName: "square.and.pencil").font(.largeTitle).accessibilityHidden(true)
-                    Text(viewModel.hasUnreadableSavedDraft ? "Your draft needs attention" : "Your workout draft is ready").font(.title2)
+                    Text(viewModel.hasUnreadableSavedDraft ? "Your draft needs attention" : "Your workout draft is ready").font(MarbleTypography.screenTitle)
                     Text(viewModel.hasUnreadableSavedDraft ? "Try opening your saved draft again, or discard it to start a new workout." : "Your edits and exercise matches are saved. Pick up where you left off.")
                         .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
                     Button("Resume Workout") { viewModel.resumeDraft(in: modelContext) }
@@ -324,7 +324,7 @@ struct WorkoutTextEntryView: View {
                     let largeText = dynamicTypeSize.isAccessibilitySize
                     let title = viewModel.isExample ? "Sample note" : "Workout note"
                     Text(largeText ? (viewModel.isExample ? "Sample" : "Note") : title)
-                        .font(largeText ? .headline : .title2.bold())
+                        .font(largeText ? MarbleTypography.heading : MarbleTypography.screenTitle)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
                     Spacer(minLength: 0)
@@ -367,7 +367,7 @@ struct WorkoutTextEntryView: View {
 
                 if viewModel.isExample {
                     Label("Practice only. This won’t go in your log.", systemImage: "info.circle")
-                        .font(.subheadline.weight(.medium))
+                        .font(MarbleTypography.rowTitle)
                         .accessibilityIdentifier("WorkoutEntry.ExampleNotice")
                 }
 
@@ -453,7 +453,7 @@ struct WorkoutTextEntryView: View {
 
     private var noteEditor: some View {
         TextEditor(text: $viewModel.text)
-            .font(.body)
+            .font(MarbleTypography.body)
             .focused($textFocused)
             .marbleKeyboardToolbar(doneIdentifier: "TextEntry.Keyboard.Done")
             .scrollContentBackground(.hidden)
@@ -463,7 +463,7 @@ struct WorkoutTextEntryView: View {
             .overlay(alignment: .topLeading) {
                 if viewModel.text.isEmpty {
                     Text("Type or paste your workout…")
-                        .font(.body)
+                        .font(MarbleTypography.body)
                         .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
                         .padding(MarbleSpacing.s)
                         .padding(.top, 8)
@@ -523,12 +523,12 @@ struct WorkoutTextEntryView: View {
     private func lastWorkout(_ session: WorkoutSession, onOpen: @escaping () -> Void) -> some View {
         VStack(alignment: .leading, spacing: MarbleSpacing.xs) {
             Text("Last workout · \(session.startedAt.formatted(.dateTime.month().day()))")
-                .font(.subheadline)
+                .font(MarbleTypography.rowSubtitle)
                 .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
-            Text(session.displayTitle).font(.title3.bold())
+            Text(session.displayTitle).font(MarbleTypography.heading)
             if let first = session.orderedEntries.first {
                 Text("First set · \(first.exercise.name) · \(SetRowView.performanceText(first))")
-                    .font(.subheadline.monospacedDigit())
+                    .font(MarbleTypography.rowSubtitle.monospacedDigit())
             }
             TrainAgainButton(source: session, onOpen: onOpen)
         }
@@ -538,7 +538,7 @@ struct WorkoutTextEntryView: View {
     private var examples: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Try a sample")
-                .font(.headline)
+                .font(MarbleTypography.sectionTitle)
                 .accessibilityAddTraits(.isHeader)
                 .padding(.bottom, MarbleSpacing.xxxs)
             sample("Strength", symbol: "dumbbell", title: "Strength", detail: "Bench press 3×8 @ 135 lb",
@@ -563,9 +563,9 @@ struct WorkoutTextEntryView: View {
                     .frame(width: 38, height: 38)
                     .background(Theme.controlFillColor(for: colorScheme), in: Circle())
                     .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.body.weight(.medium))
-                    Text(detail).font(.subheadline).foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
+                VStack(alignment: .leading, spacing: MarbleSpacing.xxxs) {
+                    Text(title).font(MarbleTypography.rowTitle)
+                    Text(detail).font(MarbleTypography.rowSubtitle).foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
@@ -659,28 +659,28 @@ struct WorkoutTextEntryView: View {
                             ? "checkmark.circle.fill"
                             : "exclamationmark.circle"
                     )
-                    .font(.subheadline)
+                    .font(MarbleTypography.rowSubtitle)
                     .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
                     .accessibilityIdentifier("TextEntry.LivePreview")
                     ForEach(Array(preview.recognized.prefix(8))) { line in
                         Text("\(line.name) · \(line.setCount) set\(line.setCount == 1 ? "" : "s")")
-                            .font(.subheadline)
+                            .font(MarbleTypography.rowSubtitle)
                             .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
                     }
                     ForEach(Array(preview.unrecognized.prefix(4).enumerated()), id: \.offset) { _, line in
                         Label(line, systemImage: "exclamationmark.circle")
-                            .font(.subheadline)
+                            .font(MarbleTypography.rowSubtitle)
                             .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
                     }
                     if !preview.unrecognized.isEmpty {
                         Text("\(preview.unrecognized.count) \(preview.unrecognized.count == 1 ? "line needs" : "lines need") review before this batch can be added.")
-                            .font(.subheadline)
+                            .font(MarbleTypography.rowSubtitle)
                             .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
                     }
                 } else {
                     if !preview.recognized.isEmpty {
                         Text("Detected · \(preview.totalSets) \(preview.totalSets == 1 ? "set" : "sets")")
-                            .font(.headline)
+                            .font(MarbleTypography.sectionTitle)
                             .accessibilityIdentifier("TextEntry.LivePreview")
                     }
                     ForEach(preview.recognized.prefix(8)) { line in
@@ -688,20 +688,20 @@ struct WorkoutTextEntryView: View {
                             "\(line.name) · \(line.setCount) set\(line.setCount == 1 ? "" : "s")",
                             systemImage: "checkmark.circle.fill"
                         )
-                        .font(.subheadline)
+                        .font(MarbleTypography.rowSubtitle)
                         .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
                     }
                     ForEach(Array(preview.unrecognized.prefix(4).enumerated()), id: \.offset) { _, line in
                         Label(line, systemImage: "exclamationmark.circle")
-                            .font(.subheadline)
+                            .font(MarbleTypography.rowSubtitle)
                             .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
                     }
                     if preview.recognized.count > 8 {
-                        Text("Review to see all \(preview.recognized.count) exercises.").font(.subheadline)
+                        Text("Review to see all \(preview.recognized.count) exercises.").font(MarbleTypography.rowSubtitle)
                     }
                     if !preview.unrecognized.isEmpty {
                         Text("\(preview.unrecognized.count) \(preview.unrecognized.count == 1 ? "line needs" : "lines need") review.")
-                            .font(.subheadline)
+                            .font(MarbleTypography.rowSubtitle)
                     }
                 }
             }
@@ -712,9 +712,10 @@ struct WorkoutTextEntryView: View {
         VStack(spacing: 0) {
             List {
                 Section {
-                    if viewModel.isExample { Text("Example · Nothing will be saved").font(.headline) }
+                    if viewModel.isExample { Text("Example · Nothing will be saved").font(MarbleTypography.sectionTitle) }
                     Text(reviewSummary)
-                        .font(MarbleTypography.rowTitle)
+                        .font(MarbleTypography.heading)
+                        .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("TextEntry.ReviewSummary")
                     if viewModel.alreadyImported {
@@ -726,14 +727,14 @@ struct WorkoutTextEntryView: View {
                     }
                     ForEach(viewModel.draft.importableExercises) { exercise in
                         Text(exerciseReviewSummary(exercise))
-                            .font(.body.monospacedDigit())
+                            .font(MarbleTypography.body.monospacedDigit())
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("TextEntry.ExerciseSummary.\(exercise.id.uuidString)")
                     }
                     if let onShowWorkout, offersTraining {
                         VStack(alignment: .leading, spacing: MarbleSpacing.xs) {
                             Text("Starting now? Log each set as you go.")
-                                .font(.subheadline)
+                                .font(MarbleTypography.rowSubtitle)
                                 .fixedSize(horizontal: false, vertical: true)
                             trainingAction(onShowWorkout)
                         }
@@ -960,16 +961,16 @@ struct WorkoutTextEntryView: View {
                 .accessibilityHidden(true)
             if let summary = viewModel.lastSummary {
                 Text(importedHeadline(summary))
-                    .font(.title.bold())
+                    .font(MarbleTypography.screenTitle)
                     .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
                     .accessibilityIdentifier("TextEntry.Imported")
                 if summary.importedWorkouts == 1 {
                     VStack(spacing: MarbleSpacing.xs) {
                         ForEach(viewModel.draft.importableExercises.prefix(3)) { exercise in
-                            Text(exerciseReviewSummary(exercise)).font(.body.monospacedDigit())
+                            Text(exerciseReviewSummary(exercise)).font(MarbleTypography.body.monospacedDigit())
                         }
                         if viewModel.draft.importableExercises.count > 3 {
-                            Text("+ \(viewModel.draft.importableExercises.count - 3) more").font(.subheadline)
+                            Text("+ \(viewModel.draft.importableExercises.count - 3) more").font(MarbleTypography.rowSubtitle)
                         }
                     }
                 }

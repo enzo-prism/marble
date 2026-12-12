@@ -11,19 +11,19 @@ import Charts
 
 enum TrendsFont {
     /// The one oversized number per screen (the Pulse headline).
-    static let hero = Font.system(.largeTitle, design: .rounded).weight(.heavy)
+    static let hero = MarbleTypography.hero
     /// Primary metric values in cards and tiles.
-    static let metric = Font.system(.title2, design: .rounded).weight(.bold)
+    static let metric = MarbleTypography.screenTitle
     /// Secondary metric values.
-    static let metricSmall = Font.system(.title3, design: .rounded).weight(.semibold)
+    static let metricSmall = MarbleTypography.heading
     /// Section takeaways ("12 of 30 days").
-    static let takeaway = Font.system(.subheadline, design: .rounded).weight(.semibold)
+    static let takeaway = MarbleTypography.rowTitle
     /// Chapter titles ("Training").
-    static let chapter = Font.title2.weight(.bold)
+    static let chapter = MarbleTypography.screenTitle
     /// Section titles inside a chapter ("Consistency").
-    static let section = Font.headline
+    static let section = MarbleTypography.sectionTitle
     /// Uppercase eyebrow labels.
-    static let eyebrow = Font.caption.weight(.semibold)
+    static let eyebrow = MarbleTypography.caption.weight(.semibold)
 }
 
 // MARK: - Layout

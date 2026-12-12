@@ -39,13 +39,13 @@ struct RestTimerLiveActivity: Widget {
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     RestCountdownText(endsAt: context.state.restEndsAt, isStale: context.isStale)
-                        .font(.title2.monospacedDigit().weight(.semibold))
+                        .font(.title3.monospacedDigit().weight(.semibold))
                         .frame(maxWidth: .infinity, alignment: .trailing)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(alignment: .leading, spacing: 10) {
                         Text(context.attributes.exerciseName)
-                            .font(.headline)
+                            .font(.subheadline.weight(.semibold))
                             .lineLimit(1)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .accessibilityLabel("Exercise: \(context.attributes.exerciseName)")
@@ -159,7 +159,7 @@ private struct RestTimerLockScreenView: View {
                         .textCase(.uppercase)
                         .foregroundStyle(.white.opacity(0.7))
                     Text(exerciseName)
-                        .font(.headline)
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.white)
                         .lineLimit(1)
                 }

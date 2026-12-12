@@ -2,6 +2,10 @@
 
 ## Marble 2.8
 
+### Typography · build 104
+
+Marble uses SF Pro through the iOS system font. At the standard text setting, workout notes and row titles use 15 pt, supporting text uses 13 pt and captions stay at 12 pt. Larger headings use 17, 20 or 28 pt. Names, numbers and sections share the styles in [DesignTokens.swift](marble/Theme/DesignTokens.swift). Keep native text scaling, tabular digits for changing values and full-size action targets. Use the platform system face for Apple Watch, symbols and scripts that need a fallback.
+
 ### Progress overview · build 103
 
 **Progress** shows up to five exercises and a rotating quote. Exercises appear in order of lifetime set count. VoiceOver reads the rank with each name. The Personal best column pairs each record with its date and original unit. With larger text the numbers move below the name. Tap or swipe the quote to change it.

@@ -114,7 +114,7 @@ struct TrendsPulseCard: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                 Text(setCount == 1 ? "set" : "sets")
-                    .font(.system(.title3, design: .rounded).weight(.semibold))
+                    .font(TrendsFont.metricSmall)
                     .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
             }
             Text(headlineDetail)

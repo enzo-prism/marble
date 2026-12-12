@@ -25,8 +25,8 @@ struct ImportView: View {
                             } label: {
                                 Label {
                                     VStack(alignment: .leading, spacing: 3) {
-                                        Text(route.title).font(.headline)
-                                        Text(route.subtitle(provider.source)).font(.subheadline)
+                                        Text(route.title).font(MarbleTypography.sectionTitle)
+                                        Text(route.subtitle(provider.source)).font(MarbleTypography.rowSubtitle)
                                             .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
                                     }
                                     .padding(.vertical, 4)

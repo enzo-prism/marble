@@ -104,7 +104,7 @@ struct TrainAgainButton: View {
             } catch { message = error.localizedDescription }
         } label: {
             Text("Train this again")
-                .font(.headline)
+                .font(MarbleTypography.sectionTitle)
                 .lineLimit(nil)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, minHeight: 44)
@@ -151,13 +151,13 @@ struct TrainingPlanSection<Actions: View>: View {
                 let logged = "\(count) \(count == 1 ? "set" : "sets") logged"
                 ViewThatFits(in: .horizontal) {
                     HStack {
-                        Text(status).font(.headline)
+                        Text(status).font(MarbleTypography.sectionTitle)
                         Spacer()
-                        Text(logged).font(.subheadline)
+                        Text(logged).font(MarbleTypography.rowSubtitle)
                     }
                     VStack(alignment: .leading) {
-                        Text(status).font(.headline)
-                        Text(logged).font(.subheadline)
+                        Text(status).font(MarbleTypography.sectionTitle)
+                        Text(logged).font(MarbleTypography.rowSubtitle)
                     }
                 }
                 .accessibilityElement(children: .combine)
@@ -175,7 +175,7 @@ struct TrainingPlanSection<Actions: View>: View {
                 } else {
                     Text(count == 0 ? "No sets recorded. Add a set or finish this workout." :
                          "Finish your workout or add another set.")
-                        .font(.body)
+                        .font(MarbleTypography.body)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("Training.End")
                 }
@@ -186,7 +186,7 @@ struct TrainingPlanSection<Actions: View>: View {
                     } label: {
                         Label(plan.lastConfirmedID == nil ? "Undo skipped set" : "Undo last confirmation",
                               systemImage: "arrow.uturn.backward")
-                            .font(.subheadline.weight(.medium))
+                            .font(MarbleTypography.rowTitle)
                             .frame(minHeight: 44)
                             .contentShape(Rectangle())
                     }
@@ -232,7 +232,7 @@ private struct UpcomingTarget: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("Training.Next")
             }
-            .font(.subheadline)
+            .font(MarbleTypography.rowSubtitle)
             .foregroundStyle(.primary)
         }
     }
@@ -266,7 +266,7 @@ private struct TrainingTargetRow: View {
         if let source = noteTargets.first.flatMap(TrainingTarget.init(note:)) ?? matches.first.map(TrainingTarget.init(previous:)) {
             VStack(alignment: .leading, spacing: MarbleSpacing.xs) {
                 Text(source.exercise.name)
-                    .font(.title2.bold())
+                    .font(MarbleTypography.screenTitle)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("Training.Exercise")
                 let target = SetRowView.performanceText(exercise: source.exercise, weight: source.set.weight,
@@ -275,15 +275,15 @@ private struct TrainingTargetRow: View {
                     sprintDetail: priorPrecision(source), emptyLabel: "One set")
                 if let previous = source.previous {
                     Text("Last time · \(previous.performedAt.formatted(date: .abbreviated, time: .omitted))")
-                        .font(.subheadline)
+                        .font(MarbleTypography.rowSubtitle)
                 } else {
-                    Text("Target from your note").font(.subheadline)
+                    Text("Target from your note").font(MarbleTypography.rowSubtitle)
                 }
                 Text(target)
-                    .font(.largeTitle.bold().monospacedDigit())
+                    .font(MarbleTypography.hero.monospacedDigit())
                     .accessibilityIdentifier("Training.Target")
-                if let notes = source.set.notes, !notes.isEmpty { Text(notes).font(.body) }
-                if let effort = source.set.difficulty { Text("Planned effort · RPE \(effort)").font(.subheadline) }
+                if let notes = source.set.notes, !notes.isEmpty { Text(notes).font(MarbleTypography.body) }
+                if let effort = source.set.difficulty { Text("Planned effort · RPE \(effort)").font(MarbleTypography.rowSubtitle) }
             }
             .fixedSize(horizontal: false, vertical: true)
             .padding(.top, MarbleSpacing.xs)
@@ -291,7 +291,7 @@ private struct TrainingTargetRow: View {
             if let previousReps = source.set.reps, !isEditing {
                 Stepper(value: Binding(get: { reps ?? previousReps }, set: { reps = $0 }), in: 0...100_000) {
                     Text("Reps today · \(reps ?? previousReps)")
-                        .font(.headline.monospacedDigit())
+                        .font(MarbleTypography.sectionTitle.monospacedDigit())
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(minHeight: 44)
@@ -344,7 +344,7 @@ private struct TrainingTargetRow: View {
                 ), maximumTenths: priorPrecision(source) == nil ? 864_000 : SprintTiming.maxTenths,
                    onRunningChanged: { stopwatchRunning = $0 })
             }
-            if let error { Text(error).font(.callout).accessibilityIdentifier("Training.Error") }
+            if let error { Text(error).font(MarbleTypography.body).accessibilityIdentifier("Training.Error") }
             Button {
                 confirm(source)
             } label: {

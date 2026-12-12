@@ -249,7 +249,7 @@ struct WorkoutSourceReview: View {
     @ViewBuilder private var results: some View {
         if state.records.isEmpty {
             Section {
-                Text("No workouts in this range").font(.headline)
+                Text("No workouts in this range").font(MarbleTypography.sectionTitle)
                 Text(route == .health ? "Try a longer date range or check Marble’s workout access in Health." :
                     source == .strava ? "Try a longer date range or check the activities in your Strava account." :
                     "Check sharing below, sync your activities, then refresh this list.")
@@ -371,9 +371,9 @@ struct WorkoutSourceReview: View {
             Image(systemName: saved ? "checkmark.seal" : selected ? "checkmark.circle.fill" : "circle")
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
-                Text(record.title).font(.headline)
+                Text(record.title).font(MarbleTypography.sectionTitle)
                 if let origin = record.originName {
-                    Text(origin).font(.subheadline)
+                    Text(origin).font(MarbleTypography.rowSubtitle)
                 }
                 Text(detailLine(for: record)).font(.caption).monospacedDigit()
                     .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))

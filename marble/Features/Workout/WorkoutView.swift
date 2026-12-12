@@ -345,7 +345,7 @@ private struct ActiveWorkoutSection: View {
                         .buttonStyle(.bordered)
                         .accessibilityIdentifier("Workout.Health.PauseResume")
                     }
-                    .font(.callout)
+                    .font(MarbleTypography.body)
                 }
                 if let message = NativeWorkoutController.shared.lastError {
                     Text(message).font(.caption).foregroundStyle(.secondary)
@@ -545,9 +545,14 @@ struct WorkoutSessionRow: View {
     let session: WorkoutSession
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        HStack {
+        let stacked = dynamicTypeSize >= .xxLarge
+        let layout = stacked
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: MarbleSpacing.xs))
+            : AnyLayout(HStackLayout(spacing: MarbleSpacing.s))
+        return layout {
             VStack(alignment: .leading, spacing: MarbleSpacing.xxxs) {
                 Text(session.displayTitle)
                     .font(MarbleTypography.rowTitle)
@@ -555,8 +560,8 @@ struct WorkoutSessionRow: View {
                     .font(MarbleTypography.rowMeta)
                     .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
             }
-            Spacer()
-            VStack(alignment: .trailing, spacing: MarbleSpacing.xxxs) {
+            .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: stacked ? .leading : .trailing, spacing: MarbleSpacing.xxxs) {
                 Text("\(session.entries.count) sets")
                     .font(MarbleTypography.rowSubtitle)
                 if let duration = session.recordedDurationText {

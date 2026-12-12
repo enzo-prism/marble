@@ -1,5 +1,12 @@
 # Marble Testing
 
+## Typography acceptance · build 104
+
+1. At the standard text setting, compare Add, Log, Progress and Details in both appearances. Check the editor placeholder against the first typed line. Compare sample notes with live recognition and review. Long names, units and prior-year dates should remain readable.
+2. Check a long entry in Log, open a set, change a value, then cancel. Verify the set rows have space between them and the tap area still spans the row. Check Settings, History, Calendar and Supplements.
+3. Repeat on a compact phone with larger text and Bold Text. Verify that headings and fields scale, the date moves below the exercise, and quotes only rotate through lines that fit. Confirm that the weekly widget and Live Activity keep their counts and units visible.
+4. Run the unit and snapshot suites and accessibility audits. In the snapshot matrix, check chart labels and the workout editor as well as the three main tabs. Test VoiceOver, typing and reach on a physical device before public release.
+
 ## Progress acceptance · build 103
 
 1. With five or more eligible exercises, open Progress. Verify five exercises in lifetime set-count order, each with its best weight, original unit and date. Check that there is one quote with attribution and one Details action. A recent timed workout should never displace the ranking. A history with fewer eligible records should show only those records. An empty history should explain how to earn a first record.

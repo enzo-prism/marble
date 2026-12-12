@@ -187,7 +187,7 @@ private struct TrendsHeatmapCanvas: View, Animatable {
                 if geometry.showsDayNumbers {
                     let dayNumber = Calendar.current.component(.day, from: day.date)
                     let text = Text("\(dayNumber)")
-                        .font(.system(size: max(9, rect.width * 0.34), weight: .semibold, design: .rounded))
+                        .font(.system(size: max(9, rect.width * 0.34), weight: .medium))
                         .foregroundStyle(day.level == 0 ? secondary : TrendsPalette.legibleText(on: fill, scheme: scheme))
                     cellContext.draw(cellContext.resolve(text), at: CGPoint(x: drawRect.midX, y: drawRect.midY))
                 }

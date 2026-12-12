@@ -547,7 +547,7 @@ struct TrendsContentView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 Button(action: showDetails) {
                     Text("Details")
-                        .font(.subheadline.weight(.medium))
+                        .font(MarbleTypography.rowTitle)
                         .frame(minHeight: MarbleLayout.minimumTouchTarget)
                         .contentShape(Rectangle())
                 }

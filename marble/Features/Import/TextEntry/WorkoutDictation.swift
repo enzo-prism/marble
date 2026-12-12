@@ -231,7 +231,7 @@ struct WorkoutDictationSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    Text("Say your workout").font(.title2.bold())
+                    Text("Say your workout").font(MarbleTypography.screenTitle)
                     Text("Include the exercise, sets, reps, weight and units. You can edit everything before saving.")
                         .foregroundStyle(.secondary)
                     if capture.isPreparing { ProgressView("Preparing dictation…") }

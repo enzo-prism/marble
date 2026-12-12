@@ -156,7 +156,7 @@ struct WeeklyGoalMediumView: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("weeklyGoalWidget.title")
                         Text(WeeklyGoalCopy.sessions(state))
-                            .font(.headline)
+                            .font(.subheadline.weight(.semibold))
                             .lineLimit(nil)
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("weeklyGoalWidget.sessions")
@@ -216,7 +216,7 @@ struct WeeklyGoalRectangularView: View {
         if let state {
             VStack(alignment: .leading, spacing: 1) {
                 Text("Weekly goal")
-                    .font(.headline)
+                    .font(.subheadline.weight(.semibold))
                     .lineLimit(1)
                     .accessibilityIdentifier("weeklyGoalWidget.accessoryTitle")
                 Text(WeeklyGoalCopy.compactLockScreenProgress(state))
@@ -307,7 +307,7 @@ struct WeeklyGoalRing: View {
                 // No-op in default rendering — full-colour stays pixel-identical.
                 .widgetAccentable()
             Text("\(state.thisWeekSessions)")
-                .font(.title3.weight(.semibold).monospacedDigit())
+                .font(.headline.monospacedDigit())
                 .minimumScaleFactor(0.6)
                 .lineLimit(1)
         }

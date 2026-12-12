@@ -91,7 +91,7 @@ struct ExerciseTrackingLabel: View {
 
             VStack(alignment: .leading, spacing: MarbleSpacing.xxxs) {
                 Text(kind.title)
-                    .font(emphasized ? .title3.weight(.semibold) : MarbleTypography.rowTitle)
+                    .font(emphasized ? MarbleTypography.heading : MarbleTypography.rowTitle)
                 Text(kind.subtitle)
                     .font(MarbleTypography.rowSubtitle)
                     .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))

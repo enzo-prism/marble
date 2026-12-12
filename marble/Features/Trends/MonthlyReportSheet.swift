@@ -76,7 +76,7 @@ struct MonthlyReportSheet: View {
                         .textCase(.uppercase)
                     HStack(alignment: .firstTextBaseline, spacing: MarbleSpacing.xxs) {
                         Text(value)
-                            .font(.title2.weight(.semibold))
+                            .font(MarbleTypography.screenTitle)
                             .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
                             .monospacedDigit()
                             .lineLimit(nil)

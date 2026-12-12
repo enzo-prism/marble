@@ -24,9 +24,9 @@ final class ProgressOverviewQuotesTests: XCTestCase {
     }
 
     func testDynamicTypeAndBoldTextOnlyAllowCompleteFittingQuotes() {
-        for size: CGFloat in [12, 17, 20, 40, 60] {
+        for size: CGFloat in [12, 15, 17, 20, 40, 60] {
             for bold in [false, true] {
-                let font = ProgressOverviewQuotes.font(pointSize: size, bold: bold, serif: size != 12)
+                let font = ProgressOverviewQuotes.font(pointSize: size, bold: bold)
                 for width: CGFloat in [250, 327, 500] {
                     let result = ProgressOverviewQuotes.fitting(DailyHighlightQuoteLibrary.all, width: width, font: font)
                     for quote in result {
@@ -39,9 +39,21 @@ final class ProgressOverviewQuotesTests: XCTestCase {
         XCTAssertTrue(ProgressOverviewQuotes.fitting(DailyHighlightQuoteLibrary.all, width: 3, font: ProgressOverviewQuotes.font(pointSize: 60)).isEmpty)
     }
 
+    func testQuotesUseTheSystemFamilyAndRespectBoldText() {
+        for size: CGFloat in [12, 15, 40] {
+            for bold in [false, true] {
+                let font = ProgressOverviewQuotes.font(pointSize: size, bold: bold)
+                XCTAssertEqual(font.familyName, UIFont.systemFont(ofSize: size).familyName)
+                XCTAssertTrue(font.fontDescriptor.symbolicTraits.contains(.traitItalic))
+                XCTAssertEqual(font.fontDescriptor.symbolicTraits.contains(.traitBold), bold)
+                XCTAssertEqual(font.pointSize, size)
+            }
+        }
+    }
+
     func testOverviewCanRotateOnANarrowPhone() {
         for bold in [false, true] {
-            let font = ProgressOverviewQuotes.font(pointSize: 17, bold: bold, serif: true)
+            let font = ProgressOverviewQuotes.font(pointSize: 15, bold: bold)
             let eligible = ProgressOverviewQuotes.fitting(DailyHighlightQuoteLibrary.all, width: 288, font: font)
             XCTAssertGreaterThan(eligible.count, 1)
         }

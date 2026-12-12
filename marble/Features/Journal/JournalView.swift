@@ -52,7 +52,7 @@ struct JournalView: View {
                         WorkoutHistoryView()
                     } label: {
                         Label("Workout History", systemImage: "clock.arrow.circlepath")
-                            .font(MarbleTypography.rowSubtitle)
+                            .font(MarbleTypography.body)
                             .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
                             .padding(.vertical, MarbleSpacing.xxs)
                     }

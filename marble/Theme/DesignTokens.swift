@@ -30,17 +30,21 @@ enum MarbleLayout {
     static let quickLogCircleSize: CGFloat = 52
 }
 
+/// The iOS system face (SF Pro) uses the user's Dynamic Type and Bold Text
+/// settings. Move content down one role without shrinking captions or controls.
 enum MarbleTypography {
-    static let screenTitle = Font.title2.weight(.semibold)
-    static let sectionTitle = Font.subheadline.weight(.semibold)
-    static let rowTitle = Font.body.weight(.semibold)
-    static let rowSubtitle = Font.subheadline
-    static let rowMeta = Font.caption
-    static let body = Font.body
+    static let hero = Font.title.weight(.semibold)
+    static let screenTitle = Font.title3.weight(.semibold)
+    static let heading = Font.headline
+    static let body = Font.subheadline
+    static let sectionTitle = body.weight(.semibold)
+    static let rowTitle = body.weight(.medium)
+    static let rowSubtitle = Font.footnote
     static let caption = Font.caption
-    static let emptyTitle = Font.title3.weight(.semibold)
-    static let emptyMessage = Font.subheadline
-    static let chip = Font.subheadline.weight(.medium)
-    static let button = Font.subheadline.weight(.semibold)
+    static let rowMeta = caption
+    static let emptyTitle = heading
+    static let emptyMessage = body
+    static let chip = body.weight(.medium)
+    static let button = body.weight(.semibold)
     static let smallLabel = Font.caption2.weight(.medium)
 }

@@ -54,7 +54,7 @@ struct WorkoutZonesView: View {
     var body: some View {
         if !rows.isEmpty, total > 0 {
             VStack(alignment: .leading, spacing: 12) {
-                Text("Heart Rate Zones").font(.headline)
+                Text("Heart Rate Zones").font(MarbleTypography.sectionTitle)
                 Text(rows[0].source).font(.caption).foregroundStyle(.secondary)
                 ForEach(rows) { row in
                     VStack(alignment: .leading, spacing: 4) {
