@@ -131,7 +131,8 @@ final class TrendsSmokeUITests: MarbleUITestCase {
     }
 
     func testEmptyProgressKeepsQuoteAndDetails() {
-        launchApp(fixtureMode: "empty", extraEnvironment: ["MARBLE_INITIAL_TAB": "trends"])
+        launchApp(fixtureMode: "empty")
+        navigateToTab(.trends)
         waitForIdentifier("Trends.TopExercises", timeout: 8)
         XCTAssertTrue(app.staticTexts["Log a weighted set to see your personal records here."].exists)
         XCTAssertTrue(app.buttons["Trends.Overview.Quote"].isHittable)

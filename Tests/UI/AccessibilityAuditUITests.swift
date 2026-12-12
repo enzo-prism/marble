@@ -16,7 +16,8 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
         for appearance in [MarbleAppearance.light, .dark] {
             launchApp(appearance: appearance, fixtureMode: "screenshots",
                       nowISO8601: "2026-07-15T18:00:00.000Z",
-                      accessibilityAudit: true, extraEnvironment: ["MARBLE_INITIAL_TAB": "trends"])
+                      accessibilityAudit: true)
+            navigateToTab(.trends)
             waitForIdentifier("Trends.TopExercises", timeout: 8)
             try runAudit(name: "ProgressOverview_\(appearance.envValue)")
         }

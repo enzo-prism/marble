@@ -1,5 +1,15 @@
 # Marble Release Handoff
 
+## Progress overview — 2.8 (101) · December 11, 2026
+
+[Build 101 in TestFlight](https://appstoreconnect.apple.com/apps/6757725234/testflight/ios/3c3b193d-56b3-4973-8037-271ede0e285f) is valid and available to internal test group A. The en-US notes match the repository. Strict TestFlight validation found zero issues. The signed source is `ef14918a1cc7327d9d06ea6761c589ee3aae3c9c` on `release/2.8-101`. The exported IPA has SHA-256 `d413519065fa746ebbbf5a0d601028a12a2c327d6e1e157981b50bf5385001b9`. The iPhone app, Watch app, widget and Share extension passed signature and build checks.
+
+Keep the overview to Top Exercises, one rotating quote and one Details button. The five most logged eligible movements keep their lifetime PB weights, units and dates. The first-set comparison moved to Training in Details so a timed workout can no longer push the ranking down. The storage format remains V8.
+
+The final source passed 1,120 unit tests with ten skips and all ten Progress snapshot tests. Simulator checks covered five ranked rows, the return from Details, an empty log, maximum text size, manual quote changes and accessibility in both appearances. One repeat audit timed out waiting for the ranking on launch. The isolated rerun passed. The simulator had opened on Add. The follow-up tests now tap Progress explicitly and passed for both appearances and an empty history. The quote advanced on an animated demo launch and stayed fixed with Reduce Motion.
+
+Before public submission, check the [complete release run](https://github.com/enzo-prism/marble/actions/runs/48938899098) and record [physical iPhone and VoiceOver acceptance](TESTING.md) for this exact source. The public App Store remains on 2.7.1 (92).
+
 ## Workout notes and live training — 2.8 (100) · December 11, 2026
 
 [Build 100 in TestFlight](https://appstoreconnect.apple.com/apps/6757725234/testflight/ios/3dc522b6-bdfc-47c6-baa8-e2b2991a07e5) is valid and available to internal group A. Strict TestFlight validation reported zero issues. The en-US tester notes match the repository. The frozen source at `release/2.8-100` is `60c25ed4770428680bfeeb02218ce0e408623a55`. The exported IPA has SHA-256 `68343379fed24ce7e5ebc2093ae34b1f268702ed9bff3805eb02d0ae6a6ad628`. The iPhone and Watch apps, widget and Share extension passed signature and version checks. Build 99 was reserved on a separate release branch.
