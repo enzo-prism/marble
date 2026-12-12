@@ -393,7 +393,7 @@ struct TrendsContentView: View {
                             }
                         } else {
                             let width = min(MarbleLayout.formMaxWidth, max(0, proxy.size.width - 2 * MarbleLayout.pagePadding))
-                            VStack(spacing: MarbleSpacing.xxl) {
+                            VStack(spacing: MarbleSpacing.xxl + MarbleSpacing.xl) {
                                 TrendsShareCardView(rows: lifetimeTopExercises)
                                 ProgressQuoteFooter(day: activeDay, availableWidth: width)
                             }
@@ -547,7 +547,7 @@ struct TrendsContentView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 Button(action: showDetails) {
                     Text("Details")
-                        .font(MarbleTypography.button)
+                        .font(.subheadline.weight(.medium))
                         .frame(minHeight: MarbleLayout.minimumTouchTarget)
                         .contentShape(Rectangle())
                 }

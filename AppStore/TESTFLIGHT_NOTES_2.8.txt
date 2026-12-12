@@ -1,4 +1,4 @@
-Build 102. Open Progress. Check that you can scan the five exercises and match each personal best to its date. Try a long exercise name in light and dark mode. With larger text, the weight and date move under the name. With VoiceOver, each row should include the rank, exercise, personal best and date.
+Build 103. Open Progress. The five exercises are still in order of sets logged. With the row numbers and lines gone, check that you can match each exercise to its best weight and date at a glance. Try a long exercise name in light and dark mode. With larger text, the weight and date move under the name. With VoiceOver, each row should include the rank, exercise, personal best and date.
 
 Tap the quote, swipe both ways and let it rotate on its own. Check the layout with larger text and in dark mode. In Details, change the date range, then return to Overview. The lifetime bests should stay the same.
 

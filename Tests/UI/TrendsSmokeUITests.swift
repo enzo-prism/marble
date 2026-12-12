@@ -109,7 +109,7 @@ final class TrendsSmokeUITests: MarbleUITestCase {
         let rows = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "Trends.TopExercise."))
         XCTAssertEqual(rows.count, 5)
         let first = waitForIdentifier("Trends.TopExercise.1")
-        XCTAssertTrue(first.label.contains("Bench Press"))
+        XCTAssertEqual(first.label, "1. Bench Press")
         XCTAssertTrue((first.value as? String)?.contains("210 lb") == true)
         XCTAssertTrue((first.value as? String)?.contains("Personal best") == true)
         let best = first.value as? String

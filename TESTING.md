@@ -1,9 +1,9 @@
 # Marble Testing
 
-## Progress acceptance · build 102
+## Progress acceptance · build 103
 
-1. With five or more eligible exercises, open Progress. Verify exactly five ranks, the PB weight, original unit and date for each lift, a single quote with attribution and one Details action. A recent timed workout should never displace the ranking. A history with fewer eligible records should show only those records. An empty history should explain how to earn a first record.
-2. At standard text size, check that an ordinary five-row list and quote fit on an iPhone 17. At standard sizes the Personal best heading appears once above a column of weights and dates. Check long names, mixed units, prior-year dates, light and dark mode, and the smallest supported widths. At XX Large and above the weight and date move under each name. Check that the quote fits without clipping with Bold Text enabled. With VoiceOver, check that rank, exercise, personal best and date are read together.
+1. With five or more eligible exercises, open Progress. Verify five exercises in lifetime set-count order, each with its best weight, original unit and date. Check that there is one quote with attribution and one Details action. A recent timed workout should never displace the ranking. A history with fewer eligible records should show only those records. An empty history should explain how to earn a first record.
+2. At standard text size, check that an ordinary five-row list and quote fit on an iPhone 17. Check that names and weights share a baseline. The list should have one Personal best heading, no visible rank numbers and no dividing lines. Check long names, mixed units, prior-year dates, light and dark mode, and the smallest supported widths. At XX Large and above the weight and date move under each name. Check that the quote fits without clipping with Bold Text enabled. With VoiceOver, check that rank, exercise, personal best and date are read together.
 3. With motion enabled and VoiceOver off, leave the quote alone for at least 12 seconds. Test tap, both swipe directions and manual rotation with Reduce Motion. Open Details, change the range and select an exercise. Check the first-set comparison in Training, then return using Overview. The ranking and lifetime bests should be unchanged.
 4. Compare the Progress snapshots for empty and populated states, run TrendsSmokeUITests and the dedicated Progress accessibility audit. Use a physical iPhone for the final motion, reach and VoiceOver checks.
 

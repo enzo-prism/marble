@@ -2,9 +2,9 @@
 
 ## Marble 2.8
 
-### Progress overview · build 102
+### Progress overview · build 103
 
-**Progress** shows up to five exercises and a rotating quote. Exercises rank by lifetime set count. The Personal best column pairs each record with its date and original unit. With larger text the numbers move below the name. Tap or swipe the quote to change it.
+**Progress** shows up to five exercises and a rotating quote. Exercises appear in order of lifetime set count. VoiceOver reads the rank with each name. The Personal best column pairs each record with its date and original unit. With larger text the numbers move below the name. Tap or swipe the quote to change it.
 
 Use **Details** for charts and comparisons. In Training, the first-set comparison follows the most recent movement in the selected range or the exercise you selected. Its previous training day can precede the range. Return with **Overview** to see your lifetime ranking.
 
@@ -105,7 +105,7 @@ Supplements are modes inside Log (not separate tabs). Deep links `marble://calen
   **Personal-best (PR) badges** celebrate record sets right in the history, and the logging
   screen shows your current PR (heaviest + most reps) and usual range so you can shoot to
   beat it — with a live "New PR!" cue the moment your entry passes your best.
-- **Progress** — a minimal **Top Exercises** card first: the top 5 most-logged exercises
+- **Progress** — **Top Exercises** lists the five most frequently logged exercises
   across your whole history, each with its lifetime PR weight + set date (exercises without
   both are excluded before the limit). It never follows the Details range picker; bests from
   an earlier year show the year. Then a subtle rotating training-quote footer
