@@ -24,7 +24,7 @@ final class ProgressOverviewQuotesTests: XCTestCase {
     }
 
     func testDynamicTypeAndBoldTextOnlyAllowCompleteFittingQuotes() {
-        for size: CGFloat in [12, 20, 40, 60] {
+        for size: CGFloat in [12, 15, 20, 40, 60] {
             for bold in [false, true] {
                 let font = ProgressOverviewQuotes.font(pointSize: size, bold: bold)
                 for width: CGFloat in [250, 327, 500] {
@@ -37,6 +37,14 @@ final class ProgressOverviewQuotesTests: XCTestCase {
         }
         XCTAssertFalse(ProgressOverviewQuotes.fitting(DailyHighlightQuoteLibrary.all, width: 250, font: ProgressOverviewQuotes.font(pointSize: 12)).isEmpty)
         XCTAssertTrue(ProgressOverviewQuotes.fitting(DailyHighlightQuoteLibrary.all, width: 3, font: ProgressOverviewQuotes.font(pointSize: 60)).isEmpty)
+    }
+
+    func testOverviewCanRotateOnANarrowPhone() {
+        for bold in [false, true] {
+            let font = ProgressOverviewQuotes.font(pointSize: 15, bold: bold)
+            let eligible = ProgressOverviewQuotes.fitting(DailyHighlightQuoteLibrary.all, width: 288, font: font)
+            XCTAssertGreaterThan(eligible.count, 1)
+        }
     }
 
     func testAll25AthleteQuotesFitANarrowPhoneAtDefaultCaptionSize() {

@@ -338,6 +338,11 @@ struct TrendsContentView: View {
                                             accessibilityValue: derived.effortAccessibilityValue
                                         )
                                     }
+
+                                    // The entries query is newest first. Respect both Details filters.
+                                    if let latest = derived.filteredEntries.first {
+                                        RecentExerciseComparison(entry: latest)
+                                    }
                                 } else {
                                     Text("No workout data for this range.")
                                         .font(MarbleTypography.rowMeta)
@@ -387,19 +392,13 @@ struct TrendsContentView: View {
                                 }
                             }
                         } else {
-                            VStack(alignment: .leading, spacing: MarbleSpacing.xl) {
-                                RecentExerciseComparison()
+                            let width = min(MarbleLayout.formMaxWidth, max(0, proxy.size.width - 2 * MarbleLayout.pagePadding))
+                            VStack(spacing: MarbleSpacing.xxl) {
                                 TrendsShareCardView(rows: lifetimeTopExercises)
-                                .padding(.horizontal, MarbleSpacing.xs)
-                                ProgressQuoteFooter(
-                                    day: activeDay,
-                                    availableWidth: max(0, min(proxy.size.width, MarbleLayout.dashboardMaxWidth) - 2 * MarbleLayout.pagePadding)
-                                )
+                                ProgressQuoteFooter(day: activeDay, availableWidth: width)
                             }
-                            .frame(
-                                minHeight: max(proxy.size.height - MarbleSpacing.xxl, 0),
-                                alignment: .topLeading
-                            )
+                            .frame(maxWidth: MarbleLayout.formMaxWidth)
+                            .frame(maxWidth: .infinity)
                         }
                     }
                     .padding(MarbleLayout.pagePadding)
@@ -407,9 +406,11 @@ struct TrendsContentView: View {
                     .frame(maxWidth: .infinity)
                 }
                 .safeAreaInset(edge: .bottom) {
-                    Color.clear
-                        .frame(height: MarbleSpacing.xxl)
-                        .accessibilityHidden(true)
+                    if showsDetailedAnalytics {
+                        Color.clear
+                            .frame(height: MarbleSpacing.xxl)
+                            .accessibilityHidden(true)
+                    }
                 }
                 .scrollDisabled(isScrubbingChart)
                 .accessibilityIdentifier("Trends.Scroll")

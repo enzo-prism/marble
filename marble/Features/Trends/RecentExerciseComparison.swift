@@ -1,24 +1,9 @@
 import SwiftData
 import SwiftUI
 
-/// Read just the most recent movement and its two comparable training days.
+/// Details compares the first set of the selected movement’s latest day
+/// with the previous training day, even if that day predates the range.
 struct RecentExerciseComparison: View {
-    @Query private var latest: [SetEntry]
-
-    init() {
-        var query = FetchDescriptor<SetEntry>(sortBy: [SortDescriptor(\.performedAt, order: .reverse)])
-        query.fetchLimit = 1
-        _latest = Query(query)
-    }
-
-    var body: some View {
-        if let entry = latest.first {
-            TrainingDayComparison(entry: entry)
-        }
-    }
-}
-
-private struct TrainingDayComparison: View {
     @Query private var today: [SetEntry]
     @Query private var previous: [SetEntry]
 
@@ -38,7 +23,7 @@ private struct TrainingDayComparison: View {
     var body: some View {
         if let first = today.first {
             VStack(alignment: .leading, spacing: MarbleSpacing.s) {
-                Text(first.exercise.name).font(MarbleTypography.sectionTitle)
+                TrendsSectionHeader(title: first.exercise.name, subtitle: "First set comparison")
                 ComparisonSetLink(entry: first)
                 if let prior = previous.first {
                     PreviousFirstSet(entry: prior, current: first)
@@ -48,6 +33,8 @@ private struct TrainingDayComparison: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .trendsCard()
+            .accessibilityIdentifier("Trends.FirstSetComparison")
         }
     }
 }
@@ -99,7 +86,10 @@ enum FirstSetComparison {
         }
         if sameLoad, sameReps, sameDistance, let time = nowTime, let prior = thenTime, time != prior {
             let delta = Double(abs(time - prior)) / 10
-            return "\(delta.formatted()) s \(time < prior ? "shorter" : "longer") on your first set."
+            let amount = delta >= 60 && delta.rounded() == delta
+                ? DateHelper.formattedDuration(seconds: Int(delta))
+                : "\(delta.formatted()) s"
+            return "\(amount) \(time < prior ? "shorter" : "longer") on your first set."
         }
         if sameLoad, sameReps, nowTime == thenTime, let distance = current.distance, let prior = previous.distance, distance != prior {
             let amount = current.exercise.formattedDistanceSummary(abs(distance - prior), unit: current.distanceUnit)

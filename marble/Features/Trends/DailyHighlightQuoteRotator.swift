@@ -22,13 +22,14 @@ struct DailyHighlightQuoteRotator: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.legibilityWeight) private var legibilityWeight
     @ScaledMetric(relativeTo: .caption) private var quotePointSize: CGFloat = 12
+    @ScaledMetric(relativeTo: .subheadline) private var overviewPointSize: CGFloat = 15
     @State private var manualSelection: DailyHighlightQuoteRotation.ManualSelection?
 
     private let rotationInterval: TimeInterval = 12
 
     var body: some View {
         let font = ProgressOverviewQuotes.font(
-            pointSize: quotePointSize,
+            pointSize: centered ? overviewPointSize : quotePointSize,
             bold: legibilityWeight == .bold
         )
         let quotes = ProgressOverviewQuotes.fitting(
@@ -75,7 +76,9 @@ struct DailyHighlightQuoteRotator: View {
 
                 if centered {
                     Text(quote.author)
-                        .font(MarbleTypography.smallLabel)
+                        .font(.footnote.weight(.medium))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .multilineTextAlignment(.center)
                         .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
                         .accessibilityHidden(true)
                 } else {

@@ -14,8 +14,9 @@ import SwiftUI
 struct TrendsShareCardRow: Equatable {
     let exerciseID: UUID
     let exerciseName: String
-    /// e.g. "102 kg · Today". Every row has both a PR metric and its date.
-    let bestSummary: String
+    let weight: String
+    let date: String
+    var bestSummary: String { "\(weight) · \(date)" }
 }
 
 /// Pure, unit-testable engine behind the Progress first-screen Top Exercises card.
@@ -51,24 +52,16 @@ enum TrendsShareCard {
         return Array(ranked.lazy.compactMap { group -> TrendsShareCardRow? in
             guard let exercise = group.first?.exercise else { return nil }
             let records = PersonalRecords.records(for: exercise, entries: Array(group))
-            guard let bestSummary = makeBestSummary(exercise: exercise, records: records, now: now) else { return nil }
+            guard let entry = records.heaviestEntry,
+                  let weight = entry.weight, weight.isFinite, weight > 0,
+                  entry.performedAt.timeIntervalSinceReferenceDate.isFinite else { return nil }
             return TrendsShareCardRow(
                 exerciseID: exercise.id,
                 exerciseName: exercise.name,
-                bestSummary: bestSummary
+                weight: exercise.formattedWeightSummary(weight, unit: entry.weightUnit),
+                date: bestDateLabel(for: entry.performedAt, now: now)
             )
         }.prefix(max(0, limit)))
-    }
-
-    private static func makeBestSummary(
-        exercise: Exercise,
-        records: ExercisePersonalRecords,
-        now: Date
-    ) -> String? {
-        guard let entry = records.heaviestEntry,
-              let weight = entry.weight, weight.isFinite, weight > 0,
-              entry.performedAt.timeIntervalSinceReferenceDate.isFinite else { return nil }
-        return "\(exercise.formattedWeightSummary(weight, unit: entry.weightUnit)) · \(bestDateLabel(for: entry.performedAt, now: now))"
     }
 
     /// Lifetime bests can be years old, and "Mon, Mar 3" would read as this
@@ -81,52 +74,78 @@ enum TrendsShareCard {
     }
 }
 
-/// Clean minimal card with generous whitespace, designed to be
-/// screenshotted. Rendered first on the Progress overview.
+/// Only the ranking and dated personal bests belong on the overview.
 struct TrendsShareCardView: View {
     let rows: [TrendsShareCardRow]
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MarbleSpacing.m) {
+        VStack(alignment: .leading, spacing: MarbleSpacing.xl) {
             Text("Top Exercises")
-                .font(MarbleTypography.sectionTitle)
-                .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
-
+                .font(.title2.bold())
+                .accessibilityAddTraits(.isHeader)
             if rows.isEmpty {
                 Text("Log a weighted set to see your personal records here.")
                     .font(MarbleTypography.rowSubtitle)
                     .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
-                    .padding(.vertical, MarbleSpacing.s)
+                    .fixedSize(horizontal: false, vertical: true)
             } else {
-                VStack(alignment: .leading, spacing: MarbleSpacing.s) {
-                    ForEach(Array(rows.enumerated()), id: \.element.exerciseID) { index, row in
-                        HStack(alignment: .firstTextBaseline, spacing: MarbleSpacing.s) {
-                            Text("\(index + 1)")
-                                .font(MarbleTypography.rowMeta)
-                                .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
-                                .monospacedDigit()
-                                .frame(minWidth: 12, alignment: .trailing)
-                            VStack(alignment: .leading, spacing: MarbleSpacing.xxxs) {
-                                Text(row.exerciseName)
-                                    .font(MarbleTypography.rowTitle)
-                                    .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
-                                Text("PB \(row.bestSummary)")
-                                    .font(MarbleTypography.rowMeta)
-                                    .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
-                            }
-                            Spacer(minLength: MarbleSpacing.s)
-                        }
-                    }
+                ForEach(Array(rows.enumerated()), id: \.element.exerciseID) { index, row in
+                    record(row, rank: index + 1)
                 }
-                .padding(.vertical, MarbleSpacing.xxxs)
             }
         }
-        .padding(MarbleSpacing.l)
+        .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
+        .padding(.horizontal, MarbleSpacing.l)
+        .padding(.vertical, MarbleSpacing.xl)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.surfaceColor(for: colorScheme))
-        .clipShape(RoundedRectangle(cornerRadius: MarbleCornerRadius.large))
+        .background(Theme.surfaceColor(for: colorScheme), in: .rect(cornerRadius: TrendsLayout.cardRadius))
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("Trends.TopExercises")
+    }
+
+    private func record(_ row: TrendsShareCardRow, rank: Int) -> some View {
+        let secondary = Theme.secondaryTextColor(for: colorScheme)
+        return HStack(alignment: .firstTextBaseline, spacing: MarbleSpacing.s) {
+            Text("\(rank)")
+                .font(.subheadline.monospacedDigit())
+                .foregroundStyle(secondary)
+            let name = Text(row.exerciseName)
+                .font(MarbleTypography.rowTitle)
+                .fixedSize(horizontal: false, vertical: true)
+            if dynamicTypeSize >= .xxLarge {
+                VStack(alignment: .leading, spacing: MarbleSpacing.xxxs) {
+                    name
+                    ViewThatFits(in: .horizontal) {
+                        Text("PB \(row.bestSummary)").fixedSize()
+                        VStack(alignment: .leading, spacing: MarbleSpacing.xxxs) {
+                            Text("PB \(row.weight)")
+                            Text(row.date)
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .font(.subheadline)
+                    .foregroundStyle(secondary)
+                }
+            } else {
+                name
+                Spacer(minLength: 0)
+                VStack(alignment: .trailing, spacing: MarbleSpacing.xxxs) {
+                    Text("PB \(row.weight)")
+                        .font(.subheadline.weight(.medium).monospacedDigit())
+                    Text(row.date)
+                        .font(.footnote)
+                        .foregroundStyle(secondary)
+                }
+                .fixedSize()
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(rank). \(row.exerciseName)")
+        .accessibilityValue("Personal best \(row.weight), \(row.date)")
+        .accessibilityIdentifier("Trends.TopExercise.\(rank)")
     }
 }

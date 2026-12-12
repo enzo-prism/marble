@@ -65,6 +65,7 @@ final class TrendsSmokeUITests: MarbleUITestCase {
         let toggle = app.descendants(matching: .any).matching(identifier: "Trends.Details.Toggle").firstMatch
         waitFor(toggle, timeout: 8)
         XCTAssertTrue(toggle.isHittable)
+        takeScreenshot("ProgressLargest")
         XCTAssertEqual(toggle.label, "Details")
         XCTAssertGreaterThanOrEqual(toggle.frame.width, 44, "The Details action should retain comfortable horizontal reach")
         XCTAssertGreaterThanOrEqual(
@@ -95,10 +96,23 @@ final class TrendsSmokeUITests: MarbleUITestCase {
     }
 
     func testProgressOverviewKeepsDetailedDataOutOfTheDefaultState() {
-        launchApp(fixtureMode: "populated")
+        launchApp(appearance: .dark, fixtureMode: "screenshots",
+                  nowISO8601: "2026-07-15T18:00:00.000Z")
         navigateToTab(.trends)
 
-        waitForIdentifier("Trends.TopExercises", timeout: 8)
+        let top = waitForIdentifier("Trends.TopExercises", timeout: 8)
+        let quote = app.buttons["Trends.Overview.Quote"]
+        waitFor(quote, timeout: 8)
+        XCTAssertLessThanOrEqual(top.frame.maxY, quote.frame.minY)
+        let comparison = app.descendants(matching: .any).matching(identifier: "Trends.FirstSetComparison").firstMatch
+        XCTAssertFalse(comparison.exists)
+        let rows = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "Trends.TopExercise."))
+        XCTAssertEqual(rows.count, 5)
+        let first = waitForIdentifier("Trends.TopExercise.1")
+        XCTAssertTrue(first.label.contains("Bench Press"))
+        XCTAssertTrue((first.value as? String)?.contains("210 lb") == true)
+        let best = first.value as? String
+        takeScreenshot("ProgressOverview")
         let details = waitForIdentifier("Trends.Details.Toggle", timeout: 8)
         XCTAssertTrue(details.isHittable)
         XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "Trends.Range").firstMatch.exists)
@@ -107,7 +121,23 @@ final class TrendsSmokeUITests: MarbleUITestCase {
 
         forceTap(details)
         waitForIdentifier("Trends.Range", timeout: 8)
-        waitForIdentifier("Trends.Details.Overview", timeout: 8)
+        let overview = waitForIdentifier("Trends.Details.Overview", timeout: 8)
+        waitFor(comparison, timeout: 8)
+        XCTAssertFalse(quote.exists)
+        forceTap(overview)
+        waitFor(quote, timeout: 8)
+        XCTAssertFalse(comparison.exists)
+        XCTAssertEqual(first.value as? String, best)
+    }
+
+    func testEmptyProgressKeepsQuoteAndDetails() {
+        launchApp(fixtureMode: "empty", extraEnvironment: ["MARBLE_INITIAL_TAB": "trends"])
+        waitForIdentifier("Trends.TopExercises", timeout: 8)
+        XCTAssertTrue(app.staticTexts["Log a weighted set to see your personal records here."].exists)
+        XCTAssertTrue(app.buttons["Trends.Overview.Quote"].isHittable)
+        takeScreenshot("ProgressEmpty")
+        forceTap(waitForIdentifier("Trends.Details.Toggle"))
+        waitForIdentifier("Trends.EmptyState", timeout: 8)
     }
 
     func testTrendsChartsRender() {

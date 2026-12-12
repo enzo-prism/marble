@@ -4,6 +4,13 @@ import XCTest
 
 @MainActor
 final class NextWorkoutTests: MarbleTestCase {
+    func testLongFirstSetChangeUsesMinutesAndSeconds() {
+        let workout = Exercise(name: "Workout", category: .run, metrics: .durationOnlyRequired, defaultRestSeconds: 0)
+        let first = SetEntry(exercise: workout, performedAt: now, durationSeconds: 4_659, restAfterSeconds: 0)
+        let previous = SetEntry(exercise: workout, performedAt: now.addingTimeInterval(-86_400), durationSeconds: 7_126, restAfterSeconds: 0)
+        XCTAssertEqual(FirstSetComparison.change(current: first, previous: previous), "41m 7s shorter on your first set.")
+    }
+
     func testUnratedImportAndExplicitEightSurviveBackup() throws {
         let context = makeInMemoryContext()
         let draft = ParsedWorkoutDraft(exercises: [

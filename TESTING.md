@@ -1,5 +1,12 @@
 # Marble Testing
 
+## Build 101 acceptance
+
+1. With five or more eligible exercises, open Progress. Verify exactly five ranks, the PB weight, original unit and date for each lift, a single quote with attribution and one Details action. A recent timed workout should never displace the ranking. A history with fewer eligible records should show only those records. An empty history should explain how to earn a first record.
+2. At standard text size, check that an ordinary five-row list and quote fit on an iPhone 17. Check long names, increased text size, light and dark mode, and the smallest supported widths. With VoiceOver, check that rank, exercise, personal best and date are read together.
+3. With motion enabled and VoiceOver off, leave the quote alone for at least 12 seconds. Test tap, both swipe directions and manual rotation with Reduce Motion. Open Details, change the range and select an exercise. Check the first-set comparison in Training, then return using Overview. The ranking and lifetime bests should be unchanged.
+4. Compare the Progress snapshots for empty and populated states, run TrendsSmokeUITests and the dedicated Progress accessibility audit. Use a physical iPhone for the final motion, reach and VoiceOver checks.
+
 ## Build 100 acceptance
 
 1. Open Add with an empty journal. Tap Strength, Clear, then Undo clear. Finish the example. Check that Log is empty. Repeat with a real note and verify its text returns. Try a long note, a mixed CSV and the system Paste action.

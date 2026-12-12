@@ -1,4 +1,8 @@
-Build 100. Open Add and try a sample. Clear it and tap Undo clear. Review it, then finish the example and check that your log is unchanged.
+Build 101. Open Progress and check your five most logged exercises with a weight record. Each row shows your personal best and its date. A recent workout comparison now lives in Details under Training.
+
+Tap the quote, swipe both ways and let it rotate on its own. Check the layout with larger text and in dark mode. In Details, change the date range, then return to Overview. The lifetime bests should stay the same.
+
+Open Add and try a sample. Clear it and tap Undo clear. Review it, then finish the example and check that your log is unchanged.
 
 Paste “Bench Press 3x8 @ 135 lb” into Add. Review it and choose Train from this note. The active session should start with zero completed sets. Change the first set to seven reps. Check that the log button shows 135 lb × 7 while the target stays at eight. Log the set, skip one, undo the skip and finish early. Confirm that only one set appears in the journal. Repeat with a weight ramp and a timed movement. Record the actual time with the stopwatch or keyboard and add an effort rating only if you choose.
 
