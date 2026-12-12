@@ -1,5 +1,15 @@
 # Marble Release Handoff
 
+## Progress typography and spacing — 2.8 (102) · December 11, 2026
+
+[Build 102 in TestFlight](https://appstoreconnect.apple.com/apps/6757725234/testflight/ios/0bf2d4b7-9e41-47df-8397-322f519d2437) is valid and available to internal test group A. The en-US notes match the repository. Strict validation reported no issues. The source commit for the signed build on `release/2.8-102` is `63cafa52499f791ef601e90cf5e8191b0fedcb80`. The exported IPA has SHA-256 `e430c45c9ddc382fa34b69043da5dba706db707371cd6dbe545e3e16e06ef257`. The iPhone app, Watch app, Share extension and widget passed signature and version checks.
+
+The Progress overview gives long exercise names more space by removing the inset card. A single column heading labels the dated personal bests. Larger text moves the record below the name, and each accessible row still includes “Personal best”. The rotating quote uses a scaled italic serif. Lifetime rankings, Details, storage and quote timing are unchanged.
+
+The build passed 1,120 unit tests with ten skips, ten Progress snapshot cases and five focused UI tests. Checks covered light and dark accessibility audits, the maximum text setting, an empty history, manual quote navigation and the round trip to Details. The simulator rendered the same compact and regular layouts with long names and different text sizes. The 24 refreshed baselines are limited to the populated and empty overview.
+
+The requested destinations were main and internal TestFlight. The prod branch remains on 101 and the public App Store remains on 2.7.1 (92). Check the [full release run](https://github.com/enzo-prism/marble/actions/runs/48940945996) and complete [physical iPhone and VoiceOver acceptance](TESTING.md) before public submission.
+
 ## Progress overview — 2.8 (101) · December 11, 2026
 
 [Build 101 in TestFlight](https://appstoreconnect.apple.com/apps/6757725234/testflight/ios/3c3b193d-56b3-4973-8037-271ede0e285f) is valid and available to internal test group A. The en-US notes match the repository. Strict TestFlight validation found zero issues. The signed source is `ef14918a1cc7327d9d06ea6761c589ee3aae3c9c` on `release/2.8-101`. The exported IPA has SHA-256 `d413519065fa746ebbbf5a0d601028a12a2c327d6e1e157981b50bf5385001b9`. The iPhone app, Watch app, widget and Share extension passed signature and build checks.
