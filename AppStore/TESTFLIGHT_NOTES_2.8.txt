@@ -1,4 +1,4 @@
-Build 101. Open Progress and check your five most logged exercises with a weight record. Each row shows your personal best and its date. A recent workout comparison now lives in Details under Training.
+Build 102. Open Progress. Check that you can scan the five exercises and match each personal best to its date. Try a long exercise name in light and dark mode. With larger text, the weight and date move under the name. With VoiceOver, each row should include the rank, exercise, personal best and date.
 
 Tap the quote, swipe both ways and let it rotate on its own. Check the layout with larger text and in dark mode. In Details, change the date range, then return to Overview. The lifetime bests should stay the same.
 

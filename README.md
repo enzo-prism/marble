@@ -2,9 +2,9 @@
 
 ## Marble 2.8
 
-### Progress overview · build 101
+### Progress overview · build 102
 
-**Progress** shows up to five exercises and a rotating quote. Exercises rank by lifetime set count. Each row pairs a personal best with the date and unit of that lift. With larger text the numbers move below the name. Tap or swipe the quote to change it.
+**Progress** shows up to five exercises and a rotating quote. Exercises rank by lifetime set count. The Personal best column pairs each record with its date and original unit. With larger text the numbers move below the name. Tap or swipe the quote to change it.
 
 Use **Details** for charts and comparisons. In Training, the first-set comparison follows the most recent movement in the selected range or the exercise you selected. Its previous training day can precede the range. Return with **Overview** to see your lifetime ranking.
 

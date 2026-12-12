@@ -111,6 +111,7 @@ final class TrendsSmokeUITests: MarbleUITestCase {
         let first = waitForIdentifier("Trends.TopExercise.1")
         XCTAssertTrue(first.label.contains("Bench Press"))
         XCTAssertTrue((first.value as? String)?.contains("210 lb") == true)
+        XCTAssertTrue((first.value as? String)?.contains("Personal best") == true)
         let best = first.value as? String
         takeScreenshot("ProgressOverview")
         let details = waitForIdentifier("Trends.Details.Toggle", timeout: 8)

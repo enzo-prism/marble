@@ -74,48 +74,72 @@ enum TrendsShareCard {
     }
 }
 
-/// Only the ranking and dated personal bests belong on the overview.
+/// The overview shares a single heading for weights. At large text sizes,
+/// put the label back on each record so it stays with the value as it wraps.
 struct TrendsShareCardView: View {
     let rows: [TrendsShareCardRow]
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.displayScale) private var displayScale
+    @ScaledMetric(relativeTo: .footnote) private var rankWidth: CGFloat = 16
+
+    private var stacked: Bool { dynamicTypeSize >= .xxLarge }
+    private var secondary: Color { Theme.secondaryTextColor(for: colorScheme) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MarbleSpacing.xl) {
-            Text("Top Exercises")
-                .font(.title2.bold())
-                .accessibilityAddTraits(.isHeader)
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline, spacing: MarbleSpacing.s) {
+                Text("Top Exercises")
+                    .font(.title3.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                if !rows.isEmpty && !stacked {
+                    Spacer(minLength: 0)
+                    Text("Personal best")
+                        .font(.footnote.weight(.medium))
+                        .foregroundStyle(secondary)
+                        .accessibilityHidden(true)
+                }
+            }
+            .padding(.bottom, MarbleSpacing.s)
+
             if rows.isEmpty {
                 Text("Log a weighted set to see your personal records here.")
                     .font(MarbleTypography.rowSubtitle)
-                    .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
+                    .foregroundStyle(secondary)
                     .fixedSize(horizontal: false, vertical: true)
+                    .padding(.vertical, MarbleSpacing.m)
             } else {
                 ForEach(Array(rows.enumerated()), id: \.element.exerciseID) { index, row in
+                    if index > 0 {
+                        Theme.subtleDividerColor(for: colorScheme)
+                            .frame(height: 1 / displayScale)
+                            .accessibilityHidden(true)
+                    }
                     record(row, rank: index + 1)
                 }
             }
         }
         .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
-        .padding(.horizontal, MarbleSpacing.l)
-        .padding(.vertical, MarbleSpacing.xl)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.surfaceColor(for: colorScheme), in: .rect(cornerRadius: TrendsLayout.cardRadius))
+        .padding(.horizontal, MarbleSpacing.xs)
+        .padding(.top, MarbleSpacing.s)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("Trends.TopExercises")
     }
 
     private func record(_ row: TrendsShareCardRow, rank: Int) -> some View {
-        let secondary = Theme.secondaryTextColor(for: colorScheme)
-        return HStack(alignment: .firstTextBaseline, spacing: MarbleSpacing.s) {
+        HStack(alignment: stacked ? .firstTextBaseline : .center, spacing: MarbleSpacing.s) {
             Text("\(rank)")
-                .font(.subheadline.monospacedDigit())
+                .font(.footnote.monospacedDigit())
                 .foregroundStyle(secondary)
+                .frame(minWidth: rankWidth, alignment: .leading)
             let name = Text(row.exerciseName)
-                .font(MarbleTypography.rowTitle)
+                .font(.body.weight(.medium))
                 .fixedSize(horizontal: false, vertical: true)
-            if dynamicTypeSize >= .xxLarge {
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if stacked {
                 VStack(alignment: .leading, spacing: MarbleSpacing.xxxs) {
                     name
                     ViewThatFits(in: .horizontal) {
@@ -131,18 +155,17 @@ struct TrendsShareCardView: View {
                 }
             } else {
                 name
-                Spacer(minLength: 0)
                 VStack(alignment: .trailing, spacing: MarbleSpacing.xxxs) {
-                    Text("PB \(row.weight)")
-                        .font(.subheadline.weight(.medium).monospacedDigit())
+                    Text(row.weight)
+                        .font(.callout.weight(.medium).monospacedDigit())
                     Text(row.date)
-                        .font(.footnote)
+                        .font(.caption)
                         .foregroundStyle(secondary)
                 }
                 .fixedSize()
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, MarbleSpacing.m)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(rank). \(row.exerciseName)")
         .accessibilityValue("Personal best \(row.weight), \(row.date)")
