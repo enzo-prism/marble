@@ -1,5 +1,15 @@
 # Marble Release Handoff
 
+## SF Pro and Dynamic Type — 2.8 (104) · December 11, 2026
+
+[Build 104 in TestFlight](https://appstoreconnect.apple.com/apps/6757725234/testflight/ios/597a223a-647d-4fe7-9830-107a2a06fdcb) is valid and available to internal test group A. The en-US notes match the repository. Strict validation reported no issues. The source commit for the signed build on `release/2.8-104` is `f3b84576e61de0f25f73c5a77a676ed931cd19b4`. The IPA SHA-256 is `8554afdc1c53f7cb10bb93b42f031cdfff58fc08f0b0b8c6a04583f8600ec8d6`. The app, watch app and extensions passed signature and version checks.
+
+Marble uses the native system face throughout. Standard body text and row titles start at 15 pt, supporting labels at 13 pt and captions at 12 pt. The quote uses SF Pro Italic, and Progress numbers use the same family. The History row stacks at XX Large. The workout review summary keeps a 17 pt heading for contrast. Watch and system controls retain platform sizing.
+
+The final unit run passed 1,121 tests with ten skips. All 69 snapshot cases passed before the final Review and History changes. After those changes, all seven Composer cases and all four History cases passed again, with History isolated at standard and maximum size. The refresh changed 510 of 550 reference images. Nine distinct focused UI tests passed across the runs. The first Review contrast measurement was 2.65 to 1 in light mode. With the stronger summary heading the same test measured 21 to 1 in light mode and 17 to 1 in dark mode. The full local audit ran out of disk space during compilation. The focused reruns covered Add and Progress accessibility, review contrast, larger text, navigation, and quote gestures. The complete audit remains part of the release workflow.
+
+The prod branch remains at build 101 and the public app remains on 2.7.1 (92). Check the [full release run](https://github.com/enzo-prism/marble/actions/runs/48945491041) and complete [physical iPhone and VoiceOver acceptance](TESTING.md) before public submission.
+
 ## Progress overview refinement — 2.8 (103) · December 11, 2026
 
 [Build 103 in TestFlight](https://appstoreconnect.apple.com/apps/6757725234/testflight/ios/f0f5adf3-aef4-4782-9343-67fc09546e8c) is valid and available to internal test group A. The en-US notes match the repository. Strict validation reported no issues. The source commit for the signed build on `release/2.8-103` is `e96b76f5e17f0fa5af7f84a3b0bd967c35bffa96`. The exported IPA has SHA-256 `c3bc249afcde07cd1bdbe80f52740e8e68cf3ed0ad6f3d1a2df765bfae568ec6`. The iPhone app, Watch app, Share extension and widget passed signature and version checks.
