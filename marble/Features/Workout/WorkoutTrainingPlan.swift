@@ -382,8 +382,12 @@ private struct TrainingTargetRow: View {
             Button {
                 confirm(source)
             } label: {
-                Label(confirmationLabel(source), systemImage: "checkmark.circle.fill")
-                    .lineLimit(nil)
+                HStack(spacing: MarbleSpacing.s) {
+                    Image(systemName: "checkmark.circle.fill").accessibilityHidden(true)
+                    Text(confirmationLabel(source))
+                        .lineLimit(nil)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             .buttonStyle(MarbleActionButtonStyle(expandsHorizontally: true, prominence: .primary))
             .disabled(stopwatchRunning || (source.set.durationSeconds != nil && (seconds ?? 0) <= 0))

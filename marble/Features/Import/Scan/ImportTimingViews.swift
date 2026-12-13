@@ -71,6 +71,10 @@ struct ImportDateSection: View {
             TextField("Workout notes", text: notesBinding, axis: .vertical)
                 .font(MarbleTypography.rowSubtitle)
                 .lineLimit(1...3)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+                .listRowInsets(.vertical, 4)
+                .accessibilityLabel("Workout notes")
                 .writingToolsBehavior(.disabled)
                 .accessibilityIdentifier("\(idPrefix).Notes")
             VStack(alignment: .leading, spacing: MarbleSpacing.xs) {
