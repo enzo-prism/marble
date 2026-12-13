@@ -293,14 +293,14 @@ private struct TrainingTargetRow: View {
                     .accessibilityIdentifier("Training.Target")
                 let rest = source.set.restSeconds ?? source.exercise.defaultRestSeconds
                 HStack(spacing: 6) {
-                    Image(systemName: "timer").foregroundStyle(.primary)
+                    Image(systemName: "timer").accessibilityHidden(true)
                     Text(rest == 0 ? "No rest" : "Rest after set · \(DateHelper.formattedDuration(seconds: rest))")
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityLabel(rest == 0 ? "No rest" : "Rest after set, \(rest) seconds")
+                        .accessibilityIdentifier("Training.Rest")
                 }
-                    .font(MarbleTypography.rowTitle.monospacedDigit())
-                    .foregroundStyle(.primary)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(rest == 0 ? "No rest" : "Rest after set, \(rest) seconds")
-                    .accessibilityIdentifier("Training.Rest")
+                .font(MarbleTypography.rowTitle.monospacedDigit())
+                .foregroundStyle(.primary)
                 if let notes = source.set.notes, !notes.isEmpty { Text(notes).font(MarbleTypography.body) }
                 if let effort = source.set.difficulty { Text("Planned effort · RPE \(effort)").font(MarbleTypography.rowSubtitle) }
             }

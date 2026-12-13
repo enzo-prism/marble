@@ -152,9 +152,15 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
                 // partly under navigation (y100.7...144.7; nav ends y122).
                 // At default size this entire control group fits. Position and
                 // audit it together; never suppress a partially visible action.
-                let auditControls = unresolved && contentSizeCategory == nil
-                    ? [includeTime, app.buttons["TextEntry.Unparsed.Retry.0"], app.buttons["TextEntry.Unparsed.KeepNote.0"]]
-                    : [includeTime]
+                var auditControls = [includeTime]
+                if contentSizeCategory == nil {
+                    // With the new Save workout row, centering only the switch can
+                    // leave the notes field under the bottom action during audit.
+                    auditControls.append(app.textFields["TextEntry.Notes"])
+                    if unresolved {
+                        auditControls += [app.buttons["TextEntry.Unparsed.Retry.0"], app.buttons["TextEntry.Unparsed.KeepNote.0"]]
+                    }
+                }
                 if auditControls.count == 1, !includeTime.exists {
                     scrollToElement(includeTime, in: list, maxSwipes: 16)
                 }
