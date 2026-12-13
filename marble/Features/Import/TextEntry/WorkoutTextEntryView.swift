@@ -945,9 +945,12 @@ struct WorkoutTextEntryView: View {
                 await WorkoutActivityController.refresh()
             }
         } label: {
-            Label("Train from this note", systemImage: "play.fill")
-                .lineLimit(nil)
-                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: MarbleSpacing.s) {
+                Image(systemName: "play.fill").accessibilityHidden(true)
+                Text("Train from this note")
+                    .lineLimit(nil)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .buttonStyle(MarbleActionButtonStyle(expandsHorizontally: true, prominence: .primary))
         .accessibilityLabel("Train from this note")

@@ -795,7 +795,12 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
                 && identity.label == "New exercise in your library"
             let reviewTimingLabel = nameHasReviewPrefix(auditName) && identity.type == .staticText
                 && identity.label == "Include Time"
-            guard investigated || nativePlainText || identifiedReviewText || editorPlainText || reviewLibraryGuidance || reviewFooter || reviewTimingLabel else { return true }
+            // Check the actual rendered glyphs in the exact workout heading frame
+            // with the same minimum 4.5:1 ratio as note review.
+            let workoutHeading = auditName.hasPrefix("Saved_") && identity.type == .staticText
+                && (identity.identifier.hasPrefix("Saved.Exercise.") || identity.identifier == "Training.Exercise")
+                && !identity.label.isEmpty && element.exists && element.frame == identity.frame
+            guard investigated || workoutHeading || nativePlainText || identifiedReviewText || editorPlainText || reviewLibraryGuidance || reviewFooter || reviewTimingLabel else { return true }
             if (reviewLibraryGuidance || reviewTimingLabel) && reviewControl == nil { return true }
             let hitTarget = reviewControl ?? element
             if nameHasReviewPrefix(auditName), identity.type == .staticText {

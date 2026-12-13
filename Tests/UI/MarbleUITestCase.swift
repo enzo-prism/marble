@@ -218,8 +218,13 @@ class MarbleUITestCase: XCTestCase {
         guard text.exists, text.isHittable, card.exists, !text.label.isEmpty,
               card.frame.insetBy(dx: -1, dy: -1).contains(text.frame),
               unobscuredFrame().contains(text.frame) else { return false }
-        // Intrinsic Text frames need no artificial padding around their glyphs.
-        return try isFullTitleDrawn(in: text, title: text.label, minimumMargin: 0)
+        if try isFullTitleDrawn(in: text, title: text.label, minimumMargin: 0) { return true }
+        // Vision identified the full “185 lb” string but projected its left edge
+        // 1.03 px outside the crop. Recheck in a fresh screen capture with a
+        // one-point border, only when the whole border lies inside the card.
+        let capture = text.frame.insetBy(dx: -1, dy: -1)
+        guard card.frame.contains(capture), unobscuredFrame().contains(capture) else { return false }
+        return try isFullTitleDrawn(in: text, title: text.label, minimumMargin: 0, padding: 1)
     }
 
     func isFullTitleDrawn(in element: XCUIElement, title: String, minimumMargin: CGFloat = 0.01, padding: CGFloat = 0) throws -> Bool {

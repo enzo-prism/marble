@@ -210,7 +210,9 @@ struct WorkoutOutline: View {
             ForEach(draft.exercises) { exercise in
                 Divider()
                 Text(exercise.name).font(MarbleTypography.screenTitle)
+                    .foregroundStyle(Theme.primaryTextColor(for: scheme))
                     .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("Saved.Exercise.\(exercise.id)")
                 ForEach(Self.runs(exercise.sets)) { run in
                     HStack(alignment: .firstTextBaseline, spacing: 12) {
                         Text(run.label)
