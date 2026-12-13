@@ -362,7 +362,12 @@ struct WorkoutTextEntryView: View {
                 MarbleHaptics.success()
             }
         } label: {
-            Label("Save workout", systemImage: "bookmark").lineLimit(nil)
+            HStack(spacing: MarbleSpacing.s) {
+                Image(systemName: "bookmark").accessibilityHidden(true)
+                Text("Save workout")
+                    .lineLimit(nil)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .buttonStyle(MarbleActionButtonStyle(expandsHorizontally: true,
             prominence: viewModel.isWorkoutTable ? .primary : .standard))

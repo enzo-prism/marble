@@ -1,5 +1,11 @@
 # Marble Release Handoff
 
+## Workout review accessibility — 2.8 (106) · December 13, 2026
+
+Build 106 supersedes 105 as the public release candidate. Main and prod reached 79e9936 after the original TestFlight handoff. The [build 105 CI run](https://github.com/enzo-prism/marble/actions/runs/49154835777) lost the Include Time switch in review and failed the largest-text picker test. The saved plan test timed out on one runner. It passed locally on both builds. The Air simulator also reported clipping on Save workout. The button title now wraps independently of the bookmark. The tests account for offscreen rows and measure the actual title when the system reports a contrast issue.
+
+The build 106 unit run passed 1,128 tests with ten skips. All ten workout editor snapshots matched without recording new references. The focused review audit passed on iPhone 17 and iPhone Air, and the largest-text date, draft resume and time test passed on iPhone 17. These checks do not constitute release evidence. Verify the clean release manifest, upload receipt and owner’s physical iPhone signoff for the same commit and build before staging. Use [the saved workouts checklist](TESTING.md) for the device pass. Public distribution remains on 2.7.1 (92) at preparation.
+
 ## Saved workouts — 2.8 (105) · December 13, 2026
 
 [Build 105 in TestFlight](https://appstoreconnect.apple.com/apps/6757725234/testflight/ios/31d85279-278f-4d9d-9f87-1c52d25b551e) is valid and in internal testing for test group A. The en-US notes match the repository. Strict validation returned zero errors, warnings and blocking issues. The signed source on `release/2.8-105` is `160e589c2b9bca2a134d299c0661fb3ded5f1b57`. The IPA SHA-256 is `71a2c03ccb5bfe99828cf048dbf18ebad8dd53ea0991cd36b922a91b336037c1`. The Mac used its existing local distribution profiles through an external build configuration. The iPhone, Watch, Share and widget signatures and versions passed verification.

@@ -1,4 +1,4 @@
-Build 105 adds Saved workouts. Open Add and tap the bookmark. Use Copy workout prompt with ChatGPT or Codex, or paste these three lines directly into Add.
+Build 106 improves how Save workout fits at larger text sizes. Open Add and tap the bookmark. Use Copy workout prompt with ChatGPT or Codex, or paste these three lines directly into Add.
 
 Marble: Strength
 Front squat | 2x3 | 145 lb | 180s | Elbows up
@@ -8,4 +8,4 @@ Tap Review plan, then Save workout. Reopen it from the bookmark. Check that savi
 
 Try changing the first set to 135 lb for two reps at RPE 8. Log it, check the three-minute countdown and confirm the next target is still 145 lb for three. End rest, skip a set and undo the skip. Finish early and check History. Only the sets you logged should appear.
 
-Try saving the same plan from a text file, resuming after a relaunch, and starting it again. Check larger text, dark mode and VoiceOver. Please report any missing cues, incorrect units or duplicate workouts.
+Try saving the same plan from a text file, resuming after a relaunch, and starting it again. At maximum text size, check that Save workout wraps and the date and time pickers remain reachable. Try dark mode and VoiceOver. Please report any missing cues, incorrect units or duplicate workouts.

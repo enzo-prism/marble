@@ -152,11 +152,12 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
                 // partly under navigation (y100.7...144.7; nav ends y122).
                 // At default size this entire control group fits. Position and
                 // audit it together; never suppress a partially visible action.
+                let notes = app.textFields["TextEntry.Notes"]
                 var auditControls = [includeTime]
                 if contentSizeCategory == nil {
                     // With the new Save workout row, centering only the switch can
                     // leave the notes field under the bottom action during audit.
-                    auditControls.append(app.textFields["TextEntry.Notes"])
+                    auditControls.append(notes)
                     if unresolved {
                         auditControls += [app.buttons["TextEntry.Unparsed.Retry.0"], app.buttons["TextEntry.Unparsed.KeepNote.0"]]
                     }
@@ -164,6 +165,10 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
                 if auditControls.count == 1, !includeTime.exists {
                     scrollToElement(includeTime, in: list, maxSwipes: 16)
                 }
+                let laterRows = list.descendants(matching: .any).matching(NSPredicate(
+                    format: "identifier BEGINSWITH %@ OR identifier BEGINSWITH %@ OR identifier IN %@",
+                    "TextEntry.Exercise.", "TextEntry.Set.", ["TextEntry.AddExercise", "TextEntry.SourceDisclosure"] as NSArray
+                )).firstMatch
                 var previousBounds: CGRect?
                 for _ in 0..<24 {
                     let viewport = workoutNotesAuditViewport(list)
@@ -187,11 +192,19 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
                         previousBounds = bounds
                     } else {
                         previousBounds = nil
-                        // List virtualizes offscreen rows. Move less than one viewport so a
-                        // search for the earlier retry buttons cannot skip the later switch.
-                        distance = viewport.height * (includeTime.exists ? 0.20 : -0.20)
+                        // List materializes rows independently, and the first audit can
+                        // scroll past the date section. The order is retry actions, switch,
+                        // notes, then exercises. A switch without notes needs a drag up,
+                        // not a reversal that repeatedly hides the switch again.
+                        let towardEarlierRows = notes.exists || (!includeTime.exists && laterRows.exists)
+                        distance = viewport.height * (towardEarlierRows ? 0.20 : -0.20)
                     }
                     dragReviewList(list, in: viewport, by: distance)
+                }
+                guard auditControls.allSatisfy(\.exists) else {
+                    takeScreenshot("WorkoutNotes_MissingTimingControls_\(appearance.envValue)_\(sizeLabel)")
+                    XCTFail("Review controls did not appear together. Switch: \(includeTime.exists), notes: \(notes.exists), exercise rows: \(laterRows.exists), unresolved: \(unresolved)")
+                    return
                 }
                 for control in auditControls {
                     XCTAssertTrue(control.isHittable, "Expected a hittable control: \(control.identifier)")
@@ -760,7 +773,17 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
                     return !passes
                 }
             }
-            let reviewControl = identity.reviewMatchIdentifier.map { app.buttons[$0] }
+            // iPhone Air, iOS 27: the timing audit reported the Save workout
+            // text after scrolling the list. Its visible glyphs measured 19.2:1.
+            // Bind to the exact text child, excluding the bookmark and border.
+            let saveLabel = nameHasReviewPrefix(auditName) && identity.type == .staticText
+                && identity.identifier.isEmpty && identity.label == "Save workout"
+            let saveButton = saveLabel ? app.buttons["Saved.Save"] : nil
+            if let saveButton {
+                guard saveButton.exists, saveButton.isHittable,
+                      saveButton.frame.contains(identity.frame) else { return true }
+            }
+            let reviewControl = saveButton ?? identity.reviewMatchIdentifier.map { app.buttons[$0] }
                 ?? identity.reviewTimingSwitchIdentifier.map { app.switches[$0] }
             let element: XCUIElement
             if let reviewControl {
@@ -806,7 +829,7 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
             let workoutHeading = auditName.hasPrefix("Saved_") && identity.type == .staticText
                 && (identity.identifier.hasPrefix("Saved.Exercise.") || identity.identifier == "Training.Exercise")
                 && !identity.label.isEmpty && element.exists && element.frame == identity.frame
-            guard investigated || workoutHeading || nativePlainText || identifiedReviewText || editorPlainText || reviewLibraryGuidance || reviewFooter || reviewTimingLabel else { return true }
+            guard investigated || saveLabel || workoutHeading || nativePlainText || identifiedReviewText || editorPlainText || reviewLibraryGuidance || reviewFooter || reviewTimingLabel else { return true }
             if (reviewLibraryGuidance || reviewTimingLabel) && reviewControl == nil { return true }
             let hitTarget = reviewControl ?? element
             if nameHasReviewPrefix(auditName), identity.type == .staticText {
@@ -839,7 +862,8 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
                 guard element.exists, hitTarget.isHittable, workoutNotesAuditViewport(list).contains(element.frame) else { return true }
             }
             guard element.exists, element.label == identity.label, hitTarget.isHittable else { return true }
-            if reviewLibraryGuidance || reviewFooter || reviewTimingLabel {
+            if saveLabel && element.frame != identity.frame { return true }
+            if reviewLibraryGuidance || reviewFooter || reviewTimingLabel || saveLabel {
                 // Isolate the text child, never the switch thumb/menu icon.
                 let padding: CGFloat = reviewFooter ? 0 : 1
                 let drawnFrame = element.frame.insetBy(dx: -padding, dy: -padding)

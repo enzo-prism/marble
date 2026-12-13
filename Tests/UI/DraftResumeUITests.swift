@@ -19,7 +19,7 @@ final class DraftResumeUITests: MarbleUITestCase {
             _ = waitForIdentifier("TextEntry.ReviewSummary", timeout: 15)
 
             let date = app.descendants(matching: .any).matching(identifier: "TextEntry.Date").firstMatch
-            scrollToElement(date, in: app.collectionViews.firstMatch)
+            approachTimingRow(date)
             waitFor(date, timeout: 10)
             revealAboveSave(date, label: app.staticTexts["Date"].firstMatch)
             let dateLabel = app.staticTexts["Date"].firstMatch
@@ -52,7 +52,7 @@ final class DraftResumeUITests: MarbleUITestCase {
             scrollToElement(resume, in: app)
             forceTap(resume)
             let restoredDate = app.descendants(matching: .any).matching(identifier: "TextEntry.Date").firstMatch
-            scrollToElement(restoredDate, in: app.collectionViews.firstMatch)
+            approachTimingRow(restoredDate)
             waitFor(restoredDate, timeout: 10)
             revealAboveSave(restoredDate, label: app.staticTexts["Date"].firstMatch)
             let restoredDateButton = restoredDate.buttons.firstMatch
@@ -60,7 +60,7 @@ final class DraftResumeUITests: MarbleUITestCase {
             XCTAssertEqual(restoredDateButton.value as? String, reviewedDate)
 
             let includeTime = app.switches["TextEntry.IncludeTime"]
-            scrollToElement(includeTime, in: app.collectionViews.firstMatch)
+            approachTimingRow(includeTime)
             waitFor(includeTime)
             // A multiline switch wrapper can be hittable while its native
             // control is behind the navigation bar after an automatic scroll.
@@ -80,7 +80,7 @@ final class DraftResumeUITests: MarbleUITestCase {
             // Inspect the switch while its lazy row is visible. Revealing the
             // full picker can legitimately scroll that row out of the tree.
             let time = app.descendants(matching: .any).matching(identifier: "TextEntry.Time").firstMatch
-            scrollToElement(time, in: app.collectionViews.firstMatch)
+            approachTimingRow(time)
             waitFor(time, timeout: 8)
             revealAboveSave(time, label: app.staticTexts["Time"].firstMatch)
             let timeLabel = app.staticTexts["Time"].firstMatch
@@ -92,6 +92,21 @@ final class DraftResumeUITests: MarbleUITestCase {
             takeScreenshot("Composer_Time_XXXL_\(appearance.envValue)")
             time.tap()
             takeScreenshot("Composer_TimePicker_Open_XXXL_\(appearance.envValue)")
+        }
+    }
+
+    // These rows are visited in document order, from the top of each review.
+    // Stop as soon as List materializes the row. A second full swipe for a
+    // partly visible picker can skip past it and unload it again at XXXL.
+    private func approachTimingRow(_ element: XCUIElement) {
+        let list = app.collectionViews.firstMatch
+        waitFor(list)
+        for _ in 0..<20 {
+            if element.exists { return }
+            let start = list.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.76))
+            start.press(forDuration: 0,
+                        thenDragTo: start.withOffset(CGVector(dx: 0, dy: -list.frame.height * 0.32)),
+                        withVelocity: .slow, thenHoldForDuration: 0.3)
         }
     }
 
@@ -110,16 +125,18 @@ final class DraftResumeUITests: MarbleUITestCase {
             // A full swipe can overshoot a compact Date/Time row at XXXL.
             // Correct in either direction, using short, measured drags so both
             // the label and complete native value fit inside the viewport.
-            let delta = frame.minY < top ? frame.minY - top : frame.maxY - bottom
+            // Aim at the center, not the last visible pixel. A small corrective
+            // drag near the scroll indicator can jump back to the previous row.
+            let delta = frame.midY - (top + bottom) / 2
             let requested = delta / list.frame.height
             // Keep the drag larger than touch slop; a few-pixel movement can
             // be interpreted as a tap on the content instead of a scroll.
             let fraction = requested < 0
-                ? max(-0.22, min(-0.06, requested))
-                : min(0.22, max(0.06, requested))
-            list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55))
-                .press(forDuration: 0.05,
-                       thenDragTo: list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55 - fraction)),
+                ? max(-0.32, min(-0.10, requested))
+                : min(0.32, max(0.10, requested))
+            let start = list.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.58))
+            start.press(forDuration: 0,
+                       thenDragTo: start.withOffset(CGVector(dx: 0, dy: -fraction * list.frame.height)),
                        withVelocity: .slow, thenHoldForDuration: 0.3)
         }
         XCTAssertGreaterThanOrEqual(bounds().minY, max(list.frame.minY, navigation.frame.maxY) + 8,

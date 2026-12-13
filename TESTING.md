@@ -1,6 +1,6 @@
 # Marble Testing
 
-## Saved workouts acceptance · build 105
+## Saved workouts acceptance · build 106
 
 1. On Add, open the bookmark. Copy the prompt. Try the [four-set example](WORKOUT_TEXT_ENTRY.md) via Paste, File and Share. Verify the same review each time. A percentage without a weight should identify its line. Paste into an existing note and confirm that the note survives.
 2. Edit the title, save twice and check for one library item with that title. Confirm no journal activity. Relaunch and reopen the item. Check that the warm-up and its rest stay separate from the heavier pair.
