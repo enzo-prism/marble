@@ -128,12 +128,12 @@ class MarbleUITestCase: XCTestCase {
         switch tab {
         case .journal:
             tapTabBarItem(.journal)
-            if app.buttons["Log.Mode.Menu"].waitForExistence(timeout: 4) {
+            // Segments and the large-text menu both expose buttons. Query
+            // that type directly instead of scanning every journal descendant.
+            let setsMode = app.buttons["Log.Mode.Sets"]
+            if !setsMode.exists, app.buttons["Log.Mode.Menu"].waitForExistence(timeout: 4) {
                 forceTap(app.buttons["Log.Mode.Menu"])
             }
-            let setsMode = app.descendants(matching: .any)
-                .matching(identifier: "Log.Mode.Sets")
-                .firstMatch
             if setsMode.waitForExistence(timeout: 6) {
                 setsMode.tap()
                 return

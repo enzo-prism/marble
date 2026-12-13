@@ -22,7 +22,9 @@ jobs:
     # Build with stable Xcode 27.0 and the pinned iOS 27.0 runtime; deployment
     # remains iOS 26.0 with availability checks for newer integrations.
     runs-on: xcode-27
-    timeout-minutes: 150
+    # The five source upgrades each build two Release binaries. On shared
+    # runners 150 minutes expired mid-upgrade, before the navigation suite.
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
         with:

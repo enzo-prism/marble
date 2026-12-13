@@ -18,7 +18,7 @@ final class DraftResumeUITests: MarbleUITestCase {
             forceTap(preview)
             _ = waitForIdentifier("TextEntry.ReviewSummary", timeout: 15)
 
-            let date = app.descendants(matching: .any).matching(identifier: "TextEntry.Date").firstMatch
+            let date = app.datePickers["TextEntry.Date"]
             approachTimingRow(date)
             waitFor(date, timeout: 10)
             revealAboveSave(date, label: app.staticTexts["Date"].firstMatch)
@@ -51,7 +51,7 @@ final class DraftResumeUITests: MarbleUITestCase {
             let resume = app.buttons["WorkoutEntry.Draft.Resume"]
             scrollToElement(resume, in: app)
             forceTap(resume)
-            let restoredDate = app.descendants(matching: .any).matching(identifier: "TextEntry.Date").firstMatch
+            let restoredDate = app.datePickers["TextEntry.Date"]
             approachTimingRow(restoredDate)
             waitFor(restoredDate, timeout: 10)
             revealAboveSave(restoredDate, label: app.staticTexts["Date"].firstMatch)
@@ -79,7 +79,18 @@ final class DraftResumeUITests: MarbleUITestCase {
             XCTAssertEqual(includeTime.value as? String, "1")
             // Inspect the switch while its lazy row is visible. Revealing the
             // full picker can legitimately scroll that row out of the tree.
-            let time = app.descendants(matching: .any).matching(identifier: "TextEntry.Time").firstMatch
+            // On the CI iPhone 17 the picker entered the tree with only its
+            // top 14 pt visible. Move the newly inserted row into view before
+            // querying its native frame, using the already visible switch.
+            let list = app.collectionViews.firstMatch
+            let offset = includeTime.frame.maxY - list.frame.midY
+            if offset > list.frame.height * 0.1 {
+                let start = list.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.76))
+                start.press(forDuration: 0,
+                            thenDragTo: start.withOffset(CGVector(dx: 0, dy: -offset)),
+                            withVelocity: .slow, thenHoldForDuration: 0.3)
+            }
+            let time = app.datePickers["TextEntry.Time"]
             approachTimingRow(time)
             waitFor(time, timeout: 8)
             revealAboveSave(time, label: app.staticTexts["Time"].firstMatch)
