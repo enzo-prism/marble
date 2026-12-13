@@ -1,5 +1,15 @@
 # Marble Release Handoff
 
+## Saved workouts — 2.8 (105) · December 13, 2026
+
+[Build 105 in TestFlight](https://appstoreconnect.apple.com/apps/6757725234/testflight/ios/31d85279-278f-4d9d-9f87-1c52d25b551e) is valid and in internal testing for test group A. The en-US notes match the repository. Strict validation returned zero errors, warnings and blocking issues. The signed source on `release/2.8-105` is `160e589c2b9bca2a134d299c0661fb3ded5f1b57`. The IPA SHA-256 is `71a2c03ccb5bfe99828cf048dbf18ebad8dd53ea0991cd36b922a91b336037c1`. The Mac used its existing local distribution profiles through an external build configuration. The iPhone, Watch, Share and widget signatures and versions passed verification.
+
+The bookmark on Add opens Saved workouts and Copy workout prompt. Paste, File and shared text use [the documented plan format](WORKOUT_TEXT_ENTRY.md). Review and save happen on device. Active targets are separate from logged entries. Each confirmation records actual values and optional RPE in the existing journal. Saved workouts use additive schema V9 and backup format 3. Older backups still restore.
+
+The final unit run had 1,128 passes and ten skips. All 72 snapshot cases passed across runs on the pinned iPhone 17, with all ten composer cases passing together on the final app source. The end-to-end simulator flow verified saving and reopening, edited reps and load, effort, rest, skipping, finishing and actual History. A populated V8 upgrade, repeated backup restore and a 26-set import passed. The saved workout accessibility audit passed in light and dark appearances. The full default-text audit and the focused review and set-entry reruns passed. Two audit cases skipped because the runtime did not support that Dynamic Type audit. The largest-text review and set-entry tests passed separately.
+
+The [full release checks](https://github.com/enzo-prism/marble/actions/runs/49154842017) and [CI](https://github.com/enzo-prism/marble/actions/runs/49154835777) were running at handoff. Verify those results and complete [iPhone and VoiceOver acceptance](TESTING.md) before any public submission. This delivery changed main and internal TestFlight only. The production branch and public app were left alone.
+
 ## SF Pro and Dynamic Type — 2.8 (104) · December 11, 2026
 
 [Build 104 in TestFlight](https://appstoreconnect.apple.com/apps/6757725234/testflight/ios/597a223a-647d-4fe7-9830-107a2a06fdcb) is valid and available to internal test group A. The en-US notes match the repository. Strict validation reported no issues. The source commit for the signed build on `release/2.8-104` is `f3b84576e61de0f25f73c5a77a676ed931cd19b4`. The IPA SHA-256 is `8554afdc1c53f7cb10bb93b42f031cdfff58fc08f0b0b8c6a04583f8600ec8d6`. The app, watch app and extensions passed signature and version checks.
