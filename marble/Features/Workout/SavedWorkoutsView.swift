@@ -54,11 +54,17 @@ struct SavedWorkoutsView: View {
                         UIPasteboard.general.string = WorkoutTable.prompt
                         copied = true
                     } label: {
-                        Label(copied ? "Prompt copied" : "Copy workout prompt",
-                              systemImage: copied ? "checkmark" : "doc.on.doc")
-                            .font(MarbleTypography.button)
-                            .frame(minHeight: 44)
-                    }.accessibilityIdentifier("Saved.CopyPrompt")
+                        HStack(spacing: MarbleSpacing.s) {
+                            Image(systemName: copied ? "checkmark" : "doc.on.doc").accessibilityHidden(true)
+                            Text(copied ? "Prompt copied" : "Copy workout prompt")
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .font(MarbleTypography.button)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
+                    }
+                    .accessibilityLabel(copied ? "Prompt copied" : "Copy workout prompt")
+                    .accessibilityIdentifier("Saved.CopyPrompt")
                 } footer: {
                     Text("Paste the prompt into ChatGPT or Codex with your request. Copy the result back into Add.")
                         .foregroundStyle(Theme.secondaryTextColor(for: scheme))
@@ -136,8 +142,10 @@ struct SavedWorkoutsView: View {
                         } catch { failure = error.localizedDescription }
                     } label: {
                         Label(active.isEmpty ? "Start workout" : "Resume active workout", systemImage: "play.fill")
+                            .lineLimit(nil)
                     }
                     .buttonStyle(MarbleActionButtonStyle(expandsHorizontally: true, prominence: .primary))
+                    .accessibilityLabel(active.isEmpty ? "Start workout" : "Resume active workout")
                     .accessibilityIdentifier("Saved.Start")
                 }.padding().background(Theme.backgroundColor(for: scheme))
             } else {

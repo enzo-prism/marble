@@ -197,6 +197,7 @@ struct TrainingPlanSection<Actions: View>: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(plan.lastConfirmedID == nil ? "Undo skipped set" : "Undo last confirmation")
                     .accessibilityIdentifier("Training.Undo")
                 }
             }
@@ -386,6 +387,7 @@ private struct TrainingTargetRow: View {
             }
             .buttonStyle(MarbleActionButtonStyle(expandsHorizontally: true, prominence: .primary))
             .disabled(stopwatchRunning || (source.set.durationSeconds != nil && (seconds ?? 0) <= 0))
+            .accessibilityLabel(confirmationLabel(source))
             .accessibilityIdentifier("Training.Confirm")
             let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout()) : AnyLayout(HStackLayout())
             layout {
