@@ -70,7 +70,7 @@ struct ImportDateSection: View {
 
             TextField("Workout notes", text: notesBinding, axis: .vertical)
                 .font(MarbleTypography.rowSubtitle)
-                .lineLimit(1...3)
+                .lineLimit(3, reservesSpace: true)
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
                 .listRowInsets(.vertical, 4)
