@@ -857,9 +857,11 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
             guard let currentImage = UIImage(data: currentScreenshot.pngRepresentation)?.cgImage,
                   textFrame.width >= 4, textFrame.height >= 4, window.contains(textFrame),
                   var ratio = measuredContrastRatio(in: currentImage, rect: pixelFrame) else { return true }
-            if ratio < 4.5 && identifiedReviewText && identity.identifier.hasPrefix("TextEntry.ExerciseSummary.") {
-                // A one-line summary can expose the full 400 × 52 pt List row.
-                // Measure each rendered line inside that row using the same screenshot.
+            if ratio < 4.5 && identifiedReviewText &&
+                (identity.identifier.hasPrefix("TextEntry.ExerciseSummary.") ||
+                 identity.identifier.hasPrefix("TextEntry.SectionHeader.")) {
+                // Short headings and summaries can expose the whole List row.
+                // Match the exact text first, then measure every line on the same screenshot.
                 guard let textRatio = exerciseSummaryContrast(in: currentImage, row: pixelFrame, label: identity.label)
                 else { return true }
                 ratio = textRatio
