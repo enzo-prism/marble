@@ -43,6 +43,16 @@ nonisolated enum WorkoutLivePreviewBuilder {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
 
+        if WorkoutTable.recognizes(trimmed) {
+            do {
+                let plan = try WorkoutTable.parse(trimmed)
+                return Preview(recognized: plan.exercises.enumerated().map {
+                    Preview.Recognized(id: "plan:\($0.offset)", name: $0.element.name, setCount: $0.element.sets.count)
+                }, unrecognized: [], sessionCount: 1, totalSets: plan.totalSetCount)
+            } catch {
+                return Preview(recognized: [], unrecognized: [error.localizedDescription], sessionCount: 1, totalSets: 0)
+            }
+        }
         let segments = WorkoutImportOrchestrator.segments(
             from: trimmed,
             referenceDate: referenceDate,

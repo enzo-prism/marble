@@ -172,7 +172,7 @@ struct WorkoutSessionDetailView: View {
                         .font(MarbleTypography.sectionTitle)
                         .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
                         .fixedSize(horizontal: false, vertical: true)
-                    Text(["\(session.entries.count) sets", session.recordedDurationText].compactMap { $0 }.joined(separator: " · "))
+                    Text([session.entries.count == 1 ? "1 set" : "\(session.entries.count) sets", session.recordedDurationText].compactMap { $0 }.joined(separator: " · "))
                         .font(MarbleTypography.rowSubtitle)
                         .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
                         .fixedSize(horizontal: false, vertical: true)

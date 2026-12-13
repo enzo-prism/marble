@@ -47,8 +47,10 @@ struct ImportView: View {
                             Image(systemName: "doc.text.viewfinder").accessibilityHidden(true)
                             Text("Scan a Workout").fixedSize(horizontal: false, vertical: true)
                         }
-                        .frame(minHeight: 44)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
                     }
+                    .accessibilityLabel("Scan a Workout")
                     .popoverTip(scanTip)
                     .accessibilityIdentifier("Import.Scan.Open")
                 }

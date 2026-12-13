@@ -166,6 +166,11 @@ struct TrainingPlanSection<Actions: View>: View {
                 ProgressView(value: Double(min(max(0, plan.cursor), ids.count)), total: Double(max(1, ids.count)))
                     .tint(.primary)
                     .accessibilityHidden(true)
+                if let rest = RestActivityController.shared.activeRest {
+                    RestTimerPillView(rest: rest, onEnd: { RestActivityController.shared.cancelRest() })
+                        .padding(.vertical, 4)
+                        .background(.primary.opacity(0.06), in: .rect(cornerRadius: 14))
+                }
                 if pending {
                     TrainingTargetRow(plan: plan, session: session, targetID: ids[plan.cursor])
                         .id(ids[plan.cursor])
@@ -186,6 +191,7 @@ struct TrainingPlanSection<Actions: View>: View {
                     } label: {
                         Label(plan.lastConfirmedID == nil ? "Undo skipped set" : "Undo last confirmation",
                               systemImage: "arrow.uturn.backward")
+                            .foregroundStyle(.primary)
                             .font(MarbleTypography.rowTitle)
                             .frame(minHeight: 44)
                             .contentShape(Rectangle())
@@ -277,11 +283,23 @@ private struct TrainingTargetRow: View {
                     Text("Last time · \(previous.performedAt.formatted(date: .abbreviated, time: .omitted))")
                         .font(MarbleTypography.rowSubtitle)
                 } else {
-                    Text("Target from your note").font(MarbleTypography.rowSubtitle)
+                    Text(source.set.positionInExercise ?? "Planned set")
+                        .font(MarbleTypography.rowSubtitle)
+                        .accessibilityIdentifier("Training.Position")
                 }
                 Text(target)
                     .font(MarbleTypography.hero.monospacedDigit())
                     .accessibilityIdentifier("Training.Target")
+                let rest = source.set.restSeconds ?? source.exercise.defaultRestSeconds
+                HStack(spacing: 6) {
+                    Image(systemName: "timer").foregroundStyle(.primary)
+                    Text(rest == 0 ? "No rest" : "Rest after set · \(DateHelper.formattedDuration(seconds: rest))")
+                }
+                    .font(MarbleTypography.rowTitle.monospacedDigit())
+                    .foregroundStyle(.primary)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(rest == 0 ? "No rest" : "Rest after set, \(rest) seconds")
+                    .accessibilityIdentifier("Training.Rest")
                 if let notes = source.set.notes, !notes.isEmpty { Text(notes).font(MarbleTypography.body) }
                 if let effort = source.set.difficulty { Text("Planned effort · RPE \(effort)").font(MarbleTypography.rowSubtitle) }
             }
@@ -319,18 +337,33 @@ private struct TrainingTargetRow: View {
                             .accessibilityLabel("Distance in \(source.set.distanceUnit.symbol)")
                     }
                 }
-                LabeledContent("Effort today") {
-                    Picker("Effort today", selection: $effort) {
-                        Text("Unrated").tag(0)
-                        ForEach(1...10, id: \.self) { value in Text("RPE \(value)").tag(value) }
-                    }
-                    .labelsHidden()
-                    .accessibilityLabel("Effort today")
-                    .pickerStyle(.menu)
-                    .frame(minHeight: 44)
-                    .accessibilityIdentifier("Training.Effort")
-                }
             }
+            Menu {
+                ForEach(0...10, id: \.self) { value in
+                    Button {
+                        effort = value
+                    } label: {
+                        let label = value == 0 ? "Unrated" : "RPE \(value)"
+                        if effort == value { Label(label, systemImage: "checkmark") }
+                        else { Text(label) }
+                    }
+                    .accessibilityIdentifier("Training.Effort.\(value)")
+                }
+            } label: {
+                HStack {
+                    Text("Effort today")
+                    Spacer()
+                    Text(effort == 0 ? "Unrated" : "RPE \(effort)").fontWeight(.medium)
+                    Image(systemName: "chevron.up.chevron.down").font(.caption).accessibilityHidden(true)
+                }
+                .font(MarbleTypography.body)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Effort today")
+            .accessibilityValue(effort == 0 ? "Unrated" : "RPE \(effort)")
+            .accessibilityIdentifier("Training.Effort")
             if source.set.durationSeconds != nil {
                 metric("Time today (sec)", id: "Training.Time") {
                     TextField("Seconds", value: $seconds, format: .number)
@@ -360,7 +393,7 @@ private struct TrainingTargetRow: View {
                     weight = source.exercise.displayedWeightInput(from: source.set.weight)
                     reps = isEditing ? nil : (reps ?? source.set.reps)
                     distance = source.set.distance
-                    effort = 0
+                    if isEditing { effort = 0 }
                     error = nil
                     isEditing.toggle()
                 } label: {

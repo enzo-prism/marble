@@ -117,6 +117,12 @@ enum MarbleSchemaV8: VersionedSchema {
     static var models: [any PersistentModel.Type] { MarbleSchemaV7.models + [NoteTrainingTarget.self] }
 }
 
+/// Standalone templates leave all existing sessions and targets intact.
+enum MarbleSchemaV9: VersionedSchema {
+    static var versionIdentifier: Schema.Version { Schema.Version(9, 0, 0) }
+    static var models: [any PersistentModel.Type] { MarbleSchemaV8.models + [SavedWorkout.self] }
+}
+
 // MARK: - Migration plan
 
 /// Ordered list of schema versions plus the migration stages between them.
@@ -149,7 +155,8 @@ enum MarbleMigrationPlan: SchemaMigrationPlan {
             MarbleSchemaV5.self,
             MarbleSchemaV6.self,
             MarbleSchemaV7.self,
-            MarbleSchemaV8.self
+            MarbleSchemaV8.self,
+            MarbleSchemaV9.self
         ]
     }
 

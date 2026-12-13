@@ -16,9 +16,12 @@ struct EmptyStateView: View {
             }
             Text(title)
                 .font(MarbleTypography.emptyTitle)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
                 .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
             Text(message)
                 .font(MarbleTypography.emptyMessage)
+                .fixedSize(horizontal: false, vertical: true)
                 .lineSpacing(2)
                 .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
                 .multilineTextAlignment(.center)

@@ -66,6 +66,7 @@ final class WorkoutTextEntryViewModel {
 
     typealias ImportHandler = (ParsedWorkoutDraft, String, ModelContext) throws -> WorkoutImporter.Summary
 
+    private(set) var didSaveWorkout = false
     private(set) var phase: Phase = .input { didSet { scheduleDraftSave() } }
     private(set) var isExample = false
     private(set) var importDisclosure: String?
@@ -329,6 +330,10 @@ final class WorkoutTextEntryViewModel {
         let incoming = pasted.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !incoming.isEmpty else { return }
         let existing = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard existing.isEmpty || (!WorkoutTable.recognizes(existing) && !WorkoutTable.recognizes(incoming)) else {
+            errorMessage = "Keep plans separate. Save or clear this note before adding another workout."
+            return
+        }
         text = existing.isEmpty ? incoming : WorkoutImportOrchestrator.joinSources([existing, incoming])
     }
 
@@ -352,7 +357,10 @@ final class WorkoutTextEntryViewModel {
         SharedDefaults.suite.set(unit.rawValue, forKey: SharedDefaults.Key.preferredWeightUnit)
     }
 
+    var isWorkoutTable: Bool { WorkoutTable.recognizes(text) }
+
     func needsUnitChoice() async -> Bool {
+        if isWorkoutTable { return false }
         guard SharedDefaults.suite.string(forKey: SharedDefaults.Key.preferredWeightUnit) == nil else { return false }
         return await Self.hasImplicitWeightUnit(in: text, now: AppEnvironment.now)
     }
@@ -383,6 +391,28 @@ final class WorkoutTextEntryViewModel {
     }
 
     func preview(in context: ModelContext) async {
+        if isWorkoutTable {
+            do {
+                let plan = try WorkoutTable.parse(text)
+                previewGeneration += 1
+                sessions = []
+                reviewingSessionID = nil
+                resolutions = [:]
+                alreadyImported = false
+                unparsedLines = []
+                unparsedLineIDs = []
+                errorMessage = nil
+                importDisclosure = nil
+                draft = plan
+                externalID = WorkoutScanImageHash.hash(Data(text.utf8))
+                phase = .review
+                saveDraftNow()
+            } catch {
+                errorMessage = error.localizedDescription
+                phase = .input
+            }
+            return
+        }
         guard readImportDisclosure(from: text) else {
             errorMessage = "No working sets to import. " + (importDisclosure ?? "Check the export.")
             return
@@ -1001,6 +1031,19 @@ final class WorkoutTextEntryViewModel {
             && (importDisclosure == nil || acceptedImportChanges)
     }
 
+    func saveForLater(in context: ModelContext) -> UUID? {
+        guard canTrainFromNote, saveDraftNow() else { return nil }
+        do {
+            let workout = try SavedWorkout.save(draftApplyingResolutions(draft), in: context)
+            reset()
+            didSaveWorkout = true
+            return workout.id
+        } catch {
+            errorMessage = error.localizedDescription
+            return nil
+        }
+    }
+
     func startTraining(in context: ModelContext) -> WorkoutSession? {
         guard canTrainFromNote, saveDraftNow() else { return nil }
         do {
@@ -1016,6 +1059,7 @@ final class WorkoutTextEntryViewModel {
     // MARK: - Commit
 
     func commit(into context: ModelContext) {
+        guard !isWorkoutTable else { return }
         if isExample { reset(); return }
         guard importDisclosure == nil || acceptedImportChanges else { return }
         persistOpenReview()

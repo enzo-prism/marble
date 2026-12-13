@@ -1,5 +1,13 @@
 # Marble Testing
 
+## Saved workouts acceptance · build 105
+
+1. On Add, open the bookmark. Copy the prompt. Try the [four-set example](WORKOUT_TEXT_ENTRY.md) via Paste, File and Share. Verify the same review each time. A percentage without a weight should identify its line. Paste into an existing note and confirm that the note survives.
+2. Edit the title, save twice and check for one library item with that title. Confirm no journal activity. Relaunch and reopen the item. Check that the warm-up and its rest stay separate from the heavier pair.
+3. Start the plan. Edit the load and reps, choose RPE 8, check the button and log. Verify rest starts, the next target has no rating and the original plan is unchanged. End rest, skip, undo and finish early. Check actual load, reps, rest and effort in History. Reuse the plan with a fresh session.
+4. Save another plan during a session and confirm Resume opens the first session. Remove a saved item and verify active targets and past sets survive. Test backup and restore into an isolated installation with one partially completed workout.
+5. Repeat the review, bookmark, start, edit and log actions with VoiceOver, maximum text and dark mode. Verify the countdown on a real phone after backgrounding and reopening the app.
+
 ## Typography acceptance · build 104
 
 1. At the standard text setting, compare Add, Log, Progress and Details in both appearances. Check the editor placeholder against the first typed line. Compare sample notes with live recognition and review. Long names, units and prior-year dates should remain readable.

@@ -54,6 +54,7 @@ jobs:
         if: success() || failure()
         run: |
           RESULT_BUNDLE_PATH="$PWD/TestResults/HistoryLargestText.xcresult" scripts/xcodebuild_test.sh \
+            -only-testing:MarbleUITests/SavedWorkoutUITests \
             -only-testing:MarbleUITests/WorkoutHistoryUITests \
             -only-testing:MarbleUITests/DraftResumeUITests/testLargestTextDateAndTimeControlsRemainReachable \
             -only-testing:MarbleUITests/ImportFlowUITests/testAddTabReviewsBeforeSavingStructuredSets \

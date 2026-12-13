@@ -1,15 +1,11 @@
-Build 104. Try the smaller SF Pro text across Add, Log and Progress. Type a note, compare sets in Log and check the numbers in Details. Try larger text and Bold Text in iPhone Settings. Check for clipped names, units or dates, and make sure tapping a row still feels easy.
+Build 105 adds Saved workouts. Open Add and tap the bookmark. Use Copy workout prompt with ChatGPT or Codex, or paste these three lines directly into Add.
 
-Open Progress. The five exercises are still in order of sets logged. With the row numbers and lines gone, check that you can match each exercise to its best weight and date at a glance. Try a long exercise name in light and dark mode. With larger text, the weight and date move under the name. With VoiceOver, each row should include the rank, exercise, personal best and date.
+Marble: Strength
+Front squat | 2x3 | 145 lb | 180s | Elbows up
+Romanian deadlift | 1x5 | 95 lb | 120s | Soft knees
 
-Tap the quote, swipe both ways and let it rotate on its own. Check the layout with larger text and in dark mode. In Details, change the date range, then return to Overview. The lifetime bests should stay the same.
+Tap Review plan, then Save workout. Reopen it from the bookmark. Check that saving and starting have added no completed sets.
 
-Open Add and try a sample. Clear it and tap Undo clear. Review it, then finish the example and check that your log is unchanged.
+Try changing the first set to 135 lb for two reps at RPE 8. Log it, check the three-minute countdown and confirm the next target is still 145 lb for three. End rest, skip a set and undo the skip. Finish early and check History. Only the sets you logged should appear.
 
-Paste “Bench Press 3x8 @ 135 lb” into Add. Review it and choose Train from this note. The active session should start with zero completed sets. Change the first set to seven reps. Check that the log button shows 135 lb × 7 while the target stays at eight. Log the set, skip one, undo the skip and finish early. Confirm that only one set appears in the journal. Repeat with a weight ramp and a timed movement. Record the actual time with the stopwatch or keyboard and add an effort rating only if you choose.
-
-Interrupt a plan, reopen the app, and restore a backup into a separate test installation. Check that only pending targets and previously confirmed sets resume. Try the review, workout title and rest target with larger text and VoiceOver. A completed workout note can still be saved directly, and examples should leave history empty.
-
-Use “Bounds (2 sets)” followed by “Sprints 2 sets, 50m total” to try correcting an unresolved line with large text or VoiceOver.
-
-Review the same saved note again. The duplicate warning should appear at the top and the save control should read “Already in your log.” Changing the date to another training day should allow one new entry.
+Try saving the same plan from a text file, resuming after a relaunch, and starting it again. Check larger text, dark mode and VoiceOver. Please report any missing cues, incorrect units or duplicate workouts.

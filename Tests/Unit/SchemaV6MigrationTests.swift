@@ -37,11 +37,11 @@ final class SchemaV6MigrationTests: XCTestCase {
         )
     }
 
-    func testMigrationPlanDeclaresV8AsTheLatestSchema() {
+    func testMigrationPlanDeclaresV9AsTheLatestSchema() {
         let identifiers = MarbleMigrationPlan.schemas.map { $0.versionIdentifier }
 
-        XCTAssertEqual(identifiers.count, 8)
-        XCTAssertEqual(identifiers.last, Schema.Version(8, 0, 0))
+        XCTAssertEqual(identifiers.count, 9)
+        XCTAssertEqual(identifiers.last, Schema.Version(9, 0, 0))
         XCTAssertEqual(MarbleSchemaV6.versionIdentifier, Schema.Version(6, 0, 0))
     }
 

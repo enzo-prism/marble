@@ -1,5 +1,26 @@
 # Add Workout: text fidelity and review
 
+## Saved workouts · 2.8 (105)
+
+Open the bookmark on Add to find a workout or copy the formatting prompt for ChatGPT or Codex. Paste the result in an empty editor, select a UTF-8 text file with File, or review shared text in Shared Workouts. The following example produces four targets.
+
+~~~text
+Marble: Strength
+Front squat | 1x5 | 20 kg | 60s | Warm-up
+Front squat | 2x3 | 60 kg | 180s | Elbows up
+Chin-up | 1x8 | BW | 90s | Steady descent
+~~~
+
+The first line names the workout. Subsequent lines give the movement, sets × reps, load, rest after each set and an optional cue. Use lb, kg or BW. Rest accepts whole seconds or minutes. Repeat rows for changing loads. The lower end of a range becomes the initial target and the entire range stays in the cue. Supply a concrete weight for percentage work. Target RPE belongs in the cue. Effort today starts unrated.
+
+Markdown and tab-separated tables can start with an optional title and a heading row of Exercise, Sets × reps, Weight, Rest and optionally Cue. Keep the columns in this order. A malformed row stops review with its line number. The plan parser accepts up to 128,000 bytes, 100 sets per row and 500 sets per workout. Parsing stays on the phone. There is no account link or remote journal access.
+
+Review plan opens an editable title and an ordered preview. Edit Text returns to the source. Save workout opens the reusable copy. Identical imports reuse a copy. A reviewed single note can also be saved for later. The normal completed-workout flow remains available for ordinary notes.
+
+Saving creates only a library item. Start workout resolves movements against the exercise library, remembers the matches and creates fresh targets. Resume active workout returns to an existing session. Items are independent of sessions, including when removed. The training screen shows current and next targets, rest, position and actual count. Edits and RPE affect only the logged set. Only confirmed entries reach history.
+
+The additive V9 schema includes SavedWorkout. Backup format 3 includes the library. With no library items, exports still use format 1 or 2 as appropriate. Restoring the same backup twice preserves saved workout IDs.
+
 ## Add and live training · 2.8 (100)
 
 The editor groups File, Dictate and the system Paste action. Paste appears only when text is available. The app checks availability without reading clipboard contents. Exercise recognition stays local and runs after a typing pause. The preview shows up to eight recognized rows and four unresolved lines. Review remains the place to verify the complete workout.

@@ -28,6 +28,32 @@ final class WorkoutComposerSnapshotTests: SnapshotTestCase {
         func clear() throws { value = nil }
     }
 
+    func testSavedWorkoutsEmpty() {
+        let container = SnapshotFixtures.makeContainer()
+        assertComposerSnapshot(SavedWorkoutsView(route: SavedWorkoutRoute(), openSession: {})
+            .modelContainer(container), named: "SavedEmpty", expectedText: ["Saved workouts"])
+    }
+
+    func testSavedPlanPreview() async {
+        let container = SnapshotFixtures.makeContainer()
+        let model = WorkoutTextEntryViewModel(initialText: """
+        Marble: Strength
+        Front squat | 1x5 | 20 kg | 60s | Warm-up
+        Front squat | 3x5 | 60 kg | 3 min | Elbows up
+        Romanian deadlift | 2x6 | 55 kg | 90s | Soft knees
+        """)
+        await model.preview(in: container.mainContext)
+        assertComposerSnapshot(composer(viewModel: model, container: container),
+                               named: "SavedPlanPreview", expectedText: ["Save workout"])
+    }
+
+    func testSavedPlanError() {
+        let container = SnapshotFixtures.makeContainer()
+        let model = WorkoutTextEntryViewModel(initialText: "Marble: Strength\nRow | 3x8 | 80% | 60s")
+        model.updateLivePreview()
+        assertComposerSnapshot(composer(viewModel: model, container: container), named: "SavedPlanError")
+    }
+
     func testWorkoutComposerEmpty() {
         let container = SnapshotFixtures.makeContainer()
         let context = ModelContext(container)

@@ -562,7 +562,7 @@ struct WorkoutSessionRow: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: stacked ? .leading : .trailing, spacing: MarbleSpacing.xxxs) {
-                Text("\(session.entries.count) sets")
+                Text(session.entries.count == 1 ? "1 set" : "\(session.entries.count) sets")
                     .font(MarbleTypography.rowSubtitle)
                 if let duration = session.recordedDurationText {
                     Text(duration)

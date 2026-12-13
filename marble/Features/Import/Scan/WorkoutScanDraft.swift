@@ -164,6 +164,8 @@ nonisolated struct ParsedSetDraft: Equatable, Sendable, Identifiable, Codable {
     var distance: Double?
     var distanceUnit: DistanceUnit
     var durationSeconds: Int?
+    /// Present only on active session targets, never copied to history or saved workouts.
+    var positionInExercise: String?
     /// Rest taken after this set, when the source text states one ("90s rest",
     /// "rest 2 min"). `nil` falls back to the exercise's default at import time.
     var restSeconds: Int?

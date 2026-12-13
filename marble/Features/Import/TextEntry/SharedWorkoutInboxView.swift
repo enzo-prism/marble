@@ -54,6 +54,9 @@ private struct SharedWorkoutReview: View {
     }
     var body: some View {
         WorkoutTextEntryView(viewModel: model)
+            .onChange(of: model.didSaveWorkout) { _, saved in
+                if saved { try? SharedWorkoutInbox.remove(id: item.id) }
+            }
             .onChange(of: model.phase) { _, phase in
                 // A queue item survives dismissals, parsing failures and app termination.
                 // It is consumed only after the existing importer confirms persistence.

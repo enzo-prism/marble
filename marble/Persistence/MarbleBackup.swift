@@ -53,6 +53,7 @@ struct MarbleBackupSummary: Equatable {
     let supplementLogs: Int
     let sessions: Int
     let plans: Int
+    let savedWorkouts: Int
     /// Bodyweight / body-fat measurements. Surfaced because a silent zero here
     /// is exactly how months of weigh-ins went missing without anyone noticing.
     let bodyMetrics: Int
@@ -70,7 +71,7 @@ struct MarbleBackupSummary: Equatable {
 
 @MainActor
 enum MarbleBackupService {
-    static let currentVersion = 2
+    static let currentVersion = 3
 
     static func makeDocument(in context: ModelContext, now: Date? = nil) throws -> MarbleBackupDocument {
         let resolvedNow = now ?? AppEnvironment.now
@@ -104,8 +105,9 @@ enum MarbleBackupService {
         let trainingPlans = try context.fetch(FetchDescriptor<WorkoutTrainingPlan>())
             .filter { activeSessionIDs.contains($0.sessionID) }
         let noteTargets = try context.fetch(FetchDescriptor<NoteTrainingTarget>()).filter { activeSessionIDs.contains($0.sessionID) && $0.exercise != nil }
+        let saved = try context.fetch(FetchDescriptor<SavedWorkout>())
         let payload = Payload(
-            formatVersion: noteTargets.isEmpty ? 1 : currentVersion,
+            formatVersion: saved.isEmpty ? (noteTargets.isEmpty ? 1 : 2) : currentVersion,
             exportedAt: resolvedNow,
             exercises: exercises.map(ExerciseRecord.init),
             sets: sets.map(SetRecord.init),
@@ -126,7 +128,8 @@ enum MarbleBackupService {
             progressMedia: progressMedia.map(ProgressMediaRecord.init),
             customNotifications: customNotifications.map(CustomNotificationRecord.init),
             trainingPlans: trainingPlans.map(TrainingPlanRecord.init),
-            noteTargets: try noteTargets.map(NoteTargetRecord.init)
+            noteTargets: try noteTargets.map(NoteTargetRecord.init),
+            savedWorkouts: try saved.map { SavedRecord(id: $0.id, createdAt: $0.createdAt, draft: try $0.read()) }
         )
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
@@ -142,6 +145,7 @@ enum MarbleBackupService {
             supplementLogs: payload.supplementEntries.count,
             sessions: payload.sessions.count,
             plans: payload.plans.count,
+            savedWorkouts: payload.savedWorkouts?.count ?? 0,
             bodyMetrics: (payload.bodyMetrics ?? []).count,
             importedWorkouts: (payload.importedWorkouts ?? []).count,
             progressMedia: (payload.progressMedia ?? []).count,
@@ -277,6 +281,11 @@ enum MarbleBackupService {
         }
 
         let existingSessions = Dictionary(uniqueKeysWithValues: try context.fetch(FetchDescriptor<WorkoutSession>()).map { ($0.id, $0) })
+        let savedIDs = Set(try context.fetch(FetchDescriptor<SavedWorkout>()).map(\.id))
+        let newWorkouts = (payload.savedWorkouts ?? []).filter { !savedIDs.contains($0.id) }
+        for item in newWorkouts {
+            context.insert(try SavedWorkout(draft: item.draft, id: item.id, createdAt: item.createdAt))
+        }
         let existingTrainingPlans = Set(try context.fetch(FetchDescriptor<WorkoutTrainingPlan>()).map(\.sessionID))
         for record in payload.trainingPlans ?? [] where !existingTrainingPlans.contains(record.sessionID) && existingSessions[record.sessionID]?.isActive != false {
             let plan = WorkoutTrainingPlan(sessionID: record.sessionID, sourceSetIDs: record.sourceSetIDs, cursor: record.cursor)
@@ -577,6 +586,7 @@ enum MarbleBackupService {
             supplementLogs: insertedSupplementEntries,
             sessions: insertedSessions,
             plans: insertedPlans,
+            savedWorkouts: newWorkouts.count,
             bodyMetrics: insertedBodyMetrics,
             importedWorkouts: insertedImportedWorkouts,
             progressMedia: insertedProgressMedia,
@@ -650,7 +660,9 @@ enum MarbleBackupService {
         let activeSessionIDs = Set(payload.sessions.filter { $0.endedAt == nil }.map(\.id))
         let targetsBySession = Dictionary(grouping: trainingPlans, by: \.sessionID).mapValues { Set($0.flatMap(\.sourceSetIDs)) }
         let noteTargets = payload.noteTargets ?? []
-        guard hasUniqueIDs(noteTargets, id: \.id),
+        guard hasUniqueIDs(payload.savedWorkouts ?? [], id: \.id),
+              (payload.savedWorkouts ?? []).allSatisfy({ SavedWorkout.valid($0.draft) }),
+              hasUniqueIDs(noteTargets, id: \.id),
               noteTargets.allSatisfy({ exerciseIDs.contains($0.exerciseID) && !setIDs.contains($0.id)
                   && targetsBySession[$0.sessionID]?.contains($0.id) == true }),
               hasUniqueIDs(trainingPlans, id: \.sessionID),
@@ -739,6 +751,12 @@ enum MarbleBackupService {
     }
 }
 
+private nonisolated struct SavedRecord: Codable {
+    let id: UUID
+    let createdAt: Date
+    let draft: ParsedWorkoutDraft
+}
+
 private nonisolated struct Payload: Codable {
     let formatVersion: Int
     let exportedAt: Date
@@ -769,6 +787,7 @@ private nonisolated struct Payload: Codable {
     let customNotifications: [CustomNotificationRecord]?
     var trainingPlans: [TrainingPlanRecord]? = nil
     var noteTargets: [NoteTargetRecord]? = nil
+    var savedWorkouts: [SavedRecord]? = nil
 
     /// Exercise deletion used to leave its sprint variants behind, and every
     /// backup exported afterwards carried them. Such a variant belongs to no

@@ -57,7 +57,7 @@ struct TrainingTarget {
 
 extension WorkoutTrainingPlan {
     @MainActor
-    static func start(from draft: ParsedWorkoutDraft, in context: ModelContext) throws -> WorkoutSession {
+    static func start(from draft: ParsedWorkoutDraft, in context: ModelContext, savingMatchesTo saved: SavedWorkout? = nil) throws -> WorkoutSession {
         guard try context.fetch(WorkoutSessionQueries.active).isEmpty else { throw PlanError.active }
         let exercises = draft.importableExercises
         guard let first = exercises.first else { throw PlanError.empty }
@@ -69,15 +69,23 @@ extension WorkoutTrainingPlan {
             context.insert(session)
             var resolver = WorkoutImportMapper.Resolver(in: context)
             var ids: [UUID] = []
-            for item in exercises {
+            var resolved = draft
+            for (index, item) in exercises.enumerated() {
                 let exercise = try WorkoutScanImporter.resolveExercise(item, using: &resolver)
-                for set in item.sets {
+                resolved.exercises[index].libraryExerciseID = exercise.id
+                resolved.exercises[index].createsNewLibraryExercise = false
+                for (offset, prescription) in item.sets.enumerated() {
+                    var set = prescription
+                    if saved != nil {
+                        set.positionInExercise = "Set \(offset + 1) of \(item.sets.count) for this exercise"
+                    }
                     let target = try NoteTrainingTarget(sessionID: session.id, exercise: exercise, set: set)
                     context.insert(target)
                     ids.append(target.id)
                 }
             }
             context.insert(WorkoutTrainingPlan(sessionID: session.id, sourceSetIDs: ids))
+            try saved?.remember(resolved)
             try context.save()
             return session
         } catch {

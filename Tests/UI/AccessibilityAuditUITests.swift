@@ -23,6 +23,27 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
         }
     }
 
+    func testSavedWorkoutAccessibility() throws {
+        for appearance in [MarbleAppearance.light, .dark] {
+            launchApp(appearance: appearance, fixtureMode: "empty", forceReduceTransparency: true, accessibilityAudit: true)
+            forceTap(waitForIdentifier("Saved.Open"))
+            _ = waitForIdentifier("Saved.CopyPrompt")
+            try runAudit(name: "Saved_Library_\(appearance.envValue)")
+            forceTap(waitForIdentifier("Saved.Done"))
+            clearAndType(waitForIdentifier("TextEntry.Editor"), text: "Marble: Power\nFront squat | 2x3 | 145 lb | 180s | Elbows up")
+            forceTap(waitForIdentifier("TextEntry.Keyboard.Done"))
+            forceTap(waitForIdentifier("TextEntry.Preview"))
+            _ = waitForIdentifier("Saved.Save")
+            try runAudit(name: "Saved_Preview_\(appearance.envValue)")
+            forceTap(waitForIdentifier("Saved.Save"))
+            _ = waitForIdentifier("Saved.Start")
+            try runAudit(name: "Saved_Detail_\(appearance.envValue)")
+            forceTap(waitForIdentifier("Saved.Start"))
+            _ = waitForIdentifier("Training.Effort", timeout: 12)
+            try runAudit(name: "Saved_Set_\(appearance.envValue)")
+        }
+    }
+
     func testWorkoutImportAccessibility() throws {
         for appearance in [MarbleAppearance.light, .dark] {
             launchApp(appearance: appearance, fixtureMode: "empty", forceReduceTransparency: true,

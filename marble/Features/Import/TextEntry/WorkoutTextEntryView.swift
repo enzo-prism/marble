@@ -30,6 +30,8 @@ struct WorkoutTextEntryView: View {
     /// `hasStrings` reads no content, so it never trips the paste-permission
     /// prompt; refreshed when the sheet appears and when the app foregrounds.
     @State private var clipboardHasText = false
+    @State private var libraryRoute: SavedWorkoutRoute?
+    @State private var launchingSaved = false
     @State private var savedWorkout: WorkoutSession?
     @State private var showingWorkoutSources = false
     @State private var showingFileImporter = false
@@ -240,6 +242,17 @@ struct WorkoutTextEntryView: View {
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
         }
+        .sheet(item: $libraryRoute, onDismiss: {
+            if launchingSaved {
+                launchingSaved = false
+                onShowWorkout?()
+            } else if presentation == .sheet {
+                dismiss()
+            }
+        }) { route in
+            SavedWorkoutsView(route: route, openSession: onShowWorkout == nil ? nil : { launchingSaved = true })
+                .presentationDragIndicator(.visible)
+        }
         .sheet(isPresented: $showingWorkoutSources) {
             ImportView.default()
                 .presentationDetents([.large])
@@ -311,10 +324,51 @@ struct WorkoutTextEntryView: View {
                 onReview: { viewModel.openSession($0) },
                 onImport: { viewModel.commitSelected(into: modelContext) }
             )
-        case .review: reviewView
+        case .review:
+            if viewModel.isWorkoutTable { planReview } else { reviewView }
         case .imported: importedView
         }
         }
+    }
+
+    private var planReview: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                TextField("Workout title", text: $viewModel.draft.title, axis: .vertical)
+                    .font(MarbleTypography.hero)
+                    .accessibilityLabel("Workout title")
+                    .accessibilityIdentifier("Saved.Title")
+                Text("Save now and log each set when you train.")
+                    .font(MarbleTypography.body)
+                WorkoutOutline(draft: viewModel.draft)
+            }
+            .frame(maxWidth: MarbleLayout.formMaxWidth, alignment: .leading)
+            .padding()
+        }
+        .safeAreaInset(edge: .bottom) {
+            VStack {
+                if let error = viewModel.errorMessage { Text(error).font(MarbleTypography.rowSubtitle) }
+                saveAction
+            }
+            .padding()
+            .background(Theme.backgroundColor(for: colorScheme))
+        }
+    }
+
+    private var saveAction: some View {
+        Button {
+            if let id = viewModel.saveForLater(in: modelContext) {
+                libraryRoute = SavedWorkoutRoute(workout: id)
+                MarbleHaptics.success()
+            }
+        } label: {
+            Label("Save workout", systemImage: "bookmark").lineLimit(nil)
+        }
+        .buttonStyle(MarbleActionButtonStyle(expandsHorizontally: true,
+            prominence: viewModel.isWorkoutTable ? .primary : .standard))
+        .disabled(!viewModel.canTrainFromNote)
+        .accessibilityLabel("Save workout")
+        .accessibilityIdentifier("Saved.Save")
     }
 
     private var inputView: some View {
@@ -601,6 +655,7 @@ struct WorkoutTextEntryView: View {
     }
 
     private var previewButtonTitle: String {
+        if viewModel.isWorkoutTable { return "Review plan" }
         if let preview = viewModel.livePreview, preview.sessionCount > 1 {
             return "Review Workouts"
         }
@@ -738,6 +793,9 @@ struct WorkoutTextEntryView: View {
                                 .fixedSize(horizontal: false, vertical: true)
                             trainingAction(onShowWorkout)
                         }
+                    }
+                    if viewModel.canTrainFromNote && (onShowWorkout != nil || presentation == .sheet) {
+                        saveAction
                     }
                 } header: {
                     WorkoutReviewSectionHeader(title: "Your workout", identifier: "Summary")
@@ -892,6 +950,7 @@ struct WorkoutTextEntryView: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .buttonStyle(MarbleActionButtonStyle(expandsHorizontally: true, prominence: .primary))
+        .accessibilityLabel("Train from this note")
         .accessibilityHint("Start now. Each set enters your journal when you confirm it.")
         .accessibilityIdentifier("TextEntry.TrainFromNote")
     }
@@ -1079,6 +1138,16 @@ struct WorkoutTextEntryView: View {
         if presentation == .primaryTab,
            (viewModel.phase == .input || viewModel.phase == .imported) {
             if let onShowWorkout {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        textFocused = false
+                        libraryRoute = SavedWorkoutRoute()
+                    } label: {
+                        Label("Saved", systemImage: "bookmark").labelStyle(.titleAndIcon)
+                    }
+                    .accessibilityLabel("Saved workouts")
+                    .accessibilityIdentifier("Saved.Open")
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(action: onShowWorkout) {
                         Image(systemName: "figure.strengthtraining.traditional")
