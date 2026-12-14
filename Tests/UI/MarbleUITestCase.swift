@@ -398,8 +398,9 @@ class MarbleUITestCase: XCTestCase {
 
     func dismissKeyboardIfPresent() {
         guard app.keyboards.count > 0 else { return }
-        if app.descendants(matching: .any).matching(identifier: "TextEntry.Keyboard.Done").firstMatch.exists {
-            app.descendants(matching: .any).matching(identifier: "TextEntry.Keyboard.Done").firstMatch.tap()
+        let textEntryDone = app.buttons["TextEntry.Keyboard.Done"].firstMatch
+        if textEntryDone.exists {
+            textEntryDone.tap()
             return
         }
         if app.buttons["Keyboard.Done"].exists {

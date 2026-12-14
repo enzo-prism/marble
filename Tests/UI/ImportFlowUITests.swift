@@ -152,11 +152,13 @@ final class ImportFlowUITests: MarbleUITestCase {
         editor.tap()
         editor.typeText("Bench Press 3x8 @ 185 lb\nround 2 of 3 felt easy\nround 2 of 3 felt easy")
         dismissKeyboardIfPresent()
-        forceTap(waitForIdentifier("TextEntry.Preview", timeout: 8))
+        let preview = app.buttons["TextEntry.Preview"]
+        waitFor(preview, timeout: 8)
+        forceTap(preview)
         // Parsing can still be running on a contended simulator; match the
         // other import flows' deadline without weakening the edit assertions.
-        _ = waitForIdentifier("TextEntry.ReviewSummary", timeout: 60)
-        let second = app.descendants(matching: .any).matching(identifier: "TextEntry.Unparsed.Line.1").firstMatch
+        waitFor(app.staticTexts["TextEntry.ReviewSummary"], timeout: 60)
+        let second = app.textFields["TextEntry.Unparsed.Line.1"]
         scrollToElement(second, in: app.collectionViews.firstMatch)
         waitFor(second, timeout: 8)
         second.tap()
@@ -167,7 +169,7 @@ final class ImportFlowUITests: MarbleUITestCase {
         let firstKeep = app.buttons["TextEntry.Unparsed.KeepNote.0"]
         scrollToElement(firstKeep, in: app.collectionViews.firstMatch)
         forceTap(firstKeep)
-        let surviving = app.descendants(matching: .any).matching(identifier: "TextEntry.Unparsed.Line.0").firstMatch
+        let surviving = app.textFields["TextEntry.Unparsed.Line.0"]
         scrollToElement(surviving, in: app.collectionViews.firstMatch)
         waitFor(surviving, timeout: 8)
         XCTAssertEqual((surviving.value as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), "Second detail edited")
