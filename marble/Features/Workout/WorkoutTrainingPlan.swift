@@ -41,13 +41,7 @@ final class WorkoutTrainingPlan {
               let index = lastActionIndex, cursor == index + 1 else { return }
         let removedID = lastConfirmedID
         if let id = removedID, let entry = session.entries.first(where: { $0.id == id }) {
-            let details = try context.fetch(FetchDescriptor<SprintRepDetail>(predicate: #Predicate { $0.setEntryID == id }))
-            let goals = try context.fetch(FetchDescriptor<SprintGoalSnapshot>(predicate: #Predicate { $0.setEntryID == id }))
-            for detail in details { context.delete(detail) }
-            for goal in goals { context.delete(goal) }
-            session.entries.removeAll { $0.id == id }
-            context.delete(entry)
-            session.updatedAt = AppEnvironment.now
+            try WorkoutCommands.removeLoggedSet(entry, from: session, in: context)
         }
         cursor = index
         lastConfirmedID = nil
@@ -120,6 +114,8 @@ struct TrainAgainButton: View {
 struct TrainingPlanSection<Actions: View>: View {
     let session: WorkoutSession
     private let actions: (Bool, Bool) -> Actions
+    @State private var feedback = SetLogFeedback()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Query private var plans: [WorkoutTrainingPlan]
     @Environment(\.modelContext) private var context
     @State private var failure: String?
@@ -165,18 +161,11 @@ struct TrainingPlanSection<Actions: View>: View {
                 .accessibilityIdentifier("Training.Progress")
                 ProgressView(value: Double(min(max(0, plan.cursor), ids.count)), total: Double(max(1, ids.count)))
                     .tint(.primary)
+                    .animation(reduceMotion ? nil : .snappy(duration: 0.32), value: plan.cursor)
                     .accessibilityHidden(true)
-                if let rest = RestActivityController.shared.activeRest {
-                    RestTimerPillView(rest: rest, onEnd: { RestActivityController.shared.cancelRest() })
-                        .padding(.vertical, 4)
-                        .background(.primary.opacity(0.06), in: .rect(cornerRadius: 14))
-                }
                 if pending {
-                    TrainingTargetRow(plan: plan, session: session, targetID: ids[plan.cursor])
+                    TrainingTargetRow(plan: plan, session: session, targetID: ids[plan.cursor], feedback: feedback)
                         .id(ids[plan.cursor])
-                    if ids.indices.contains(plan.cursor + 1) {
-                        UpcomingTarget(id: ids[plan.cursor + 1])
-                    }
                 } else {
                     Text(count == 0 ? "No sets recorded. Add a set or finish this workout." :
                          "Finish your workout or add another set.")
@@ -184,10 +173,30 @@ struct TrainingPlanSection<Actions: View>: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("Training.End")
                 }
+                if let saved = feedback.latest, plan.lastConfirmedID == saved.id {
+                    HStack(spacing: MarbleSpacing.s) {
+                        SetLogMark(record: saved.personalRecord).id(saved.id)
+                        Text(saved.message)
+                            .font(MarbleTypography.rowSubtitle.weight(.semibold))
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("Training.Logged")
+                    }
+                }
+                if let rest = RestActivityController.shared.activeRest {
+                    RestTimerPillView(rest: rest, onEnd: { RestActivityController.shared.cancelRest() })
+                        .padding(.vertical, 4)
+                        .background(.primary.opacity(0.06), in: .rect(cornerRadius: 14))
+                }
+                if pending, ids.indices.contains(plan.cursor + 1) {
+                    UpcomingTarget(id: ids[plan.cursor + 1])
+                }
                 if plan.lastActionIndex != nil {
                     Button {
-                        do { try plan.undoLastAction(in: session, context: context) }
-                        catch { failure = error.localizedDescription }
+                        do {
+                            try plan.undoLastAction(in: session, context: context)
+                            feedback.clear()
+                            MarbleHaptics.lightImpact()
+                        } catch { failure = error.localizedDescription }
                     } label: {
                         Label(plan.lastConfirmedID == nil ? "Undo skipped set" : "Undo last confirmation",
                               systemImage: "arrow.uturn.backward")
@@ -249,6 +258,7 @@ private struct TrainingTargetRow: View {
     let plan: WorkoutTrainingPlan
     let session: WorkoutSession
     let targetID: UUID
+    let feedback: SetLogFeedback
     @Query private var matches: [SetEntry]
     @Query private var noteTargets: [NoteTrainingTarget]
     @Environment(\.modelContext) private var context
@@ -261,7 +271,8 @@ private struct TrainingTargetRow: View {
     @State private var seconds: Double?
     @State private var error: String?
 
-    init(plan: WorkoutTrainingPlan, session: WorkoutSession, targetID: UUID) {
+    init(plan: WorkoutTrainingPlan, session: WorkoutSession, targetID: UUID, feedback: SetLogFeedback) {
+        self.feedback = feedback
         self.plan = plan
         self.session = session
         self.targetID = targetID
@@ -473,7 +484,7 @@ private struct TrainingTargetRow: View {
     }
 
     private func confirm(_ source: TrainingTarget) {
-        guard session.isActive, plan.sourceSetIDs.indices.contains(plan.cursor),
+        guard !feedback.confirming, session.isActive, plan.sourceSetIDs.indices.contains(plan.cursor),
               plan.sourceSetIDs[plan.cursor] == targetID else { return }
         let (actualWeight, actualReps, actualDistance) = valuesToday(source)
         guard source.set.durationSeconds == nil || seconds != nil else { return }
@@ -504,7 +515,7 @@ private struct TrainingTargetRow: View {
             error = "Couldn’t save this set. Your target is still here."
             return
         }
-        MarbleHaptics.success()
+        feedback.confirm(LoggedSet(entry))
         WorkoutCommands.donateLoggedExercise(entry)
         Task { await WorkoutActivityController.refresh() }
     }

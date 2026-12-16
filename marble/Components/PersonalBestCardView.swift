@@ -6,9 +6,31 @@ import SwiftUI
 /// weight × reps combo) plus the lifter's usual working range, so they can
 /// see what to beat at a glance. Weight & reps only.
 struct PersonalBestCardView: View {
-    let records: ExercisePersonalRecords
-    let exerciseName: String
-    var identifierPrefix: String = "PersonalBest"
+    // SwiftUI may redraw an outgoing List cell after Undo has deleted the
+    // record. Keep only display values in that cell, never the live entries.
+    private struct Best {
+        let value: String
+        let day: String
+
+        init(_ entry: SetEntry) {
+            value = PersonalBestCardView.comboSummary(for: entry)
+            day = DateHelper.dayLabel(for: entry.performedAt)
+        }
+    }
+
+    private let heaviest: Best?
+    private let mostReps: Best?
+    private let usualLine: String?
+    private let cue: String?
+    private let identifierPrefix: String
+
+    init(records: ExercisePersonalRecords, identifierPrefix: String = "PersonalBest") {
+        heaviest = records.heaviestEntry.map(Best.init)
+        mostReps = records.mostRepsEntry.map(Best.init)
+        usualLine = Self.usualLine(for: records)
+        cue = PersonalRecords.proximityCue(for: records)?.message
+        self.identifierPrefix = identifierPrefix
+    }
 
     @Environment(\.colorScheme) private var colorScheme
 
@@ -16,7 +38,7 @@ struct PersonalBestCardView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MarbleSpacing.s) {
-            if records.hasAnyBest {
+            if heaviest != nil || mostReps != nil {
                 ViewThatFits(in: .horizontal) {
                     HStack(alignment: .top, spacing: MarbleSpacing.m) {
                         bestCells
@@ -42,9 +64,9 @@ struct PersonalBestCardView: View {
                     .accessibilityIdentifier("\(identifierPrefix).Usual")
                 }
 
-                if let cue = PersonalRecords.proximityCue(for: records) {
+                if let cue {
                     Label {
-                        Text(cue.message)
+                        Text(cue)
                             .font(MarbleTypography.rowMeta.weight(.semibold))
                             .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
                             .fixedSize(horizontal: false, vertical: true)
@@ -54,7 +76,7 @@ struct PersonalBestCardView: View {
                             .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
                     }
                     .accessibilityElement(children: .combine)
-                    .accessibilityLabel(cue.message)
+                    .accessibilityLabel(cue)
                     .accessibilityIdentifier("\(identifierPrefix).Proximity")
                 }
             } else {
@@ -74,19 +96,19 @@ struct PersonalBestCardView: View {
 
     @ViewBuilder
     private var bestCells: some View {
-        if let entry = records.heaviestEntry {
+        if let heaviest {
             metricCell(
                 title: "Heaviest",
-                value: comboSummary(for: entry),
-                detail: DateHelper.dayLabel(for: entry.performedAt),
+                value: heaviest.value,
+                detail: heaviest.day,
                 identifier: "\(identifierPrefix).Heaviest"
             )
         }
-        if let entry = records.mostRepsEntry {
+        if let mostReps {
             metricCell(
                 title: "Most reps",
-                value: comboSummary(for: entry),
-                detail: DateHelper.dayLabel(for: entry.performedAt),
+                value: mostReps.value,
+                detail: mostReps.day,
                 identifier: "\(identifierPrefix).MostReps"
             )
         }
@@ -119,7 +141,7 @@ struct PersonalBestCardView: View {
         .accessibilityIdentifier(identifier)
     }
 
-    private func comboSummary(for entry: SetEntry) -> String {
+    private static func comboSummary(for entry: SetEntry) -> String {
         if let weight = entry.weight {
             let weightText = entry.exercise.formattedWeightSummary(weight, unit: entry.weightUnit)
             if let reps = entry.reps {
@@ -133,7 +155,7 @@ struct PersonalBestCardView: View {
         return "—"
     }
 
-    private var usualLine: String? {
+    private static func usualLine(for records: ExercisePersonalRecords) -> String? {
         var parts: [String] = []
         if let range = records.usualWeightRange, let unit = records.usualWeightUnit {
             parts.append("\(rangeText(range, formatter: Formatters.weight)) \(unit.symbol)")
@@ -149,7 +171,7 @@ struct PersonalBestCardView: View {
         return "Usual " + parts.joined(separator: " · ")
     }
 
-    private func rangeText(_ range: ClosedRange<Double>, formatter: NumberFormatter) -> String {
+    private static func rangeText(_ range: ClosedRange<Double>, formatter: NumberFormatter) -> String {
         let lo = formatter.string(from: NSNumber(value: range.lowerBound)) ?? "\(range.lowerBound)"
         if range.lowerBound == range.upperBound {
             return lo

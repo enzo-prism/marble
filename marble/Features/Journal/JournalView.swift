@@ -386,18 +386,27 @@ private struct JournalRow: View {
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        NavigationLink(value: entry.id) {
+        // An outgoing cell may redraw under the logging sheet after Undo.
+        // Never resolve attributes on a detached SwiftData object.
+        if entry.modelContext != nil, !entry.isDeleted {
+            row
+        }
+    }
+
+    private var row: some View {
+        let id = entry.id
+        return NavigationLink(value: id) {
             SetRowView(
                 entry: entry,
                 prBadge: prBadge,
                 sprintGoal: sprintGoal,
                 sprintDetail: sprintDetail,
-                accessibilityIdentifier: "SetRow.\(entry.id.uuidString)"
+                accessibilityIdentifier: "SetRow.\(id.uuidString)"
             )
                 .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
                 .contentShape(Rectangle())
         }
-            .accessibilityIdentifier("SetRow.\(entry.id.uuidString)")
+            .accessibilityIdentifier("SetRow.\(id.uuidString)")
             .accessibilityLabel(SetRowView.accessibilitySummary(for: entry, prBadge: prBadge, sprintGoal: sprintGoal, sprintDetail: sprintDetail))
             .accessibilityHint("Open set details")
             .listRowBackground(Theme.backgroundColor(for: colorScheme))
@@ -407,14 +416,14 @@ private struct JournalRow: View {
                     Label("Duplicate", systemImage: "plus.square.on.square")
                 }
                 .tint(Theme.dividerColor(for: colorScheme))
-                .accessibilityIdentifier("SetRow.\(entry.id.uuidString).Duplicate")
+                .accessibilityIdentifier("SetRow.\(id.uuidString).Duplicate")
             }
             .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                 Button(role: .destructive, action: onDelete) {
                     Label("Delete", systemImage: "trash")
                 }
                 .tint(Theme.destructiveActionColor(for: colorScheme))
-                .accessibilityIdentifier("SetRow.\(entry.id.uuidString).Delete")
+                .accessibilityIdentifier("SetRow.\(id.uuidString).Delete")
             }
     }
 }

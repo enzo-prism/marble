@@ -9,6 +9,17 @@ enum MarbleHaptics {
         UINotificationFeedbackGenerator().notificationOccurred(.success)
     }
 
+    /// A short, single impact for repetitions. Reserve the system success
+    /// pattern for a personal record or the finish of a workout.
+    static func loggedSet(personalRecord: Bool = false) {
+        guard !TestHooks.isUITesting else { return }
+        if personalRecord {
+            success()
+        } else {
+            UIImpactFeedbackGenerator(style: .rigid).impactOccurred(intensity: 0.78)
+        }
+    }
+
     /// A richer confirmation for personal-record sets: the success chime
     /// paired with a heavy impact so beating a PR feels distinct from a
     /// routine save.

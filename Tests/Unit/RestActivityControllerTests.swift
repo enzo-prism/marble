@@ -14,6 +14,8 @@ final class RestActivityControllerTests: XCTestCase {
         let entry = SetEntry(exercise: exercise, performedAt: AppEnvironment.now, restAfterSeconds: 90)
         controller.startRest(for: entry)
         XCTAssertNotNil(controller.activeRest)
+        XCTAssertEqual(controller.rest(startedBy: entry.id), controller.activeRest)
+        XCTAssertNil(controller.rest(startedBy: UUID()))
         controller.cancelRest(startedBy: UUID())
         XCTAssertNotNil(controller.activeRest)
         controller.extend(by: 30)
@@ -22,6 +24,7 @@ final class RestActivityControllerTests: XCTestCase {
 
         controller.startRest(for: entry)
         controller.startRest(exerciseName: "Manual rest", restSeconds: 60)
+        XCTAssertNil(controller.rest(startedBy: entry.id))
         controller.cancelRest(startedBy: entry.id)
         XCTAssertEqual(controller.activeRest?.exerciseName, "Manual rest")
         controller.cancelRest()

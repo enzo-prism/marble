@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 
 struct QuickLogCardView: View {
@@ -15,7 +16,7 @@ struct QuickLogCardView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MarbleSpacing.m) {
-            if let entry {
+            if let entry, entry.modelContext != nil, !entry.isDeleted {
                 populatedContent(for: entry)
             } else {
                 emptyContent

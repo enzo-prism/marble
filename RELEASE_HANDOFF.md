@@ -1,5 +1,15 @@
 # Marble Release Handoff
 
+## Set logging · 2.8 (108) · December 15, 2026
+
+Internal phone-test candidate based on 107. No change to the production branch, public submission, SwiftData schema or backup format. See [the phone checklist](TESTING.md) for the tactile and VoiceOver pass. Device feedback and any change in how many sets people log remain unmeasured.
+
+In build 107, the medium sheet put two history cards ahead of editable measurements. The small-screen baseline showed neither weight nor reps on first open. In build 108 both are visible at standard size. The primary action stays at the bottom. Load increments use 5 lb or 2.5 kg in the displayed units. Reps move one at a time, including beyond the slider range. A 600 ms guard rejects rapid repeat saves while leaving editing available.
+
+The previous set and automatic rest pattern in [Hevy](https://www.hevyapp.com/hevy-tutorial/) and the [rest timer in Strong](https://help.strongapp.io/article/229-my-first-workout) informed the repeat flow. Marble keeps the just-saved result separate from editable numbers for the next set. The checkmark and rest countdown share the same area as Undo. This follows Apple’s guidance on [inline feedback](https://developer.apple.com/design/human-interface-guidelines/feedback) and [brief motion](https://developer.apple.com/design/human-interface-guidelines/motion). Each adjustment has a [44-point target](https://developer.apple.com/design/human-interface-guidelines/buttons). A regular save gets one impact and a personal record gets the system success pattern, following Apple’s guidance on [repeated haptics](https://developer.apple.com/design/human-interface-guidelines/playing-haptics).
+
+Keep the record card value-based. Undo exposed a SwiftData crash when a list cell tried to read a deleted record’s weight unit. The regression test runs four record-and-undo cycles, then checks the one surviving journal ID. Two consecutive simulator runs passed. Logging from the keyboard and undoing the only set in the journal also passed twice after guarding outgoing journal rows against detached models. Live saves take their timestamp when tapped so a long rest does not make the next entry appear historical. A time explicitly chosen in Details stays fixed.
+
 ## Workout review accessibility — 2.8 (106) · December 13, 2026
 
 Build 106 supersedes 105 as the public release candidate. Main and prod reached 79e9936 after the original TestFlight handoff. The [build 105 CI run](https://github.com/enzo-prism/marble/actions/runs/49154835777) lost the Include Time switch in review and failed the largest-text picker test. The saved plan test timed out on one runner. It passed locally on both builds. The Air simulator also reported clipping on Save workout. The button title now wraps independently of the bookmark. The tests account for offscreen rows and measure the actual title when the system reports a contrast issue.

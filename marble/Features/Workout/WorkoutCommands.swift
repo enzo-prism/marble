@@ -223,6 +223,21 @@ enum WorkoutCommands {
         return true
     }
 
+    /// Manual logging and guided Undo remove the same owned records. The
+    /// caller saves this together with its own cursor changes, if any.
+    static func removeLoggedSet(_ entry: SetEntry, from session: WorkoutSession?, in context: ModelContext) throws {
+        let id = entry.id
+        let details = try context.fetch(FetchDescriptor<SprintRepDetail>(predicate: #Predicate { $0.setEntryID == id }))
+        let goals = try context.fetch(FetchDescriptor<SprintGoalSnapshot>(predicate: #Predicate { $0.setEntryID == id }))
+        for detail in details { context.delete(detail) }
+        for goal in goals { context.delete(goal) }
+        if let session, session.entries.contains(where: { $0.id == id }) {
+            session.entries.removeAll { $0.id == id }
+            session.updatedAt = AppEnvironment.now
+        }
+        context.delete(entry)
+    }
+
     static func donateLoggedExercise(_ entry: SetEntry) {
         guard !TestHooks.isUITesting,
               ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }

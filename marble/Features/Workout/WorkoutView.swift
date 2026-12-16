@@ -120,6 +120,7 @@ struct WorkoutView: View {
                 }
             }
         }
+        .overlay(alignment: .top) { SetLogNotice(feedback: quickLog.notice) }
         .sheet(isPresented: quickLogPresentation, onDismiss: {
             quickLog.clearPresentationContext()
         }) {
@@ -240,9 +241,7 @@ struct WorkoutView: View {
         let session = activeSession ?? startWorkout()
         guard let session else { return }
         if let last = SetEntryQueries.mostRecentEntry(for: plannedSet.exercise.id, in: modelContext) {
-            if SetLogging.repeatLatest(of: last, into: session, in: modelContext) == nil {
-                errorMessage = "Marble couldn't log that set."
-            }
+            repeatSet(last, into: session)
             return
         }
         quickLog.open(
@@ -260,8 +259,13 @@ struct WorkoutView: View {
     }
 
     private func repeatSet(_ entry: SetEntry) {
-        if SetLogging.repeatLatest(of: entry, into: activeSession, in: modelContext) != nil {
-            MarbleHaptics.success()
+        repeatSet(entry, into: activeSession)
+    }
+
+    private func repeatSet(_ entry: SetEntry, into session: WorkoutSession?) {
+        guard !quickLog.notice.confirming else { return }
+        if let saved = SetLogging.repeatLatest(of: entry, into: session, in: modelContext) {
+            quickLog.notice.confirm(LoggedSet(saved))
         } else {
             errorMessage = "Marble couldn't log that set."
         }

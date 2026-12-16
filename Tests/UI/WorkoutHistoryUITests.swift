@@ -21,6 +21,8 @@ final class WorkoutHistoryUITests: MarbleUITestCase {
         XCTAssertTrue(confirm.label.contains("135 lb × 7"))
         takeScreenshot("NotePlanFirstSet")
         forceTap(confirm)
+        XCTAssertTrue(waitForIdentifier("Training.Logged").label.contains("135 lb × 7"))
+        takeScreenshot("ConfirmedActualSet")
         let skip = app.buttons["Training.Skip"]
         forceTap(skip)
         XCTAssertTrue(waitForIdentifier("Training.Progress").label.contains("Set 3 of 3"))

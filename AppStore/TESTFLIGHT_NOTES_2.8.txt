@@ -1,7 +1,7 @@
-Build 107 adds 100 short quotes and proverbs to Progress and Daily Highlights.
+Build 108 makes logging consecutive sets faster.
 
-Open Progress and tap the quote under your exercise records. Swipe left for the next quote and right to go back. Leave the page open for 12 seconds to see it advance on its own.
+On Add, tap Log a set. Try 135 lb × 10, then use + and − to change the next set to 140 lb × 9. Log it, undo it, tap Done and check the journal. You should see only the first set. Save still logs once and closes.
 
-Try Bold Text and larger text sizes. Each quote should fit on one line with the speaker or proverb attribution below it. At larger sizes, fewer quotes may fit. With VoiceOver or Reduce Motion on, the quote should stay still until you advance it.
+Notice the tap when you log, the trophy on a personal record and the countdown during rest. Try a rapid double tap, a longer rest and a saved workout with an edited target.
 
-After logging a workout, check Daily Highlights in Progress Details during your highlights window. Look for the quote, attribution and counter. Please report any clipping or overlap along with your iPhone model and text size.
+Please report any duplicate sets, numbers that change unexpectedly, or feedback that feels too strong or too subtle. Include your iPhone model and text size.

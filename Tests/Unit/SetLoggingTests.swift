@@ -4,6 +4,25 @@ import XCTest
 
 @MainActor
 final class SetLoggingTests: MarbleTestCase {
+    func testUndoRemovesExactlyTheSavedEntryAndPreservesTheReceiptValues() throws {
+        let context = makeInMemoryContext()
+        let exercise = Exercise(name: "Bench", category: .chest, metrics: .weightAndRepsRequired, defaultRestSeconds: 0)
+        let session = WorkoutSession(title: "Today", startedAt: now)
+        context.insert(exercise)
+        context.insert(session)
+        let first = SetEntry(exercise: exercise, performedAt: now, weight: 135, reps: 30, restAfterSeconds: 0)
+        let second = SetEntry(exercise: exercise, performedAt: now, weight: 140, reps: 29, restAfterSeconds: 0)
+        XCTAssertTrue(WorkoutCommands.commit(first, session: session, in: context))
+        XCTAssertTrue(WorkoutCommands.commit(second, session: session, in: context))
+        let receipt = LoggedSet(second)
+        XCTAssertEqual(session.entries.count, 2)
+        try WorkoutCommands.removeLoggedSet(second, from: session, in: context)
+        try context.save()
+        XCTAssertEqual(session.entries.map(\.id), [first.id])
+        XCTAssertEqual(try context.fetch(FetchDescriptor<SetEntry>()).map(\.id), [first.id])
+        XCTAssertEqual(receipt.message, "Set logged · 140 lb × 29")
+    }
+
     func testRepeatLatestCopiesWeightAndAttachesSession() {
         let context = makeInMemoryContext()
         let exercise = Exercise(

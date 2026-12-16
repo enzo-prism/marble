@@ -42,7 +42,7 @@ final class WorkoutFlowUITests: MarbleUITestCase {
         XCTAssertTrue(editor.isHittable)
         takeScreenshot("AddLargeText")
         XCTAssertGreaterThan(editor.frame.height, 180, "The primary editor must remain useful at accessibility sizes")
-        XCTAssertTrue(waitForIdentifier("TextEntry.Preview", timeout: 8).exists)
+        XCTAssertTrue(waitForIdentifier("WorkoutEntry.LogSet", timeout: 8).isHittable)
     }
 
     func testWorkoutTextCanBeClearedWithoutSelectingEditorText() {
@@ -60,10 +60,11 @@ final class WorkoutFlowUITests: MarbleUITestCase {
 
         XCTAssertTrue(editor.waitForExistence(timeout: 5))
         // Empty UITextView exposes a nil accessibility value on the device's
-        // iOS 27.2 build. Check the empty state and disabled review action.
+        // iOS 27.2 build. Check the empty state and the return of the direct logging action.
         XCTAssertEqual(editor.value as? String ?? "", "", "Clear should empty the workout draft in one explicit action.")
         XCTAssertFalse(app.buttons["TextEntry.Clear"].exists)
-        XCTAssertFalse(app.buttons["TextEntry.Preview"].isEnabled)
+        dismissKeyboardIfPresent()
+        XCTAssertTrue(waitForIdentifier("WorkoutEntry.LogSet", timeout: 8).isHittable)
     }
 
     func testActiveWorkoutAccessoryOpensAndFinishesWorkout() {

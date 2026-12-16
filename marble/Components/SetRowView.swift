@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 
 struct SetRowView: View {
@@ -45,6 +46,13 @@ struct SetRowView: View {
     }
 
     var body: some View {
+        // List transitions can briefly outlive an undone set.
+        if entry.modelContext != nil, !entry.isDeleted {
+            content
+        }
+    }
+
+    @ViewBuilder private var content: some View {
         let resolvedScheme = TestHooks.forcedColorScheme ?? colorScheme
         let row = HStack(alignment: .top, spacing: MarbleLayout.rowSpacing) {
             ExerciseIconView(exercise: entry.exercise, fontSize: 20, frameSize: MarbleLayout.rowIconSize)

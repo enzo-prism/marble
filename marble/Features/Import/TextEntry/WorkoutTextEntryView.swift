@@ -21,6 +21,7 @@ struct WorkoutTextEntryView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(QuickLogCoordinator.self) private var quickLog
     @FocusState private var textFocused: Bool
     @Query(WorkoutSessionQueries.recentCompleted) private var recentSessions: [WorkoutSession]
     @Query(WorkoutSessionQueries.active) private var activeSessions: [WorkoutSession]
@@ -468,7 +469,23 @@ struct WorkoutTextEntryView: View {
         .accessibilityIdentifier("WorkoutEntry.Root")
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom) {
-            reviewButton
+            if presentation == .primaryTab, !textFocused,
+               viewModel.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                Button {
+                    quickLog.open()
+                } label: {
+                    Label("Log a set", systemImage: "plus")
+                }
+                .buttonStyle(MarbleActionButtonStyle(expandsHorizontally: true, prominence: .primary))
+                .padding(.horizontal, MarbleSpacing.m)
+                .padding(.vertical, MarbleSpacing.s)
+                .frame(maxWidth: MarbleLayout.formMaxWidth)
+                .frame(maxWidth: .infinity)
+                .background(Theme.backgroundColor(for: colorScheme))
+                .accessibilityIdentifier("WorkoutEntry.LogSet")
+            } else {
+                reviewButton
+            }
         }
     }
 

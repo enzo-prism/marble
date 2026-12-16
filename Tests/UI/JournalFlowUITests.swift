@@ -82,6 +82,58 @@ final class JournalFlowUITests: MarbleUITestCase {
         _ = waitForIdentifier("Journal.StartChecklist.CreateSplit")
     }
 
+    func testLogTwoSetsFromAddAndUndoOnlyTheSecond() {
+        launchApp(appearance: .dark, fixtureMode: "empty",
+                  nowISO8601: "",
+                  extraEnvironment: ["MARBLE_ENABLE_REST_PILL": "1"])
+        forceTap(waitForIdentifier("WorkoutEntry.LogSet"))
+        selectExercise(identifier: "BenchPress")
+        let weight = revealAddSetTextInput("AddSet.Weight")
+        clearAndType(weight, text: "135")
+        dismissKeyboardIfPresent()
+        let log = app.buttons["AddSet.SaveAndNext"]
+        XCTAssertTrue(log.isHittable)
+        takeScreenshot("BeforeLogging")
+        log.doubleTap()
+        let receipt = waitForIdentifier("AddSet.Logged")
+        XCTAssertTrue(receipt.label.contains("Set 1"), receipt.label)
+        XCTAssertTrue(receipt.label.contains("135 lb × 10"), receipt.label)
+        XCTAssertTrue(waitForIdentifier("AddSet.RestRemaining").exists)
+        takeScreenshot("FirstSetLogged")
+        forceTap(waitForIdentifier("AddSet.Weight.Increase"))
+        forceTap(waitForIdentifier("AddSet.Reps.Decrease"))
+        XCTAssertTrue(receipt.label.contains("135 lb × 10"), "Editing must not change the previous set.")
+        forceTap(log)
+        XCTAssertTrue(receipt.label.contains("Set 2"), receipt.label)
+        XCTAssertTrue(receipt.label.contains("140 lb × 9"), receipt.label)
+        takeScreenshot("NextSetLogged")
+        forceTap(waitForIdentifier("AddSet.Undo"))
+        XCTAssertTrue(receipt.waitForNonExistence(timeout: 4))
+        XCTAssertFalse(app.buttons["AddSet.Undo"].exists)
+        XCTAssertEqual(weight.value as? String, "140")
+        // Exercise cell reuse. The personal-best card may still be drawing
+        // the previous record when SwiftData detaches the deleted entry.
+        for _ in 0..<3 {
+            log.tap()
+            XCTAssertTrue(receipt.waitForExistence(timeout: 4))
+            XCTAssertTrue(receipt.label.contains("Set 2"), receipt.label)
+            XCTAssertTrue(receipt.label.contains("140 lb × 9"), receipt.label)
+            app.buttons["AddSet.Undo"].tap()
+            XCTAssertTrue(receipt.waitForNonExistence(timeout: 4))
+            XCTAssertTrue(app.buttons["AddSet.Weight.Decrease"].isHittable)
+        }
+        let done = app.navigationBars.buttons["AddSet.Done"]
+        XCTAssertEqual(done.label, "Done")
+        forceTap(done)
+        navigateToTab(.journal)
+        let rows = setRows(in: waitForIdentifier("Journal.List"))
+        // The NavigationLink and the label both expose the same entry ID.
+        let identifiers = Set(rows.allElementsBoundByIndex.map(\.identifier))
+        XCTAssertEqual(identifiers.count, 1, "\(identifiers)")
+        XCTAssertTrue(rows.firstMatch.label.contains("135"), rows.firstMatch.label)
+        takeScreenshot("JournalAfterUndo")
+    }
+
     func testSaveAndNextKeepsLoggerOpen() {
         launchApp(fixtureMode: "empty")
         navigateToTab(.journal)

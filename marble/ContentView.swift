@@ -156,6 +156,9 @@ struct ContentView: View {
             guard let tab = Self.tab(for: url.host) else { return }
             tabSelection.selected = tab
         }
+        .overlay(alignment: .top) {
+            if !showingActiveWorkout { SetLogNotice(feedback: quickLog.notice) }
+        }
         .sheet(isPresented: rootQuickLogPresentation, onDismiss: {
             quickLog.clearPresentationContext()
         }) {

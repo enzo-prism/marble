@@ -278,6 +278,11 @@ final class RestActivityController {
         return true
     }
 
+    func rest(startedBy entryID: UUID) -> ActiveRest? {
+        let rest = activeRest
+        return sourceEntryID == entryID ? rest : nil
+    }
+
     func cancelRest(startedBy entryID: UUID) {
         if sourceEntryID == entryID { cancelRest() }
     }

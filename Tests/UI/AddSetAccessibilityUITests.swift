@@ -27,6 +27,16 @@ final class AddSetAccessibilityUITests: MarbleUITestCase {
             let text = app.staticTexts[identifier]
             let list = addSetListContainer()
             scrollToElement(text, in: list, maxSwipes: 20)
+            // The two-line timestamp can be hittable with only its first
+            // line above the tab bar's accessibility frame. Move the whole
+            // label into the viewport before checking the rendered glyphs.
+            let bottom = list.frame.minY + list.frame.height * 0.78
+            if text.exists, text.frame.maxY > bottom {
+                let start = list.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.75))
+                let distance = min(list.frame.height * 0.35, text.frame.maxY - bottom + 24)
+                start.press(forDuration: 0, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -distance)),
+                            withVelocity: .slow, thenHoldForDuration: 0.25)
+            }
             // The pinned section header can cover the top of a hittable label.
             // Bring the entire value below it before reading the pixels.
             let heading = app.staticTexts["AddSet.LastTimeHeading"]

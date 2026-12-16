@@ -1,5 +1,16 @@
 # Marble Testing
 
+## Set logging acceptance · build 108
+
+1. On an empty Add tab, tap **Log a set**. With a note in progress, confirm **Review Workout** is available and the toolbar **+** preserves the note.
+2. Choose Bench Press. Enter 135 lb and 10 reps. Tap **Log set** twice rapidly. Expect one saved set and a single confirmation. The receipt should read 135 lb × 10. Try changing the next set to 140 lb × 9. The receipt must still show the first set until you log the second.
+3. Wait longer than a minute before logging again. Check the new timestamp and rest countdown. Tap **Undo** and verify that only the second set and its own timer disappear. Tap **Done** and check the journal. Verify the separate **Save** path closes after one entry.
+4. Repeat with kilograms, a per-hand exercise, a 30-rep prefill and a historical date. Check the entered values, stored total load and chosen day. A historical set must leave the active session and its timer alone. For sprints, time each rep and check every saved result appears in the final summary.
+5. Train from a three-set note. Change the first target to seven reps, log it and check the actual result stays distinct from the next target. Skip one, undo the skip and finish. Check the count and history against actual work.
+6. On iPhone, compare the short tap for a regular save with the success pattern for a record. Check the mark, numbers and progress with Reduce Motion. Try VoiceOver, dark mode and maximum text. Verify the announcement, the full receipt, Undo and the keyboard action. Report missed or doubled taps, touch feedback that feels too strong, or controls that shift unexpectedly.
+
+The manual repeat test is in \`JournalFlowUITests.testLogTwoSetsFromAddAndUndoOnlyTheSecond\`. The guided workout test is in \`WorkoutHistoryUITests.testTrainDirectlyFromNoteLogsOnlyTheActualSet\`. Run \`AddSetAccessibilityUITests\` for largest-text bounds and \`SetLoggingTests\` for persisted values and removal.
+
 ## Saved workouts acceptance · build 106
 
 1. On Add, open the bookmark. Copy the prompt. Try the [four-set example](WORKOUT_TEXT_ENTRY.md) via Paste, File and Share. Verify the same review each time. A percentage without a weight should identify its line. Paste into an existing note and confirm that the note survives.

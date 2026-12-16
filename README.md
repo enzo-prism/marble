@@ -2,6 +2,14 @@
 
 ## Marble 2.8
 
+### Logging sets · build 108
+
+On an empty **Add** tab, tap **Log a set**. Start typing a workout instead and **Review Workout** returns. The toolbar **+** also opens the logger and leaves your draft intact.
+
+In the logger, **Save** records one set and closes. **Log set** records it and keeps the controls in place. Adjust the load by 5 lb or 2.5 kg with the step buttons, or tap the number to type any load. Adjust reps by one, including above the slider’s 20-rep range. **Log next set** reuses the measurements. Rate effort and add notes separately for each set. **Done** closes without logging again.
+
+The checkmark or trophy appears after a successful save. The count follows the current exercise while the logger stays open. **Undo** removes the most recent set shown there and ends its rest if that timer is still running. In a guided workout, the progress bar tracks your place in the plan. Only recorded sets count toward the logged total.
+
 ### Typography · build 104
 
 Marble uses SF Pro through the iOS system font. At the standard text setting, workout notes and row titles use 15 pt, supporting text uses 13 pt and captions stay at 12 pt. Larger headings use 17, 20 or 28 pt. Names, numbers and sections share the styles in [DesignTokens.swift](marble/Theme/DesignTokens.swift). Keep native text scaling, tabular digits for changing values and full-size action targets. Use the platform system face for Apple Watch, symbols and scripts that need a fallback.
@@ -108,7 +116,7 @@ Supplements are modes inside Log (not separate tabs). Deep links `marble://calen
   per-exercise metric profiles, plus Calendar and Supplements as Log modes.
   **Personal-best (PR) badges** celebrate record sets right in the history, and the logging
   screen shows your current PR (heaviest + most reps) and usual range so you can shoot to
-  beat it — with a live "New PR!" cue the moment your entry passes your best.
+  beat it — with a live record preview the moment your entry passes your best.
 - **Progress** — **Top Exercises** lists the five most frequently logged exercises
   across your whole history, each with its lifetime PR weight + set date (exercises without
   both are excluded before the limit). It never follows the Details range picker; bests from
