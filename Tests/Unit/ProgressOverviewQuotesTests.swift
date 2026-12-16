@@ -70,6 +70,21 @@ final class ProgressOverviewQuotesTests: XCTestCase {
         }
     }
 
+    func testNewProgressQuotesFitBothSurfacesOnANarrowPhone() {
+        let additions = ProgressQuotes.quotes
+        XCTAssertEqual(additions.count, 100)
+        XCTAssertTrue(Set(additions.map(\.id)).isSubset(of: Set(DailyHighlightQuoteLibrary.all.map(\.id))))
+
+        for bold in [false, true] {
+            for (size, width): (CGFloat, CGFloat) in [(15, 288), (12, 250)] {
+                let font = ProgressOverviewQuotes.font(pointSize: size, bold: bold)
+                let fitting = ProgressOverviewQuotes.fitting(additions, width: width, font: font)
+                let missing = additions.filter { !fitting.contains($0) }
+                XCTAssertTrue(missing.isEmpty, "Quotes too wide at \(size) pt, bold \(bold): \(missing.map(\.text))")
+            }
+        }
+    }
+
     func testAthleteQuotesBecomeIneligibleInsteadOfShrinkingWhenTextGrows() {
         let font = ProgressOverviewQuotes.font(pointSize: 40, bold: true)
         let fitting = ProgressOverviewQuotes.fitting(AthleteQuotes.quotes, width: 250, font: font)

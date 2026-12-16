@@ -8,9 +8,8 @@ struct DailyHighlightQuote: Equatable, Identifiable {
     let sourceURL: String
 }
 
-/// The bundled quote pool for Daily Highlights: the original 45 historical
-/// quotes, the extension catalog, and 25 sourced athlete quotes. Every entry has a unique
-/// id and a unique text.
+/// Shared Progress and Daily Highlights pool. Append new catalogs to
+/// preserve the deterministic order of existing entries under test.
 ///
 /// There is no per-day limit. Each app launch shuffles the full pool into one
 /// random session order and the rotator walks that order via
@@ -21,6 +20,7 @@ enum DailyHighlightQuoteLibrary {
     static let all: [DailyHighlightQuote] = cohorts.flatMap { $0 }
         + DailyHighlightQuoteExtension.quotes
         + AthleteQuotes.quotes
+        + ProgressQuotes.quotes
 
     /// The order the rotator walks this launch: shuffled once per process,
     /// stable (unshuffled) whenever `TestHooks` indicates testing.
