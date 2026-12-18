@@ -25,6 +25,7 @@ struct WorkoutView: View {
     @State private var showingPlan = false
     @State private var showingSettings = false
     @State private var showingFinishConfirmation = false
+    @State private var justFinished: UUID?
     @State private var errorMessage: String?
 
     private var activeSession: WorkoutSession? {
@@ -53,6 +54,12 @@ struct WorkoutView: View {
                             onFinish: { showingFinishConfirmation = true }
                         )
                     }
+                } else if let justFinished, let session = recentSessions.first(where: { $0.id == justFinished }) {
+                    WorkoutReceipt(session: session)
+                    Button("Start another workout") { _ = startWorkout() }
+                        .buttonStyle(MarbleActionButtonStyle(expandsHorizontally: true, prominence: .standard))
+                        .accessibilityIdentifier("Workout.Start")
+                        .listRowSeparator(.hidden)
                 } else {
                     StartWorkoutSection(
                         title: suggestedTitle,
@@ -87,6 +94,10 @@ struct WorkoutView: View {
                 .scrollContentBackground(.hidden)
                 .background(Theme.backgroundColor(for: colorScheme))
                 .accessibilityIdentifier("Workout.List")
+                .onChange(of: activeSession?.id) { previous, current in
+                    if current == nil { justFinished = previous }
+                    else { justFinished = nil }
+                }
                 .marbleKeyboardToolbar(doneIdentifier: "Training.Keyboard.Done")
                 .navigationTitle("Workout")
                 .navigationBarTitleDisplayMode(.inline)
@@ -277,6 +288,7 @@ struct WorkoutView: View {
             errorMessage = "Marble couldn't finish the workout."
             return
         }
+        justFinished = activeSession.id
         RestActivityController.shared.cancelRest()
         Task {
             await NativeWorkoutController.shared.finish()

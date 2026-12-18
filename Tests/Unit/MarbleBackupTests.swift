@@ -497,6 +497,8 @@ final class MarbleBackupTests: MarbleTestCase {
         source.insert(try SavedWorkout(draft: ParsedWorkoutDraft(title: "Strength", exercises: [
             ParsedExerciseDraft(name: "Squat", sets: [ParsedSetDraft(reps: 3)])
         ]), createdAt: now))
+        source.insert(try WorkoutPrescription(sessionID: training.id, draft: ParsedWorkoutDraft(title: "Planned",
+            exercises: [ParsedExerciseDraft(name: "Squat", sets: [ParsedSetDraft(reps: 3), ParsedSetDraft(reps: 8)])])))
         source.insert(WorkoutTrainingPlan(sessionID: training.id, sourceSetIDs: [entry.id, noteTarget.id]))
         try source.save()
 
@@ -511,6 +513,7 @@ final class MarbleBackupTests: MarbleTestCase {
         // instance above, and add its payload location here — this map and the
         // schema must always cover exactly the same set of entities.
         let payloadCounts: [String: Int] = [
+            "WorkoutPrescription": records("prescriptions").count,
             "WorkoutTrainingPlan": records("trainingPlans").count,
             "SavedWorkout": records("savedWorkouts").count,
             "NoteTrainingTarget": records("noteTargets").count,
@@ -550,7 +553,7 @@ final class MarbleBackupTests: MarbleTestCase {
         // seeding and the map above are both forgotten. When adding a model,
         // update BOTH the backup (makeDocument / validate / restore) AND this
         // test — the count, the map, and the seeded instance.
-        XCTAssertEqual(currentSchema.models.count, 19)
+        XCTAssertEqual(currentSchema.models.count, 20)
     }
 
     // MARK: - Import ledger, progress media metadata, custom notifications

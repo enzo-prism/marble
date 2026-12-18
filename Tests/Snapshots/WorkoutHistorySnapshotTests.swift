@@ -38,6 +38,35 @@ final class WorkoutHistorySnapshotTests: SnapshotTestCase {
         }
     }
 
+    func testOriginalAndActualChoices() throws {
+        let container = SnapshotFixtures.makeContainer()
+        let session = try makePartialSession(in: container)
+        assertHistorySnapshot(named: "History_OriginalAndActual") {
+            NavigationStack { WorkoutSessionDetailView(snapshotSession: session) }.modelContainer(container)
+        }
+    }
+
+    func testWorkoutReceipt() throws {
+        let container = SnapshotFixtures.makeContainer()
+        let session = try makePartialSession(in: container)
+        assertHistorySnapshot(named: "Workout_Receipt") {
+            NavigationStack {
+                List { WorkoutReceipt(session: session) }.listStyle(.plain)
+            }.modelContainer(container)
+        }
+    }
+
+    private func makePartialSession(in container: ModelContainer) throws -> WorkoutSession {
+        let session = makeSession(in: container)
+        var draft = WorkoutRepeatDraft.make(from: session)
+        draft.exercises[0].sets.append(ParsedSetDraft(weight: 185, reps: 8))
+        let plan = try WorkoutPrescription(sessionID: session.id, draft: draft, skipped: [3])
+        for entry in session.entries { plan.record(entry.id) }
+        container.mainContext.insert(plan)
+        try container.mainContext.save()
+        return session
+    }
+
     private func makeSession(in container: ModelContainer) -> WorkoutSession {
         let context = container.mainContext
         SnapshotFixtures.seedBase(in: context)

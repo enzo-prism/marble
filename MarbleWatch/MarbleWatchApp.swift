@@ -36,7 +36,7 @@ final class WatchWorkoutConnection: NSObject, WCSessionDelegate {
             pendingRequest = try? JSONDecoder().decode(WatchWorkoutRequest.self, from: pending)
         }
     }
-    func send(_ action: WatchWorkoutRequest.Action) {
+    func send(_ action: WatchWorkoutRequest.Action, cue: WorkoutCue? = nil, reps: Int? = nil, deadline: Date? = nil) {
         guard !isSending else { return }
         guard WCSession.default.isReachable else {
             isReachable = false
@@ -44,9 +44,18 @@ final class WatchWorkoutConnection: NSObject, WCSessionDelegate {
             return
         }
         if pendingRequest != nil, action != .refresh { message = "Retry the pending request first."; return }
+        // Use the identity rendered by this button, even if the phone has
+        // just pushed a new snapshot while the user's finger was down.
+        if let cue, cue != snapshot?.cue { message = "Set changed. Check the target."; return }
+        if let deadline, deadline != snapshot?.restEndsAt {
+            message = "Rest changed. Check the timer."
+            return
+        }
+        let setID = action == .undoTarget ? cue?.undoID : (cue?.targetID ?? snapshot?.lastSetID)
         let request = action == .refresh ? WatchWorkoutRequest(id: UUID(), action: action,
             sessionID: nil, setID: nil, createdAt: Date()) : WatchWorkoutRequest(id: UUID(), action: action,
-                sessionID: snapshot?.sessionID, setID: snapshot?.lastSetID, createdAt: Date())
+                sessionID: snapshot?.sessionID, setID: setID, createdAt: Date(),
+                revision: cue?.revision, reps: reps, restEndsAt: deadline)
         perform(request)
     }
     var hasPendingRequest: Bool { pendingRequest != nil }
@@ -163,6 +172,30 @@ final class WatchWorkoutConnection: NSObject, WCSessionDelegate {
 struct WatchWorkoutView: View {
     let connection: WatchWorkoutConnection
     @Environment(\.scenePhase) private var scenePhase
+    @ViewBuilder
+    private func restControls(until deadline: Date?) -> some View {
+        let now = Date.now
+        if let deadline, deadline > now {
+            // The phone may be suspended when rest ends. Re-evaluate on
+            // the watch at the deadline without sending a workout command.
+            TimelineView(.explicit([now, deadline])) { tick in
+                if tick.date < deadline {
+                    VStack {
+                        Text(timerInterval: now...deadline, countsDown: true).monospacedDigit()
+                        Button("+30 seconds") { connection.send(.extendRest, deadline: deadline) }
+                            .accessibilityIdentifier("Watch.ExtendRest")
+                        Button("Skip Rest") { connection.send(.skipRest, deadline: deadline) }
+                            .accessibilityIdentifier("Watch.SkipRest")
+                    }
+                } else { startRest }
+            }.id(deadline)
+        } else { startRest }
+    }
+
+    private var startRest: some View {
+        Button("Rest 90 Seconds") { connection.send(.startRest) }.accessibilityIdentifier("Watch.StartRest")
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -174,19 +207,17 @@ struct WatchWorkoutView: View {
                             Spacer(minLength: 4)
                             Text(snapshot.setCount == 1 ? "1 set" : "\(snapshot.setCount) sets")
                         }.font(.caption)
-                        if let exercise = snapshot.exerciseName {
+                        if let cue = snapshot.cue {
+                            WatchTargetControls(connection: connection, cue: cue)
+                                .id(cue.revision)
+                        } else if let exercise = snapshot.exerciseName {
                             Text(exercise).font(.caption).fixedSize(horizontal: false, vertical: true)
                         }
-                        if let end = snapshot.restEndsAt, end > Date() {
-                            Text(timerInterval: Date()...end, countsDown: true).monospacedDigit()
-                            Button("Skip Rest") { connection.send(.skipRest) }.accessibilityIdentifier("Watch.SkipRest")
-                        } else {
-                            Button("Rest 90 Seconds") { connection.send(.startRest) }.accessibilityIdentifier("Watch.StartRest")
-                        }
-                        if snapshot.lastSetID != nil {
+                        restControls(until: snapshot.restEndsAt)
+                        if snapshot.cue == nil, snapshot.lastSetID != nil {
                             Button("Repeat Last Set") { connection.send(.repeatSet) }
                                 .accessibilityIdentifier("Watch.RepeatSet")
-                        } else {
+                        } else if snapshot.cue == nil {
                             Text("Log your first set on iPhone.").font(.caption)
                         }
                     } else {
@@ -233,5 +264,42 @@ private struct WatchWorkoutOptions: View {
             Button("Finish") { connection.send(.finish) }.accessibilityIdentifier("Watch.Finish.Confirm")
         }
         .onChange(of: connection.snapshot?.sessionID) { _, id in if id == nil { dismiss() } }
+    }
+}
+
+private struct WatchTargetControls: View {
+    let connection: WatchWorkoutConnection
+    let cue: WorkoutCue
+    @State private var reps: Int?
+
+    var body: some View {
+        Text(cue.progress).font(.caption)
+        if !cue.finished {
+            Text(cue.next).font(.headline).fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("Watch.Target")
+            if cue.allowsQuickLog {
+                if let planned = cue.reps {
+                    HStack {
+                        Button { reps = max(0, (reps ?? planned) - 1) } label: { Image(systemName: "minus") }
+                            .accessibilityLabel("One fewer rep").accessibilityIdentifier("Watch.Fewer")
+                        Text("\(reps ?? planned)").monospacedDigit().accessibilityLabel("\(reps ?? planned) reps")
+                        Button { reps = min(100_000, (reps ?? planned) + 1) } label: { Image(systemName: "plus") }
+                            .accessibilityLabel("One more rep").accessibilityIdentifier("Watch.MoreReps")
+                    }
+                }
+                Button((reps ?? cue.reps).map { "Log \($0) reps" } ?? "Log set") {
+                    connection.send(.confirmTarget, cue: cue, reps: reps)
+                }
+                .buttonStyle(.borderedProminent)
+                .accessibilityIdentifier("Watch.ConfirmTarget")
+            } else {
+                Text("Complete on iPhone").font(.caption)
+            }
+        }
+        if let last = cue.last { Text("Last · " + last).font(.caption).fixedSize(horizontal: false, vertical: true) }
+        if cue.undoID != nil, cue.revision != nil {
+            Button("Undo confirmation") { connection.send(.undoTarget, cue: cue) }
+                .accessibilityIdentifier("Watch.UndoTarget")
+        }
     }
 }

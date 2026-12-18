@@ -17,9 +17,20 @@ enum WorkoutActivityController {
               let context = AppIntentsSupport.container?.mainContext,
               let session = WorkoutSessionIntentSupport.activeSession(in: context),
               let state = await savedState(sessionID: session.id),
-              let endsAt = state.restEndsAt, endsAt > AppEnvironment.now else { return }
-        RestActivityController.shared.startRest(exerciseName: state.exerciseName ?? session.title,
-            restSeconds: Int(ceil(endsAt.timeIntervalSince(AppEnvironment.now))))
+              let endsAt = state.restEndsAt,
+              WorkoutSessionIntentSupport.activeSession(in: context)?.id == session.id else { return }
+        RestActivityController.shared.restoreWorkoutRest(exerciseName: state.exerciseName ?? session.title,
+            endsAt: endsAt, source: state.restSourceID)
+    }
+
+    @discardableResult
+    static func adjustRest(sessionID: UUID, deadline: Date?, extend: Bool, in context: ModelContext) -> Bool {
+        let rest = RestActivityController.shared
+        guard WorkoutSessionIntentSupport.activeSession(in: context)?.id == sessionID,
+              let deadline, let end = rest.activeRest?.endsAt, end > AppEnvironment.now,
+              abs(end.timeIntervalSince(deadline)) < 0.001 else { return false }
+        if extend { rest.extend(by: 30) } else { rest.cancelRest() }
+        return true
     }
 
     private nonisolated static func savedState(sessionID: UUID) async -> WorkoutActivityAttributes.ContentState? {
@@ -40,7 +51,9 @@ enum WorkoutActivityController {
                 title: session.title, exerciseName: session.orderedEntries.last?.exercise.name,
                 setCount: session.entries.count,
                 restEndsAt: RestActivityController.shared.activeRest?.endsAt,
-                updatedAt: AppEnvironment.now
+                updatedAt: AppEnvironment.now,
+                cue: GuidedWorkout.cue(for: session, in: context),
+                restSourceID: RestActivityController.shared.sourceEntryID
             )
         }
         generation += 1
@@ -61,7 +74,7 @@ enum WorkoutActivityController {
             for activity in activities { await activity.end(activity.content, dismissalPolicy: .immediate) }
             return
         }
-        let content = ActivityContent(state: state, staleDate: state.updatedAt.addingTimeInterval(8 * 3600))
+        let content = ActivityContent(state: state, staleDate: state.staleDate)
         let matching = activities.first { $0.attributes.sessionID == identity.sessionID && ($0.activityState == .active || $0.activityState == .stale) }
         for activity in activities where activity.id != matching?.id {
             await activity.end(activity.content, dismissalPolicy: .immediate)

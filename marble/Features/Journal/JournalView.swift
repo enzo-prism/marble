@@ -473,7 +473,7 @@ private struct StartChecklistCard: View {
 
     @ViewBuilder
     private var actionButtons: some View {
-        if dynamicTypeSize.isAccessibilitySize {
+        if dynamicTypeSize >= .xLarge {
             VStack(spacing: MarbleSpacing.xs) {
                 logButton
                 importButton
@@ -485,6 +485,7 @@ private struct StartChecklistCard: View {
                 importButton
                 splitButton
             }
+            .labelStyle(.titleOnly)
         }
     }
 

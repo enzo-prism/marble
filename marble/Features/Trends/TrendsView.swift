@@ -699,23 +699,29 @@ struct TrendsContentView: View {
     @ViewBuilder
     private var rangePicker: some View {
         if dynamicTypeSize.isAccessibilitySize {
-            HStack(spacing: MarbleSpacing.s) {
-                Text("Range")
-                    .font(MarbleTypography.rowTitle)
-                    .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
-
-                Spacer(minLength: MarbleSpacing.s)
-
+            Menu {
                 Picker("Range", selection: $range) {
                     ForEach(TrendRange.allCases) { range in
-                        Text(range.label).tag(range)
+                        Text(range.fullLabel).tag(range)
                     }
                 }
-                .pickerStyle(.menu)
-                .tint(Theme.primaryTextColor(for: colorScheme))
-                .accessibilityIdentifier("Trends.Range")
+            } label: {
+                VStack(alignment: .leading, spacing: MarbleSpacing.xs) {
+                    Text("Range").font(MarbleTypography.rowSubtitle)
+                    HStack {
+                        Text(range.fullLabel).font(MarbleTypography.rowTitle)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Image(systemName: "chevron.up.chevron.down").font(.caption).accessibilityHidden(true)
+                    }
+                }
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
+                .contentShape(Rectangle())
             }
-            .frame(minHeight: 44)
+            .accessibilityLabel("Range")
+            .accessibilityValue(range.fullLabel)
+            .accessibilityIdentifier("Trends.Range")
+            .fixedSize(horizontal: false, vertical: true)
         } else {
             Picker("Range", selection: $range) {
                 ForEach(TrendRange.allCases) { range in
@@ -1488,6 +1494,16 @@ nonisolated enum TrendRange: String, CaseIterable, Identifiable {
     case all
 
     var id: String { rawValue }
+
+    var fullLabel: String {
+        switch self {
+        case .sevenDays: "7 days"
+        case .thirtyDays: "30 days"
+        case .ninetyDays: "90 days"
+        case .oneYear: "1 year"
+        case .all: "All time"
+        }
+    }
 
     var label: String {
         switch self {

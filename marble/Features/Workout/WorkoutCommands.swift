@@ -291,9 +291,13 @@ enum WorkoutCommands {
         let id = session.id
         do {
             let targets = try context.fetch(FetchDescriptor<NoteTrainingTarget>(predicate: #Predicate { $0.sessionID == id }))
-            for target in targets { context.delete(target) }
+
             let plans = try context.fetch(FetchDescriptor<WorkoutTrainingPlan>(predicate: #Predicate { $0.sessionID == id }))
-            for plan in plans { context.delete(plan) }
+            for plan in plans {
+                _ = try WorkoutPrescription.ensure(for: plan, session: session, in: context)
+                context.delete(plan)
+            }
+            for target in targets { context.delete(target) }
         } catch {
             context.rollback()
             return false
