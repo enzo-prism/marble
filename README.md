@@ -1,6 +1,14 @@
 # Marble
 
-## Marble 2.8
+[marble.fit on the App Store](https://apps.apple.com/us/app/marble-fit/id6757725234) · [Official website](https://marble-fit.app/) · [Workout guides](https://marble-fit.app/guides/) · [Release notes](https://marble-fit.app/releases/)
+
+Marble is a free, offline workout journal for iPhone and iPad by Lorenzo Quaid Sison. Paste a workout from Apple Notes, scan a handwritten page or import a Hevy or Strong CSV. Review the sets before saving and track personal records without a Marble account.
+
+**Public release** — On December 19, 2026, the US App Store listed version 2.7.1 for iOS and iPadOS 26 or later. The paired Apple Watch companion controls an iPhone workout. The [App Store listing](https://apps.apple.com/us/app/marble-fit/id6757725234) shows the version available today.
+
+## Marble 2.8 development notes
+
+The following build notes describe work on the main branch. Features in development may differ from the App Store download.
 
 ### Logging sets · build 108
 
@@ -169,7 +177,7 @@ Supplements are modes inside Log (not separate tabs). Deep links `marble://calen
 
 Marble stores the journal locally and runs workout parsing and in-app dictation on device. Marble has no account or application server. Siri, Apple Health, optional Strava integration, and user-initiated sharing follow the privacy settings of Apple and the apps the person chooses.
 
-## Current distribution (readback 2026-10-30)
+## Distribution history (October 30, 2026)
 
 - **Public App Store:** 2.6 (83), build `81bbf2fe-1fdc-4f32-bae4-e2ded7b684dd`,
   `READY_FOR_DISTRIBUTION`. Shipped source is `8d46a09` (PR #45, tag `v2.6-83`).
