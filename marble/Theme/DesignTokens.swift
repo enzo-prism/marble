@@ -41,6 +41,7 @@ enum MarbleTypography {
     static let rowTitle = body.weight(.medium)
     /// The two things read mid-set: what the exercise is, and the numbers.
     static let exerciseName = Font.body.weight(.semibold)
+    static let numeral = Font.title2.weight(.semibold)
     static let setValue = Font.body.weight(.medium).monospacedDigit()
     static let rowSubtitle = Font.footnote
     static let caption = Font.caption

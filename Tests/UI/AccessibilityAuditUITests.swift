@@ -656,7 +656,7 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
                 if shouldIgnoreVerifiedWorkoutTextClipping(issue) {
                     return false
                 }
-                if shouldIgnoreVerifiedAddSetClipping(issue, identity: issueIdentities[ObjectIdentifier(issue)]) {
+                if shouldIgnoreVerifiedAddSetClipping(issue) {
                     return false
                 }
                 if shouldIgnoreVerifiedExercisePickerTextClipping(issue) {
@@ -1125,25 +1125,10 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
     }
 
     @available(iOS 17.0, *)
-    private func shouldIgnoreVerifiedAddSetClipping(_ issue: XCUIAccessibilityAuditIssue, identity: AuditElementIdentity?) -> Bool {
-        if issue.auditType == .textClipped, let identity, identity.type == .staticText {
-            for identifier in ["AddSet.LastTime.Value.Weight", "AddSet.LastTime.Value.Rest", "AddSet.LastTime.LoggedAt"] {
-                let text = app.staticTexts[identifier]
-                if text.exists, text.label == identity.label,
-                   text.frame.insetBy(dx: -1, dy: -1).contains(identity.frame),
-                   identity.frame.insetBy(dx: -1, dy: -1).contains(text.frame),
-                   (try? isAddSetHistoryTextFullyDrawn(identifier: identifier)) == true { return true }
-            }
-        }
-        if issue.auditType == .textClipped, identity?.type == .staticText, identity?.label == "Last time" {
-            // A default-size virtual SwiftUI node repeats this theoretical
-            // report after explicit vertical sizing. Require a fresh full-word
-            // render, with the same check exercised at XXXL by the AddSet test.
-            return (try? isAddSetHistoryHeadingFullyDrawn()) == true
-        }
+    private func shouldIgnoreVerifiedAddSetClipping(_ issue: XCUIAccessibilityAuditIssue) -> Bool {
         guard issue.auditType == .textClipped, let element = issue.element,
               element.elementType == .button,
-              let title = ["AddSet.Cancel": "Cancel", "AddSet.Save": "Save"][element.identifier],
+              let title = ["AddSet.Cancel": "Cancel"][element.identifier],
               element.label == title else { return false }
         // Audit-v13's native Cancel title is fully drawn in its captured default
         // layout. The required XXXL AddSet test also recognizes both complete
