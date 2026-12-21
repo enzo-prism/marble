@@ -59,10 +59,10 @@ final class SprintTimePRTests: MarbleTestCase {
         ]
         let badges = PersonalRecords.sprintTimeBadges(for: entries, sprintTimes: times)
 
-        XCTAssertEqual(badges[first60.id], .sprintTime, "First timed rep at a distance is the baseline record")
+        XCTAssertNil(badges[first60.id], "First timed rep at a distance is the baseline, not a record")
         XCTAssertNil(badges[slower60.id])
         XCTAssertEqual(badges[faster60.id], .sprintTime)
-        XCTAssertEqual(badges[first150.id], .sprintTime, "Each distance keeps its own trail")
+        XCTAssertNil(badges[first150.id], "Each distance keeps its own baseline")
     }
 
     func testTenthsBreakWholeSecondTies() {
@@ -113,10 +113,11 @@ final class SprintTimePRTests: MarbleTestCase {
     }
 
     func testBadgesMergeSprintAndStrengthTrails() {
+        let baseline = entry(daysAgo: 2, meters: 60, seconds: 10)
         let sprintEntry = entry(daysAgo: 1, meters: 60, seconds: 9)
         let badges = PersonalRecords.badges(
-            for: [sprintEntry],
-            sprintTimes: [sprintEntry.id: 90]
+            for: [baseline, sprintEntry],
+            sprintTimes: [baseline.id: 100, sprintEntry.id: 90]
         )
         XCTAssertEqual(badges[sprintEntry.id], .sprintTime)
         XCTAssertEqual(PersonalRecordBadge.sprintTime.shortTitle, "Fastest")

@@ -7,6 +7,13 @@ struct PlannedSetRowView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Query(sort: \SprintPrescription.createdAt) private var sprintPrescriptions: [SprintPrescription]
     @Query(sort: \SprintVariant.createdAt) private var sprintVariants: [SprintVariant]
+    @Query private var targets: [PlannedSetTarget]
+
+    init(plannedSet: PlannedSet) {
+        self.plannedSet = plannedSet
+        let id = plannedSet.id
+        _targets = Query(filter: #Predicate<PlannedSetTarget> { $0.plannedSetID == id })
+    }
 
     var body: some View {
         HStack(alignment: .top, spacing: MarbleLayout.rowSpacing) {
@@ -25,7 +32,7 @@ struct PlannedSetRowView: View {
             Spacer()
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(plannedSet.exercise.name), planned set")
+        .accessibilityLabel("\(plannedSet.exercise.name), \(subtitle)")
     }
 
     private var subtitle: String {
@@ -40,6 +47,7 @@ struct PlannedSetRowView: View {
                 restSeconds: plannedSet.exercise.defaultRestSeconds
             )
         }
+        if let target = targets.first { return target.summary(for: plannedSet.exercise) }
         let trimmed = plannedSet.notes?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         return trimmed.isEmpty ? "Planned set" : trimmed
     }

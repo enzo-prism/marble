@@ -210,11 +210,6 @@ struct TrainingPlanSection<Actions: View>: View {
                             .accessibilityIdentifier("Training.Logged")
                     }
                 }
-                if let rest = RestActivityController.shared.activeRest {
-                    RestTimerPillView(rest: rest, onEnd: { RestActivityController.shared.cancelRest() })
-                        .padding(.vertical, 4)
-                        .background(.primary.opacity(0.06), in: .rect(cornerRadius: 14))
-                }
                 if pending, ids.indices.contains(plan.cursor + 1) {
                     UpcomingTarget(id: ids[plan.cursor + 1])
                 }

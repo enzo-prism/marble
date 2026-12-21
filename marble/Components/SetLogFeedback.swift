@@ -21,10 +21,13 @@ struct LoggedSet: Identifiable {
 final class SetLogFeedback {
     private(set) var latest: LoggedSet?
     private(set) var confirming = false
+    @ObservationIgnored private var undoAction: (() -> Void)?
+    var canUndo: Bool { latest != nil && undoAction != nil }
 
     /// The same gate covers taps on alternate save controls and the next
     /// guided target. It doesn't lock the fields or depend on workout dates.
-    func confirm(_ set: LoggedSet) {
+    func confirm(_ set: LoggedSet, undo: (() -> Void)? = nil) {
+        undoAction = undo
         latest = set
         confirming = true
         MarbleHaptics.loggedSet(personalRecord: set.personalRecord)
@@ -36,7 +39,14 @@ final class SetLogFeedback {
         }
     }
 
+    func undo() {
+        let action = undoAction
+        clear()
+        action?()
+    }
+
     func clear() {
+        undoAction = nil
         latest = nil
         confirming = false
     }
@@ -79,16 +89,25 @@ struct SetLogNotice: View {
                 Text(set.message)
                     .font(MarbleTypography.rowTitle)
                     .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("SetLog.Notice")
+                if feedback.canUndo {
+                    Button("Undo") { feedback.undo() }
+                        .font(MarbleTypography.button)
+                        .underline()
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("SetLog.Undo")
+                }
             }
             .padding(.horizontal, MarbleSpacing.m)
             .padding(.vertical, MarbleSpacing.s)
             .foregroundStyle(Theme.backgroundColor(for: colorScheme))
             .background(.primary, in: .rect(cornerRadius: 16))
             .padding()
-            .allowsHitTesting(false)
-            .accessibilityIdentifier("SetLog.Notice")
+            .allowsHitTesting(feedback.canUndo)
             .task(id: set.id) {
-                do { try await Task.sleep(for: .seconds(2)) } catch { return }
+                do { try await Task.sleep(for: .seconds(feedback.canUndo ? 6 : 2)) } catch { return }
                 if feedback.latest?.id == set.id { feedback.clear() }
             }
         }

@@ -9,24 +9,24 @@ final class PersonalRecordsTests: MarbleTestCase {
 
     func testBadgeTrailMarksEveryRecordBreaker() {
         let bench = makeBench()
-        let first = set(bench, daysFromNow: -3, weight: 100, reps: 8)   // baseline weight + reps
+        let first = set(bench, daysFromNow: -3, weight: 100, reps: 8)   // baseline, not a record
         let second = set(bench, daysFromNow: -2, weight: 100, reps: 10) // reps PR only (weight tied)
         let third = set(bench, daysFromNow: -1, weight: 105, reps: 6)   // weight PR only
 
         let badges = PersonalRecords.badges(for: [third, first, second])
 
-        XCTAssertEqual(badges[first.id], [.weight, .reps])
+        XCTAssertNil(badges[first.id])
         XCTAssertEqual(badges[second.id], [.reps])
         XCTAssertEqual(badges[third.id], [.weight])
     }
 
-    func testFirstSetIsBaselinePersonalRecord() {
+    func testFirstSetIsABaselineNotARecord() {
         let bench = makeBench()
         let only = set(bench, daysFromNow: 0, weight: 135, reps: 5)
 
         let badges = PersonalRecords.badges(for: [only])
 
-        XCTAssertEqual(badges[only.id], [.weight, .reps])
+        XCTAssertNil(badges[only.id])
     }
 
     func testTiesAreNotRecords() {
@@ -36,7 +36,7 @@ final class PersonalRecordsTests: MarbleTestCase {
 
         let badges = PersonalRecords.badges(for: [first, repeated])
 
-        XCTAssertEqual(badges[first.id], [.weight, .reps])
+        XCTAssertNil(badges[first.id])
         XCTAssertNil(badges[repeated.id])
     }
 
@@ -86,9 +86,37 @@ final class PersonalRecordsTests: MarbleTestCase {
 
         let badges = PersonalRecords.badges(for: [benchSet, squatSet])
 
-        // Each exercise's first set is its own baseline; one doesn't suppress the other.
-        XCTAssertEqual(badges[benchSet.id], [.weight, .reps])
-        XCTAssertEqual(badges[squatSet.id], [.weight, .reps])
+        XCTAssertTrue(badges.isEmpty)
+        let heavierSquat = set(squat, daysFromNow: 1, weight: 85, reps: 5)
+        XCTAssertEqual(PersonalRecords.badges(for: [benchSet, squatSet, heavierSquat]), [heavierSquat.id: .weight])
+    }
+
+    func testRepRecordsCompareAtTheSameWeightOrHeavier() {
+        let bench = makeBench()
+        let working = set(bench, daysFromNow: -5, weight: 185, reps: 8)
+        let warmup = set(bench, daysFromNow: -4, weight: 95, reps: 15)
+        let warmupAgain = set(bench, daysFromNow: -3, weight: 95, reps: 16)
+        let same = set(bench, daysFromNow: -2, weight: 185, reps: 9)
+        let lighterFewer = set(bench, daysFromNow: -1, weight: 95, reps: 12)
+
+        let badges = PersonalRecords.badges(for: [working, warmup, warmupAgain, same, lighterFewer])
+
+        XCTAssertNil(badges[warmup.id], "A first light set is a baseline, whatever its reps")
+        XCTAssertEqual(badges[warmupAgain.id], [.reps])
+        XCTAssertEqual(badges[same.id], [.reps], "More reps on a lighter bar don't hide this")
+        XCTAssertNil(badges[lighterFewer.id])
+    }
+
+    func testProjectionAgreesWithTheSavedBadge() {
+        let bench = makeBench()
+        let history = [set(bench, daysFromNow: -3, weight: 185, reps: 8), set(bench, daysFromNow: -2, weight: 135, reps: 6)]
+        let records = PersonalRecords.records(for: bench, entries: history)
+        for (weight, reps) in [(135.0, 7), (135, 9), (185, 8), (185, 9), (190, 3), (95, 20)] {
+            let entry = set(bench, daysFromNow: 0, weight: weight, reps: reps)
+            let saved = PersonalRecords.badges(for: history + [entry])[entry.id] ?? []
+            XCTAssertEqual(PersonalRecords.projectedBadge(storedWeight: weight, weightUnit: .lb, reps: reps,
+                beating: records, metrics: .weightAndRepsRequired), saved, "\(weight) × \(reps)")
+        }
     }
 
     // MARK: - All-time records + usual ranges

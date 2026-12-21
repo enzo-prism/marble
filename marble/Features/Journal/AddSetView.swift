@@ -672,8 +672,8 @@ struct AddSetView: View {
     }
 
     /// Which records the current entry would set right now — drives the live
-    /// prospective PR banner while the lifter types. Only fires against an existing
-    /// best (a first-ever set is celebrated once saved, not mid-entry).
+    /// prospective PR banner while the lifter types. A first set is a baseline, so
+    /// it never fires one.
     private var liveBadge: PersonalRecordBadge {
         guard let snapshot = selectedExerciseSnapshot else { return [] }
         let candidateStoredWeight = shouldCaptureWeight(for: snapshot.metrics)
@@ -1413,10 +1413,10 @@ struct AddSetView: View {
 
     /// Whether this rep's precise time beats every earlier time at the same
     /// distance — the save-time mirror of `PersonalRecords.sprintTimeBadges`,
-    /// including its baseline rule (the first timed rep at a distance counts).
+    /// including its baseline rule (the first timed rep at a distance is not a record).
     private func didAchieveSprintPR(exerciseID: UUID, variant: SprintVariantValue, tenths: Int) -> Bool {
         let entries = fetchAllEntries(for: exerciseID)
-        guard !entries.isEmpty else { return true }
+        guard !entries.isEmpty else { return false }
         let entryIDs = entries.map(\.id)
         let detailDescriptor = FetchDescriptor<SprintRepDetail>(
             predicate: #Predicate { entryIDs.contains($0.setEntryID) }
@@ -1445,7 +1445,7 @@ struct AddSetView: View {
             }
             if let time { best = min(best ?? time, time) }
         }
-        guard let best else { return true }
+        guard let best else { return false }
         return tenths < best
     }
 
@@ -1520,21 +1520,16 @@ struct AddSetView: View {
         exerciseSnapshotIsSprint ? "Save Rep + Start Rest" : (loggedCount == 0 ? "Log set" : "Log next set")
     }
 
-    /// Whether a saved set establishes or beats a weight/reps personal record.
-    /// Unlike the live banner, this also counts the first-ever set for a metric
-    /// (the baseline record) so the celebration matches the journal badge.
+    /// Whether a saved set beats a weight or reps record, by the same rule as
+    /// the live banner and the badge in Log.
     private func didAchievePR(storedWeight: Double?, reps: Int?, metrics: ExerciseMetricsProfile) -> Bool {
-        let beats = PersonalRecords.projectedBadge(
+        !PersonalRecords.projectedBadge(
             storedWeight: metrics.usesWeight ? storedWeight : nil,
             weightUnit: weightUnit,
             reps: metrics.usesReps ? reps : nil,
             beating: personalRecords,
             metrics: metrics
-        )
-        if !beats.isEmpty { return true }
-        let isBaselineWeight = metrics.usesWeight && (storedWeight ?? 0) > 0 && personalRecords?.heaviestEntry == nil
-        let isBaselineReps = metrics.usesReps && (reps ?? 0) > 0 && personalRecords?.mostRepsEntry == nil
-        return isBaselineWeight || isBaselineReps
+        ).isEmpty
     }
 }
 

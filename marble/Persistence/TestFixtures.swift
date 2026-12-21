@@ -530,6 +530,7 @@ enum TestFixtures {
         exercises.forEach { context.delete($0) }
         supplementTypes.forEach { context.delete($0) }
         plannedSets.forEach { context.delete($0) }
+        ((try? context.fetch(FetchDescriptor<PlannedSetTarget>())) ?? []).forEach { context.delete($0) }
         splitDays.forEach { context.delete($0) }
         splitPlans.forEach { context.delete($0) }
         customNotifications.forEach { context.delete($0) }

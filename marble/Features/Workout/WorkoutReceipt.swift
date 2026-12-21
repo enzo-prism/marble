@@ -1,9 +1,13 @@
+import AppIntents
 import SwiftData
 import SwiftUI
 
 struct WorkoutReceipt: View {
     let session: WorkoutSession
     @State private var sprintDetails: [UUID: SprintRepDetail] = [:]
+    @State private var summary: WorkoutSummary?
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.colorScheme) private var colorScheme
 
     struct Line: Identifiable {
         let id: UUID
@@ -31,6 +35,7 @@ struct WorkoutReceipt: View {
     var body: some View {
         let prescription = try? WorkoutPrescription.find(session.id, in: context)
         let count = session.entries.count
+        let facts = summary ?? WorkoutSummary.make(for: session, in: context)
         Section {
             VStack(alignment: .leading, spacing: MarbleSpacing.s) {
                 Label("Workout finished", systemImage: "checkmark.circle.fill")
@@ -38,6 +43,18 @@ struct WorkoutReceipt: View {
                 Text(prescription?.summary(for: session) ?? (count == 1 ? "1 set logged" : "\(count) sets logged"))
                     .font(MarbleTypography.rowTitle)
                     .accessibilityIdentifier("Workout.Receipt.Count")
+                if count > 0 {
+                    stats(facts)
+                    if let comparison = facts.comparison {
+                        Text(comparison).font(MarbleTypography.body)
+                            .accessibilityIdentifier("Workout.Receipt.Comparison")
+                    }
+                    ForEach(facts.records.prefix(WorkoutSummary.maximumRecords)) { record in
+                        Label(record.text, systemImage: "trophy.fill").font(MarbleTypography.rowTitle)
+                            .accessibilityIdentifier("Workout.Receipt.Record")
+                    }
+                    Divider()
+                }
                 let lines = Self.lines(for: session, details: sprintDetails)
                 ForEach(lines.prefix(4)) { item in
                     Text(item.label).font(MarbleTypography.body)
@@ -48,6 +65,14 @@ struct WorkoutReceipt: View {
                         .font(MarbleTypography.rowSubtitle)
                 }
                 if let prescription { SaveOriginalButton(prescription: prescription) }
+                if count > 0 {
+                    if prescription == nil { SaveAsPlanButton(session: session) }
+                    ShareLink(item: WorkoutSessionEntity(session), preview: SharePreview(session.displayTitle)) {
+                        Label("Share workout", systemImage: "square.and.arrow.up")
+                    }
+                    .buttonStyle(MarbleActionButtonStyle(expandsHorizontally: true))
+                    .accessibilityIdentifier("Workout.Receipt.Share")
+                }
             }
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -56,6 +81,7 @@ struct WorkoutReceipt: View {
             .listRowSeparator(.hidden)
             .marbleRowInsets()
             .task(id: session.id) {
+                summary = facts
                 let ids = session.entries.filter { $0.durationSeconds != nil }.map(\.id)
                 guard !ids.isEmpty else { return }
                 let details = try? context.fetch(FetchDescriptor<SprintRepDetail>(
@@ -63,6 +89,51 @@ struct WorkoutReceipt: View {
                 sprintDetails = Dictionary((details ?? []).map { ($0.setEntryID, $0) }, uniquingKeysWith: { first, _ in first })
             }
         }
+    }
+
+    private func stats(_ facts: WorkoutSummary) -> some View {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: MarbleSpacing.xs))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: MarbleSpacing.m))
+        return layout {
+            if let duration = facts.duration { stat(duration, "Time") }
+            stat("\(facts.setCount)", facts.setCount == 1 ? "Set" : "Sets")
+            if let volume = facts.volume { stat(volume, "Volume") }
+        }
+        .accessibilityIdentifier("Workout.Receipt.Stats")
+    }
+
+    private func stat(_ value: String, _ label: String) -> some View {
+        VStack(alignment: .leading, spacing: MarbleSpacing.xxxs) {
+            Text(value).font(MarbleTypography.screenTitle.monospacedDigit())
+            Text(label).font(MarbleTypography.rowMeta)
+                .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+struct SaveAsPlanButton: View {
+    let session: WorkoutSession
+    @Environment(\.modelContext) private var context
+    @State private var saved = false
+    @State private var message: String?
+
+    var body: some View {
+        Button {
+            do {
+                _ = try SavedWorkout.save(WorkoutRepeatDraft.make(from: session), in: context)
+                saved = true
+                MarbleHaptics.success()
+            } catch { message = error.localizedDescription }
+        } label: {
+            Label(saved ? "Saved to Plans" : "Save as a plan", systemImage: saved ? "bookmark.fill" : "bookmark")
+        }
+        .buttonStyle(MarbleActionButtonStyle(expandsHorizontally: true))
+        .disabled(saved)
+        .accessibilityIdentifier("Workout.SaveAsPlan")
+        if let message { Text(message).font(MarbleTypography.body) }
     }
 }
 
