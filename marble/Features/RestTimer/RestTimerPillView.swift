@@ -1,4 +1,5 @@
 import SwiftUI
+import SwiftData
 
 /// The in-app rest countdown, shown as a tab-bar bottom accessory while a rest
 /// timer runs. Mirrors the Lock Screen Live Activity so the user never has to
@@ -8,6 +9,7 @@ struct RestTimerPillView: View {
     let rest: ActiveRest
     let onEnd: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.tabViewBottomAccessoryPlacement) private var placement
     @Environment(\.colorScheme) private var colorScheme
 
@@ -18,7 +20,7 @@ struct RestTimerPillView: View {
                 .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
                 .accessibilityHidden(true)
 
-            if placement != .inline {
+            if placement != .inline && !typeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Resting")
                         .font(MarbleTypography.smallLabel)
@@ -69,52 +71,65 @@ struct SessionAccessoryView: View {
     let session: WorkoutSession
     let onOpen: () -> Void
 
+    var rest: ActiveRest? = nil
+    var onEnd: (() -> Void)? = nil
     @Environment(\.tabViewBottomAccessoryPlacement) private var placement
-    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.modelContext) private var context
 
     var body: some View {
-        Button(action: onOpen) {
-            HStack(spacing: MarbleSpacing.s) {
-                Image(systemName: "figure.strengthtraining.traditional")
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
-                    .accessibilityHidden(true)
-
-                if placement != .inline {
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text("Training")
-                            .font(MarbleTypography.smallLabel)
-                            .textCase(.uppercase)
-                            .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
-                        Text(session.title)
-                            .font(MarbleTypography.rowSubtitle.weight(.semibold))
-                            .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
-                            .lineLimit(1)
+        let cue = GuidedWorkout.cue(for: session, in: context)
+        let title = cue?.next ?? session.title
+        let progress = cue?.finished == false ? cue?.progress : nil
+        let spoken = ["Resume workout", progress, title, rest == nil ? "Elapsed" : "Rest remaining"]
+            .compactMap { $0 }.joined(separator: ", ")
+        HStack(spacing: MarbleSpacing.xs) {
+            Button(action: onOpen) {
+                HStack(spacing: MarbleSpacing.s) {
+                    Image(systemName: rest == nil ? "figure.strengthtraining.traditional" : "timer")
+                        .font(.system(size: 17, weight: .semibold)).accessibilityHidden(true)
+                    if typeSize.isAccessibilitySize || placement == .inline {
+                        Text("Resume").font(.body.weight(.semibold)).dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                    } else {
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(progress ?? (rest != nil ? "Resting" : "Training"))
+                                .font(MarbleTypography.smallLabel)
+                            Text(title).font(MarbleTypography.rowSubtitle.weight(.semibold)).lineLimit(1)
+                        }
                     }
+                    Spacer(minLength: 2)
+                    Group {
+                        if let rest {
+                            Text(timerInterval: min(Date.now, rest.endsAt)...rest.endsAt, countsDown: true)
+                                .multilineTextAlignment(.trailing)
+                        } else if typeSize.isAccessibilitySize {
+                            Image(systemName: "chevron.right").accessibilityHidden(true)
+                        } else if TestHooks.isAppStoreScreenshotting {
+                            Text("48:12")
+                        } else {
+                            Text(session.startedAt, style: .timer).multilineTextAlignment(.trailing)
+                        }
+                    }
+                    .font(MarbleTypography.rowTitle.monospacedDigit())
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                    .frame(maxWidth: 92, alignment: .trailing)
+                    .lineLimit(1)
                 }
-
-                Spacer(minLength: MarbleSpacing.xs)
-
-                if TestHooks.isAppStoreScreenshotting {
-                    Text("48:12")
-                        .font(MarbleTypography.rowTitle.monospacedDigit())
-                        .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
-                } else {
-                    Text(session.startedAt, style: .timer)
-                        .font(MarbleTypography.rowTitle.monospacedDigit())
-                        .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
-                        .lineLimit(1)
-                }
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .contentShape(Rectangle())
             }
-            .padding(.horizontal, MarbleSpacing.m)
-            .padding(.vertical, MarbleSpacing.xs)
-            .contentShape(Rectangle())
+            .accessibilityIdentifier("SessionPill")
+            .accessibilityLabel(spoken)
+            .accessibilityValue(rest.map { Text($0.endsAt, style: .timer) } ?? Text(session.startedAt, style: .timer))
+            if rest != nil, let onEnd {
+                Button(action: onEnd) {
+                    Image(systemName: "xmark.circle.fill").frame(width: 44, height: 44)
+                }.accessibilityLabel("End Rest").accessibilityIdentifier("RestPill.End")
+            }
         }
-        .frame(maxWidth: .infinity, minHeight: 44)
         .buttonStyle(.plain)
-        .accessibilityIdentifier("SessionPill")
-        .accessibilityLabel("Active workout, \(session.title)")
-        .accessibilityHint("Opens the active workout")
+        .padding(.horizontal, MarbleSpacing.m)
+        .foregroundStyle(.primary)
     }
 }
 
@@ -137,11 +152,17 @@ extension View {
             self
         } else if #available(iOS 26.1, *) {
             self.tabViewBottomAccessory(isEnabled: isEnabled) {
-                if let rest {
+                if let session, let rest {
+                    SessionAccessoryView(session: session, onOpen: onOpenSession, rest: rest, onEnd: onEndRest)
+                } else if let rest {
                     RestTimerPillView(rest: rest, onEnd: onEndRest)
                 } else if let session {
                     SessionAccessoryView(session: session, onOpen: onOpenSession)
                 }
+            }
+        } else if let session, let rest {
+            self.tabViewBottomAccessory {
+                SessionAccessoryView(session: session, onOpen: onOpenSession, rest: rest, onEnd: onEndRest)
             }
         } else if let rest {
             self.tabViewBottomAccessory {

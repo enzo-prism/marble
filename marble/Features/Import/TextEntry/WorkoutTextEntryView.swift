@@ -433,6 +433,12 @@ struct WorkoutTextEntryView: View {
 
                 if viewModel.text.isEmpty {
                     if presentation == .primaryTab, let onShowWorkout, let active = activeSessions.first {
+                        if let cue = GuidedWorkout.cue(for: active, in: modelContext) {
+                            Text(cue.finished ? cue.progress : cue.progress + " · " + cue.next)
+                                .font(MarbleTypography.sectionTitle)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .accessibilityIdentifier("WorkoutEntry.NextTarget")
+                        }
                         Button(action: onShowWorkout) {
                             Label("Resume " + active.displayTitle, systemImage: "play.fill")
                                 .lineLimit(nil)
@@ -444,7 +450,7 @@ struct WorkoutTextEntryView: View {
                               let last = recentSessions.first(where: { !$0.entries.isEmpty }) {
                         lastWorkout(last, onOpen: onShowWorkout)
                     }
-                    examples
+                    if activeSessions.isEmpty { examples }
                 } else if let preview = viewModel.livePreview {
                     livePreviewView(preview)
                 }

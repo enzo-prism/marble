@@ -76,7 +76,22 @@ struct TrendsPulseCard: View {
 
     // MARK: Eyebrow
 
+    @ViewBuilder
     private var eyebrow: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: MarbleSpacing.xs) {
+                Text(range.spanTitle)
+                    .font(MarbleTypography.rowTitle)
+                    .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
+                    .fixedSize(horizontal: false, vertical: true)
+                comparison
+            }
+        } else {
+            standardHeader
+        }
+    }
+
+    private var standardHeader: some View {
         HStack(alignment: .center, spacing: MarbleSpacing.xs) {
             Image(systemName: "waveform.path.ecg")
                 .font(.caption.weight(.bold))
@@ -89,14 +104,16 @@ struct TrendsPulseCard: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
             Spacer(minLength: MarbleSpacing.xs)
-            if let percent = derived.periodComparison?.setsChangePercent {
-                TrendsDeltaPill(
-                    percent: percent,
-                    accent: consistencyAccent,
-                    comparisonLabel: range.comparisonTitle
-                )
+            comparison
+        }
+    }
+
+    @ViewBuilder
+    private var comparison: some View {
+        if let percent = derived.periodComparison?.setsChangePercent {
+            TrendsDeltaPill(percent: percent, accent: consistencyAccent, comparisonLabel: range.comparisonTitle)
+                .fixedSize(horizontal: true, vertical: true)
                 .accessibilityIdentifier("Trends.Summary.Delta")
-            }
         }
     }
 

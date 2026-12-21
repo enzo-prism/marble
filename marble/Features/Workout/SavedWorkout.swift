@@ -43,7 +43,7 @@ final class SavedWorkout {
     }
 
     @MainActor
-    static func save(_ input: ParsedWorkoutDraft, in context: ModelContext) throws -> SavedWorkout {
+    private static func normalized(_ input: ParsedWorkoutDraft) -> ParsedWorkoutDraft {
         var draft = input
         draft.title = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
         if draft.title.isEmpty { draft.title = draft.exercises.first?.trimmedName ?? "" }
@@ -54,15 +54,30 @@ final class SavedWorkout {
         for i in draft.exercises.indices {
             for j in draft.exercises[i].sets.indices { draft.exercises[i].sets[j].performedAt = nil }
         }
+        return draft
+    }
+
+    @MainActor
+    func matches(_ input: ParsedWorkoutDraft) -> Bool {
+        guard let saved = try? read() else { return false }
+        let draft = Self.normalized(input)
+        return title == draft.title && Self.sameTargets(saved, draft)
+    }
+
+    @MainActor
+    static func save(_ input: ParsedWorkoutDraft, in context: ModelContext,
+                     linking prescription: WorkoutPrescription? = nil) throws -> SavedWorkout {
+        let draft = normalized(input)
         let candidate = try SavedWorkout(draft: draft, createdAt: AppEnvironment.now)
         let name = draft.title
         let matches = try context.fetch(FetchDescriptor<SavedWorkout>(predicate: #Predicate { $0.title == name }))
-        for match in matches {
-            if let prior = try? match.read(), sameTargets(prior, draft) { return match }
-        }
-        context.insert(candidate)
+        let match = matches.first { $0.matches(draft) }
+        if let match, prescription == nil { return match }
+        let saved = match ?? candidate
+        if match == nil { context.insert(candidate) }
+        prescription?.savedID = saved.id
         guard context.saveOrRollback() else { throw WorkoutTrainingPlan.PlanError.save }
-        return candidate
+        return saved
     }
 
     private static func sameTargets(_ lhs: ParsedWorkoutDraft, _ rhs: ParsedWorkoutDraft) -> Bool {

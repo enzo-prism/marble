@@ -1,0 +1,12 @@
+Marble 2.9 (109) brings your next planned set to the Lock Screen, Dynamic Island and Apple Watch.
+
+On iPhone, paste these two lines into Add, then choose Review Workout and Train from this note.
+
+Bench Press 2x8 @ 135 lb
+Barbell Row 2x10 @ 95 lb
+
+With the paired iPhone nearby, open Marble on Apple Watch. Log the first set, try Undo, then log it again. Change the second set to seven reps. During rest, check that the next lift is Barbell Row at 95 lb × 10. Try +30 seconds, End Rest and Edit on the iPhone Live Activity.
+
+Log one row, skip the last set and finish. The summary should show three logged and one skipped. Save the original plan and check History. Training the original should give you four sets. Repeating the session should give you three, including the seven-rep bench set.
+
+Please report missing or duplicate sets, stale timers, unexpected details on a locked screen or difficulty using larger text. Include your iPhone and Watch models and OS versions.

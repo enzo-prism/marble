@@ -24,7 +24,8 @@ final class WatchWorkoutCoordinator: NSObject, WCSessionDelegate {
         return WatchWorkoutSnapshot(sessionID: session?.id, title: session?.title ?? "Marble",
             startedAt: session?.startedAt, lastSetID: session?.orderedEntries.last?.id,
             exerciseName: session?.orderedEntries.last?.exercise.name, setCount: session?.entries.count ?? 0,
-            restEndsAt: RestActivityController.shared.activeRest?.endsAt, updatedAt: AppEnvironment.now)
+            restEndsAt: RestActivityController.shared.activeRest?.endsAt, updatedAt: AppEnvironment.now,
+            cue: session.flatMap { GuidedWorkout.cue(for: $0, in: context) })
     }
 
     /// Requests carry explicit workout/set identity. A repeat uses its request UUID
@@ -35,9 +36,10 @@ final class WatchWorkoutCoordinator: NSObject, WCSessionDelegate {
         }
         guard let context = AppIntentsSupport.container?.mainContext else { return response(false, "Open Marble on your iPhone first.") }
         if request.action == .refresh { return response(true, "Updated") }
-        if request.action == .repeatSet {
+        if request.action == .repeatSet || request.action == .confirmTarget {
             let id = request.id
-            if let entry = try? context.fetch(FetchDescriptor<SetEntry>(predicate: #Predicate { $0.id == id })).first {
+            if let session = WorkoutSessionIntentSupport.activeSession(in: context), session.id == request.sessionID,
+               let entry = session.entries.first(where: { $0.id == id }) {
                 return response(true, "Logged \(entry.exercise.name)")
             }
         }
@@ -56,7 +58,19 @@ final class WatchWorkoutCoordinator: NSObject, WCSessionDelegate {
         } else {
             guard let session, session.id == request.sessionID else { return response(false, "Workout changed. Refresh before logging.") }
             switch request.action {
+            case .confirmTarget, .undoTarget:
+                guard let id = request.setID, let revision = request.revision else {
+                    return response(false, "Refresh the workout first.")
+                }
+                if request.action == .undoTarget { await WorkoutActivityController.recoverRest() }
+                do {
+                    try GuidedWorkout.perform(sessionID: session.id, targetID: id, revision: revision,
+                        requestID: request.id, undo: request.action == .undoTarget, reps: request.reps, in: context)
+                } catch { return response(false, error.localizedDescription) }
             case .repeatSet:
+                guard GuidedWorkout.cue(for: session, in: context) == nil else {
+                    return response(false, "Open the planned set first.")
+                }
                 guard let source = session.orderedEntries.last, source.id == request.setID else {
                     return response(false, "Latest set changed. Refresh before repeating.")
                 }
@@ -68,7 +82,12 @@ final class WatchWorkoutCoordinator: NSObject, WCSessionDelegate {
                 guard end > AppEnvironment.now else { return response(false, "Rest request expired") }
                 RestActivityController.shared.startRest(exerciseName: session.orderedEntries.last?.exercise.name ?? session.title,
                     restSeconds: Int(ceil(end.timeIntervalSince(AppEnvironment.now))))
-            case .skipRest: RestActivityController.shared.cancelRest()
+            case .skipRest, .extendRest:
+                await WorkoutActivityController.recoverRest()
+                guard WorkoutActivityController.adjustRest(sessionID: session.id, deadline: request.restEndsAt,
+                                                          extend: request.action == .extendRest, in: context) else {
+                    return response(false, "Rest changed. Refresh first.")
+                }
             case .finish:
                 guard WorkoutCommands.finish(session, in: context) else { return response(false, "Couldn't finish workout") }
                 await NativeWorkoutController.shared.finish()
@@ -78,7 +97,12 @@ final class WatchWorkoutCoordinator: NSObject, WCSessionDelegate {
         }
         await AppIntentsSupport.refreshSystemSurfaces(modelContext: context)
         publish()
-        return response(true, request.action == .repeatSet ? "Set saved" : "Updated")
+        switch request.action {
+        case .repeatSet, .confirmTarget: return response(true, "Set saved")
+        case .undoTarget: return response(true, "Set undone")
+        case .finish: return response(true, "Workout finished · \(session?.entries.count ?? 0) sets")
+        default: return response(true, "Updated")
+        }
     }
 
     private nonisolated struct Reply: @unchecked Sendable { let send: (Data) -> Void }

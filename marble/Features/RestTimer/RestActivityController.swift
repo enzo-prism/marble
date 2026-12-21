@@ -227,7 +227,7 @@ final class RestActivityController {
     private(set) var activeRest: ActiveRest? {
         didSet { if activeRest == nil { sourceEntryID = nil } }
     }
-    @ObservationIgnored private var sourceEntryID: UUID?
+    @ObservationIgnored private(set) var sourceEntryID: UUID?
 
     @ObservationIgnored private let liveActivities: any RestLiveActivityClient
     @ObservationIgnored private let restEndAlerts: any RestEndAlertClient
@@ -276,6 +276,12 @@ final class RestActivityController {
             Task { await WorkoutActivityController.refresh() }
         } else { replaceLiveActivity(startedAt: now) }
         return true
+    }
+
+    func restoreWorkoutRest(exerciseName: String, endsAt: Date, source: UUID?) {
+        guard activeRest == nil, endsAt > AppEnvironment.now, Self.isRestSurfaceEnabled else { return }
+        sourceEntryID = source
+        beginRestSession(exerciseName: exerciseName, endsAt: endsAt)
     }
 
     func rest(startedBy entryID: UUID) -> ActiveRest? {

@@ -71,7 +71,7 @@ struct MarbleBackupSummary: Equatable {
 
 @MainActor
 enum MarbleBackupService {
-    static let currentVersion = 3
+    static let currentVersion = 4
 
     static func makeDocument(in context: ModelContext, now: Date? = nil) throws -> MarbleBackupDocument {
         let resolvedNow = now ?? AppEnvironment.now
@@ -106,8 +106,10 @@ enum MarbleBackupService {
             .filter { activeSessionIDs.contains($0.sessionID) }
         let noteTargets = try context.fetch(FetchDescriptor<NoteTrainingTarget>()).filter { activeSessionIDs.contains($0.sessionID) && $0.exercise != nil }
         let saved = try context.fetch(FetchDescriptor<SavedWorkout>())
+        let sessionIDs = Set(sessions.map(\.id))
+        let prescriptions = try context.fetch(FetchDescriptor<WorkoutPrescription>()).filter { sessionIDs.contains($0.sessionID) }
         let payload = Payload(
-            formatVersion: saved.isEmpty ? (noteTargets.isEmpty ? 1 : 2) : currentVersion,
+            formatVersion: !prescriptions.isEmpty ? currentVersion : (!saved.isEmpty ? 3 : (noteTargets.isEmpty ? 1 : 2)),
             exportedAt: resolvedNow,
             exercises: exercises.map(ExerciseRecord.init),
             sets: sets.map(SetRecord.init),
@@ -127,6 +129,9 @@ enum MarbleBackupService {
             importedWorkouts: importedWorkouts.map(ImportedWorkoutRecord.init),
             progressMedia: progressMedia.map(ProgressMediaRecord.init),
             customNotifications: customNotifications.map(CustomNotificationRecord.init),
+            prescriptions: try prescriptions.map {
+                PrescriptionRecord(sessionID: $0.sessionID, draft: try $0.read(), skipped: $0.skipped, savedID: $0.savedID, confirmations: $0.confirmations)
+            },
             trainingPlans: trainingPlans.map(TrainingPlanRecord.init),
             noteTargets: try noteTargets.map(NoteTargetRecord.init),
             savedWorkouts: try saved.map { SavedRecord(id: $0.id, createdAt: $0.createdAt, draft: try $0.read()) }
@@ -285,6 +290,13 @@ enum MarbleBackupService {
         let newWorkouts = (payload.savedWorkouts ?? []).filter { !savedIDs.contains($0.id) }
         for item in newWorkouts {
             context.insert(try SavedWorkout(draft: item.draft, id: item.id, createdAt: item.createdAt))
+        }
+        // Never replace a local session's plan or revive a stale remote action token.
+        for record in payload.prescriptions ?? [] where existingSessions[record.sessionID] == nil {
+            let original = try WorkoutPrescription(sessionID: record.sessionID, draft: record.draft,
+                                                   skipped: record.skipped, savedID: record.savedID)
+            original.confirmations = record.confirmations
+            context.insert(original)
         }
         let existingTrainingPlans = Set(try context.fetch(FetchDescriptor<WorkoutTrainingPlan>()).map(\.sessionID))
         for record in payload.trainingPlans ?? [] where !existingTrainingPlans.contains(record.sessionID) && existingSessions[record.sessionID]?.isActive != false {
@@ -660,7 +672,18 @@ enum MarbleBackupService {
         let activeSessionIDs = Set(payload.sessions.filter { $0.endedAt == nil }.map(\.id))
         let targetsBySession = Dictionary(grouping: trainingPlans, by: \.sessionID).mapValues { Set($0.flatMap(\.sourceSetIDs)) }
         let noteTargets = payload.noteTargets ?? []
-        guard hasUniqueIDs(payload.savedWorkouts ?? [], id: \.id),
+        let sessionIDs = Set(payload.sessions.map(\.id))
+        let prescriptions = payload.prescriptions ?? []
+        guard hasUniqueIDs(prescriptions, id: \.sessionID),
+              prescriptions.allSatisfy({ item in
+                  let count = item.draft.totalSetCount
+                  return sessionIDs.contains(item.sessionID) && SavedWorkout.valid(item.draft)
+                      && (item.confirmations?.count ?? 0) + item.skipped.count <= count
+                      && Set(item.confirmations ?? []).count == (item.confirmations?.count ?? 0)
+                      && Set(item.skipped).count == item.skipped.count
+                      && item.skipped.allSatisfy { (0..<count).contains($0) }
+              }),
+              hasUniqueIDs(payload.savedWorkouts ?? [], id: \.id),
               (payload.savedWorkouts ?? []).allSatisfy({ SavedWorkout.valid($0.draft) }),
               hasUniqueIDs(noteTargets, id: \.id),
               noteTargets.allSatisfy({ exerciseIDs.contains($0.exerciseID) && !setIDs.contains($0.id)
@@ -785,6 +808,7 @@ private nonisolated struct Payload: Codable {
     /// See `ProgressMediaRecord` for the full rationale.
     let progressMedia: [ProgressMediaRecord]?
     let customNotifications: [CustomNotificationRecord]?
+    var prescriptions: [PrescriptionRecord]? = nil
     var trainingPlans: [TrainingPlanRecord]? = nil
     var noteTargets: [NoteTargetRecord]? = nil
     var savedWorkouts: [SavedRecord]? = nil
@@ -1251,6 +1275,14 @@ nonisolated enum PersistenceRecoveryNotice {
     static func acknowledge() {
         UserDefaults.standard.set(true, forKey: acknowledgedKey)
     }
+}
+
+private struct PrescriptionRecord: Codable {
+    let sessionID: UUID
+    let draft: ParsedWorkoutDraft
+    let skipped: [Int]
+    let savedID: UUID?
+    let confirmations: [UUID]?
 }
 
 private struct TrainingPlanRecord: Codable {

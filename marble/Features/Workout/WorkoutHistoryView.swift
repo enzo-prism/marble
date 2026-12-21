@@ -186,6 +186,9 @@ struct WorkoutSessionDetailView: View {
                 .accessibilityElement(children: .combine)
                 .listRowSeparator(.hidden)
                 TrainAgainButton(source: session) { showingTraining = true }
+                if let prescription = try? WorkoutPrescription.find(session.id, in: modelContext) {
+                    SaveOriginalButton(prescription: prescription)
+                }
                 Button {
                     if sprintDetails.isEmpty {
                         repeatDraft = RepeatPresentation(draft: WorkoutRepeatDraft.make(from: session))
