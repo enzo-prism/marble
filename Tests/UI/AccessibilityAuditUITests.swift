@@ -162,42 +162,8 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
                         auditControls += [app.buttons["TextEntry.Unparsed.Retry.0"], app.buttons["TextEntry.Unparsed.KeepNote.0"]]
                     }
                 }
-                if auditControls.count == 1, !includeTime.exists {
-                    scrollToElement(includeTime, in: list, maxSwipes: 16)
-                }
+                positionReviewControls(auditControls, in: list, includeTime: includeTime, notes: notes)
                 let laterRows = list.descendants(matching: .any).matching(identifier: "TextEntry.SourceDisclosure").firstMatch
-                var previousBounds: CGRect?
-                for _ in 0..<24 {
-                    let viewport = workoutNotesAuditViewport(list)
-                    let distance: CGFloat
-                    if auditControls.allSatisfy(\.exists) {
-                        let bounds = auditControls.reduce(CGRect.null) { $0.union($1.frame) }
-                        guard bounds.height <= viewport.height else {
-                            XCTFail("Timing and unresolved actions must fit together in the audit viewport")
-                            break
-                        }
-                        if auditControls.allSatisfy({ $0.isHittable }) && viewport.contains(bounds) { break }
-                        distance = min(max(viewport.midY - bounds.midY, -viewport.height * 0.4), viewport.height * 0.4)
-                        if let last = previousBounds, abs(bounds.midY - last.midY) < 1 {
-                            // A field or reorderable exercise row can consume a drag. A native
-                            // swipe starts scrolling without pressing and holding the row.
-                            previousBounds = nil
-                            if distance > 0 { list.swipeDown(velocity: .slow) }
-                            else { list.swipeUp(velocity: .slow) }
-                            continue
-                        }
-                        previousBounds = bounds
-                    } else {
-                        previousBounds = nil
-                        // List materializes rows independently, and the first audit can
-                        // scroll past the date section. The order is exercises, retry actions,
-                        // switch, notes, then the original text. A switch without notes needs a drag up,
-                        // not a reversal that repeatedly hides the switch again.
-                        let towardEarlierRows = notes.exists || (!includeTime.exists && laterRows.exists)
-                        distance = viewport.height * (towardEarlierRows ? 0.20 : -0.20)
-                    }
-                    dragReviewList(list, in: viewport, by: distance)
-                }
                 guard auditControls.allSatisfy(\.exists) else {
                     takeScreenshot("WorkoutNotes_MissingTimingControls_\(appearance.envValue)_\(sizeLabel)")
                     XCTFail("Review controls did not appear together. Switch: \(includeTime.exists), notes: \(notes.exists), original text: \(laterRows.exists), unresolved: \(unresolved)")
@@ -207,13 +173,65 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
                     XCTAssertTrue(control.isHittable, "Expected a hittable control: \(control.identifier)")
                     XCTAssertTrue(workoutNotesAuditViewport(list).contains(control.frame), "Audit each control fully inside the unobscured List viewport: \(control.identifier)")
                 }
-                try runAudit(name: "WorkoutNotes_Timing_\(unresolved ? "Unresolved" : "Review")_\(appearance.envValue)_\(sizeLabel)")
+                // Contrast sampling stalls at some List offsets while the app is
+                // idle. Retry from a nearby one that still shows every control.
+                try runAudit(name: "WorkoutNotes_Timing_\(unresolved ? "Unresolved" : "Review")_\(appearance.envValue)_\(sizeLabel)") {
+                    self.positionReviewControls(auditControls, in: list, includeTime: includeTime, notes: notes)
+                    for distance: CGFloat in [60, -120] {
+                        self.dragReviewList(list, in: self.workoutNotesAuditViewport(list), by: distance)
+                        let viewport = self.workoutNotesAuditViewport(list)
+                        if auditControls.allSatisfy({ $0.exists && $0.isHittable && viewport.contains($0.frame) }) { return true }
+                    }
+                    return false
+                }
                 if contentSizeCategory != nil, !unresolved {
                     for label in Self.wrappingReviewLabels {
                         XCTAssertTrue(try isReviewLabelFullyDrawn(label), "The full label must be drawn at XXXL: \(label)")
                     }
                 }
             }
+        }
+    }
+
+    /// Brings the audited controls together inside the unobscured viewport.
+    private func positionReviewControls(
+        _ auditControls: [XCUIElement], in list: XCUIElement, includeTime: XCUIElement, notes: XCUIElement
+    ) {
+        if auditControls.count == 1, !includeTime.exists {
+            scrollToElement(includeTime, in: list, maxSwipes: 16)
+        }
+        let laterRows = list.descendants(matching: .any).matching(identifier: "TextEntry.SourceDisclosure").firstMatch
+        var previousBounds: CGRect?
+        for _ in 0..<24 {
+            let viewport = workoutNotesAuditViewport(list)
+            let distance: CGFloat
+            if auditControls.allSatisfy(\.exists) {
+                let bounds = auditControls.reduce(CGRect.null) { $0.union($1.frame) }
+                guard bounds.height <= viewport.height else {
+                    XCTFail("Timing and unresolved actions must fit together in the audit viewport")
+                    break
+                }
+                if auditControls.allSatisfy({ $0.isHittable }) && viewport.contains(bounds) { break }
+                distance = min(max(viewport.midY - bounds.midY, -viewport.height * 0.4), viewport.height * 0.4)
+                if let last = previousBounds, abs(bounds.midY - last.midY) < 1 {
+                    // A field or reorderable exercise row can consume a drag. A native
+                    // swipe starts scrolling without pressing and holding the row.
+                    previousBounds = nil
+                    if distance > 0 { list.swipeDown(velocity: .slow) }
+                    else { list.swipeUp(velocity: .slow) }
+                    continue
+                }
+                previousBounds = bounds
+            } else {
+                previousBounds = nil
+                // List materializes rows independently, and the first audit can
+                // scroll past the date section. The order is exercises, retry actions,
+                // switch, notes, then the original text. A switch without notes needs a drag up,
+                // not a reversal that repeatedly hides the switch again.
+                let towardEarlierRows = notes.exists || (!includeTime.exists && laterRows.exists)
+                distance = viewport.height * (towardEarlierRows ? 0.20 : -0.20)
+            }
+            dragReviewList(list, in: viewport, by: distance)
         }
     }
 
@@ -548,7 +566,7 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
     private static let reviewDateGuidance = "Sets use this date unless you give them their own."
 
     @available(iOS 17.0, *)
-    private func runAudit(name: String) throws {
+    private func runAudit(name: String, beforeRetry: (() -> Bool)? = nil) throws {
         takeScreenshot(name)
         var issues: [XCUIAccessibilityAuditIssue] = []
         var issueVisibility: [ObjectIdentifier: (frame: CGRect, hittable: Bool, listFrame: CGRect)] = [:]
@@ -611,11 +629,8 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
                           nsError.code == -56 else {
                         throw error
                     }
-                    // Contrast sampling stalls at some List offsets while the app
-                    // is idle. Retry the same audit from a slightly different one.
-                    if name.hasPrefix("WorkoutNotes_Timing_") {
-                        let list = app.collectionViews.firstMatch
-                        dragReviewList(list, in: workoutNotesAuditViewport(list), by: 60)
+                    if let beforeRetry {
+                        guard beforeRetry() else { throw error }
                         takeScreenshot("\(name)_Retry")
                     }
                 }
@@ -922,7 +937,9 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
             guard investigated || saveLabel || workoutHeading || nativePlainText || identifiedReviewText || editorPlainText || reviewLibraryGuidance || reviewFooter || reviewTimingLabel else { return true }
             if (reviewLibraryGuidance || reviewTimingLabel) && reviewControl == nil { return true }
             let hitTarget = reviewControl ?? element
-            if nameHasReviewPrefix(auditName), identity.type == .staticText {
+            // Clear of the navigation bar and pinned button before measuring.
+            if nameHasReviewPrefix(auditName),
+               identity.type == .staticText || identity.identifier == "TextEntry.Unparsed.KeepNote.0" {
                 let list = app.collectionViews.firstMatch
                 var lastY: CGFloat?
                 for attempt in 0..<20 {
