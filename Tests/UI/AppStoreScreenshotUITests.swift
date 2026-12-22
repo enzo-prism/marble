@@ -190,7 +190,7 @@ final class AppStoreScreenshotUITests: MarbleUITestCase {
 
     func test10PrivateOnboarding() {
         launchScreenshotApp(extraEnvironment: ["MARBLE_FORCE_ONBOARDING": "1"])
-        _ = waitForIdentifier("Onboarding.Continue", timeout: 10)
+        _ = waitForIdentifier("Onboarding.Done", timeout: 10)
         let privacyCopy = app.staticTexts
             .matching(NSPredicate(format: "label CONTAINS %@", "Your journal is stored on this device."))
             .firstMatch

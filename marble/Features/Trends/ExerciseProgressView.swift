@@ -9,10 +9,16 @@ struct ExerciseProgressView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.colorScheme) private var colorScheme
 
-    @State private var range: TrendRange = .thirtyDays
+    @Environment(\.dismiss) private var dismiss
+    @State private var range: TrendRange
     @State private var entries: [SetEntry] = []
     @State private var sheetDestination: TrendsSheetDestination?
     @State private var isScrubbingChart = false
+
+    init(exercise: Exercise, range: TrendRange = .thirtyDays) {
+        self.exercise = exercise
+        _range = State(initialValue: range)
+    }
 
     var body: some View {
         NavigationStack {
@@ -52,6 +58,12 @@ struct ExerciseProgressView: View {
             .navigationTitle("Progress")
             .navigationBarTitleDisplayMode(.inline)
             .navigationBarGlassBackground()
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                        .accessibilityIdentifier("ExerciseProgress.Done")
+                }
+            }
         }
         .sheet(item: $sheetDestination) { destination in
             Group {

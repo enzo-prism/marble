@@ -114,16 +114,19 @@ nonisolated struct ParsedExerciseDraft: Equatable, Sendable, Identifiable, Codab
 }
 
 extension ParsedExerciseDraft {
-    @MainActor var reviewSummary: String {
+    @MainActor var reviewSummary: String { "\(trimmedName) · \(reviewPerformance)" }
+
+    /// The sets alone, for a row that already shows the exercise name.
+    @MainActor var reviewPerformance: String {
         let count = sets.count
-        let base = "\(trimmedName) · \(count) \(count == 1 ? "set" : "sets")"
+        let base = "\(count) \(count == 1 ? "set" : "sets")"
         guard let first = sets.first else { return base }
         if sets.allSatisfy({ !$0.hasAnyValue }) { return base + " · reps not specified" }
         if let weight = first.weight, first.reps != nil,
            sets.allSatisfy({ $0.weight == weight && $0.weightUnit == first.weightUnit && $0.reps != nil
                && $0.distance == nil && $0.durationSeconds == nil }) {
             let reps = sets.prefix(5).compactMap(\.reps).map(String.init).joined(separator: ", ")
-            return "\(trimmedName) · \(weight.formatted()) \(first.weightUnit.symbol) × \(reps)" + (count > 5 ? " … · \(count) sets" : "")
+            return "\(weight.formatted()) \(first.weightUnit.symbol) × \(reps)" + (count > 5 ? " … · \(count) sets" : "")
         }
         var groups: [(text: String, count: Int)] = []
         var represented = 0

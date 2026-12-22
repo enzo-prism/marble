@@ -57,7 +57,7 @@ struct DataManagementView: View {
                 } header: {
                     SectionHeaderView(title: "Backup")
                 } footer: {
-                    Text("Backups contain exercises, sets, supplements, workout sessions, saved workouts, weigh-ins, and your split. Progress photos and videos stay on this device.")
+                    Text("Backups contain exercises, sets, supplements, workout sessions, saved plans, weigh-ins, and your weekly plan. Progress photos and videos stay on this device.")
                 }
 
                 if let statusMessage {
@@ -106,7 +106,7 @@ struct DataManagementView: View {
                 // Weigh-ins are called out explicitly: they used to be dropped
                 // entirely, and a count is the only way the user can tell
                 // whether their bodyweight history came back.
-                Text("This adds missing data without deleting anything: \(pendingSummary.sets) sets, \(pendingSummary.sessions) sessions, \(pendingSummary.savedWorkouts) saved workouts, \(pendingSummary.supplementLogs) supplement logs, and \(pendingSummary.bodyMetrics) weigh-ins.")
+                Text("This adds missing data without deleting anything: \(pendingSummary.sets) sets, \(pendingSummary.sessions) sessions, \(pendingSummary.savedWorkouts) saved plans, \(pendingSummary.supplementLogs) supplement logs, and \(pendingSummary.bodyMetrics) weigh-ins.")
             }
         }
         .alert("Data Error", isPresented: Binding(
@@ -145,7 +145,7 @@ struct DataManagementView: View {
             summaryRow("Exercises", value: exercises.count)
             summaryRow("Sets", value: entries.count)
             summaryRow("Workout sessions", value: sessions.count)
-            summaryRow("Saved workouts", value: savedWorkouts.count)
+            summaryRow("Saved plans", value: savedWorkouts.count)
             summaryRow("Supplement logs", value: supplementEntries.count)
         }
         .padding(.vertical, MarbleSpacing.s)
@@ -191,7 +191,7 @@ struct DataManagementView: View {
         guard let pendingImportData else { return }
         do {
             let summary = try MarbleBackupService.restore(data: pendingImportData, into: modelContext)
-            statusMessage = "Restored \(summary.sets) sets, \(summary.sessions) sessions, \(summary.savedWorkouts) saved workouts, and \(summary.bodyMetrics) weigh-ins."
+            statusMessage = "Restored \(summary.sets) sets, \(summary.sessions) sessions, \(summary.savedWorkouts) saved plans, and \(summary.bodyMetrics) weigh-ins."
             clearPendingImport()
             MarbleHaptics.success()
             // A restore rewrites weeks of history without a scene-phase

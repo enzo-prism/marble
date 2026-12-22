@@ -117,7 +117,7 @@ struct WorkoutView: View {
                         } label: {
                             Image(systemName: "list.bullet.clipboard")
                         }
-                        .accessibilityLabel("Workout plan")
+                        .accessibilityLabel("Weekly plan")
                         .accessibilityIdentifier("Workout.Plan")
                     }
 
@@ -673,7 +673,7 @@ private struct StartWorkoutSection: View {
             VStack(alignment: .leading, spacing: MarbleSpacing.m) {
                 Text(title)
                     .font(MarbleTypography.rowTitle)
-                Text(plannedSets.isEmpty ? "Start freely, or add exercises to today's split." : plannedCountText)
+                Text(plannedSets.isEmpty ? "Start freely, or add exercises to today’s plan." : plannedCountText)
                     .font(MarbleTypography.rowSubtitle)
                     .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
                     .fixedSize(horizontal: false, vertical: true)
@@ -702,7 +702,7 @@ private struct StartWorkoutSection: View {
 
             Button(action: onEditPlan) {
                 Label {
-                    Text("Edit Workout Plan")
+                    Text("Edit Weekly Plan")
                         .fixedSize(horizontal: false, vertical: true)
                 } icon: {
                     Image(systemName: "list.bullet.clipboard")

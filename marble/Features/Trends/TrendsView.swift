@@ -122,6 +122,7 @@ struct TrendsContentView: View {
     @State private var isScrubbingChart = false
     @State private var monthlyReportForSheet: MonthlyReport?
     @State private var showsDetailedAnalytics = false
+    @State private var progressExercise: Exercise?
     @State private var isPresentingWeightEntry = false
     @State private var isPresentingWeightHistory = false
     @State private var isPresentingDailyHighlightsSettings = false
@@ -182,6 +183,7 @@ struct TrendsContentView: View {
     var body: some View {
         NavigationStack {
             GeometryReader { proxy in
+                ScrollViewReader { scroller in
                 ScrollView {
                     VStack(alignment: .leading, spacing: MarbleSpacing.xxl) {
                         if showsDetailedAnalytics {
@@ -192,6 +194,8 @@ struct TrendsContentView: View {
                             let hasSetData = !derived.filteredEntries.isEmpty
                             let hasSupplementData = !derived.filteredSupplementEntries.isEmpty
                             let contentWidth = max(0, min(proxy.size.width, MarbleLayout.dashboardMaxWidth) - 2 * MarbleLayout.pagePadding)
+
+                            sectionLinks(scroller, hasData: hasSetData || hasSupplementData, hasSetData: hasSetData)
 
                             ProgressDetailHeading(section: .summary)
 
@@ -394,7 +398,19 @@ struct TrendsContentView: View {
                         } else {
                             let width = min(MarbleLayout.formMaxWidth, max(0, proxy.size.width - 2 * MarbleLayout.pagePadding))
                             VStack(spacing: MarbleSpacing.xxl + MarbleSpacing.xl) {
-                                TrendsShareCardView(rows: lifetimeTopExercises)
+                                VStack(alignment: .leading, spacing: MarbleSpacing.xs) {
+                                    if let weeklyGoalText {
+                                        Text(weeklyGoalText)
+                                            .font(MarbleTypography.rowSubtitle.monospacedDigit())
+                                            .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
+                                            .fixedSize(horizontal: false, vertical: true)
+                                            .padding(.horizontal, MarbleSpacing.xs)
+                                            .accessibilityIdentifier("Trends.WeeklyGoal")
+                                    }
+                                    TrendsShareCardView(rows: lifetimeTopExercises) { id in
+                                        progressExercise = exercises.first { $0.id == id }
+                                    }
+                                }
                                 ProgressQuoteFooter(day: activeDay, availableWidth: width)
                             }
                             .frame(maxWidth: MarbleLayout.formMaxWidth)
@@ -414,6 +430,7 @@ struct TrendsContentView: View {
                 }
                 .scrollDisabled(isScrubbingChart)
                 .accessibilityIdentifier("Trends.Scroll")
+                }
             }
             .background(Theme.backgroundColor(for: colorScheme).ignoresSafeArea())
             .navigationTitle("Progress")
@@ -446,6 +463,12 @@ struct TrendsContentView: View {
             .presentationDetents([.medium, .large])
             .presentationDragIndicator(.visible)
             .sheetGlassBackground()
+        }
+        .sheet(item: $progressExercise) { exercise in
+            // The row shows a lifetime best, so open on the same history.
+            ExerciseProgressView(exercise: exercise, range: .all)
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
         }
         .sheet(item: $monthlyReportForSheet) { report in
             MonthlyReportSheet(report: report)
@@ -556,6 +579,47 @@ struct TrendsContentView: View {
                 .accessibilityIdentifier("Trends.Details.Toggle")
             }
         }
+    }
+
+    /// Details is one long page. These jump to its four parts.
+    private func sectionLinks(_ scroller: ScrollViewProxy, hasData: Bool, hasSetData: Bool) -> some View {
+        let sections: [ProgressDetailHeading.Section] = hasSetData
+            ? [.training, .bodyAndHabits, .milestones] : [.training, .bodyAndHabits]
+        return Group {
+            if hasData {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: MarbleSpacing.xs) {
+                        ForEach(sections, id: \.self) { section in
+                            Button {
+                                if reduceMotion { scroller.scrollTo(section, anchor: .top) }
+                                else { withAnimation(.snappy) { scroller.scrollTo(section, anchor: .top) } }
+                                MarbleHaptics.selection()
+                            } label: {
+                                MarbleChipLabel(title: section.title, isSelected: false, isDisabled: false, isExpanded: false)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Go to \(section.title)")
+                            .accessibilityIdentifier("Trends.Jump.\(section.rawValue)")
+                        }
+                    }
+                    .padding(1)
+                }
+            }
+        }
+    }
+
+    /// One quiet line. The full goal, streak and stepper stay in Details.
+    private var weeklyGoalText: String? {
+        let weekStart = TrendsDateHelper.startOfWeek(for: AppEnvironment.now, calendar: .current)
+        let days = Set(entries.lazy.filter { $0.performedAt >= weekStart }
+            .map { Calendar.current.startOfDay(for: $0.performedAt) }).count
+        guard !lifetimeTopExercises.isEmpty || !entries.isEmpty else { return nil }
+        guard SharedDefaults.suite.object(forKey: SharedDefaults.Key.weeklySessionTarget) != nil else {
+            return days == 1 ? "1 training day this week" : "\(days) training days this week"
+        }
+        return days >= weeklyTarget
+            ? "Weekly goal reached · \(days) training \(days == 1 ? "day" : "days")"
+            : "This week · \(days) of \(weeklyTarget) training days"
     }
 
     private func showDetails() {

@@ -103,6 +103,11 @@ nonisolated enum TestHooks {
             UserDefaults.standard.set(false, forKey: "marble.validation.persistentIntentStore")
         }
         #endif
+        if isUITesting, resetDatabase {
+            // A fresh store is a first run: the unit and goal were never asked.
+            SharedDefaults.suite.removeObject(forKey: SharedDefaults.Key.preferredWeightUnit)
+            SharedDefaults.suite.removeObject(forKey: SharedDefaults.Key.weeklySessionTarget)
+        }
         if disableAnimations {
             UIView.setAnimationsEnabled(false)
         }

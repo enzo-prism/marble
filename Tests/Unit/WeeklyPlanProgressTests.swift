@@ -25,7 +25,7 @@ final class WeeklyPlanProgressTests: MarbleTestCase {
     }
 
     func testSetGroupsKeepFirstAppearanceAndSummarizeEachLoad() {
-        let context = makeInMemoryContainer().mainContext
+        let context = makeInMemoryContext()
         let bench = exercise("Bench", in: context), row = exercise("Row", in: context)
         let values: [(Exercise, Double, Int)] = [(bench, 185, 8), (row, 95, 10), (bench, 185, 8), (bench, 195, 5)]
         let entries = values.enumerated().map { index, value in
@@ -40,7 +40,7 @@ final class WeeklyPlanProgressTests: MarbleTestCase {
     }
 
     func testUndoRemovesOnlyTheNewSet() throws {
-        let context = makeInMemoryContainer().mainContext
+        let context = makeInMemoryContext()
         let bench = exercise("Bench", in: context)
         let session = try XCTUnwrap(WorkoutCommands.start(in: context, title: "Push"))
         let entry = SetEntry(exercise: bench, performedAt: now, weight: 185, reps: 8, restAfterSeconds: 60)
@@ -54,7 +54,7 @@ final class WeeklyPlanProgressTests: MarbleTestCase {
     }
 
     func testTargetsSurviveBackupAndRestore() throws {
-        let source = makeInMemoryContainer().mainContext
+        let source = makeInMemoryContext()
         let bench = exercise("Bench", in: source)
         let planned = PlannedSet(order: 0, exercise: bench)
         let day = SplitDay(weekday: .monday, title: "Push", order: 0, plannedSets: [planned])
@@ -62,7 +62,7 @@ final class WeeklyPlanProgressTests: MarbleTestCase {
         source.insert(PlannedSetTarget(plannedSetID: planned.id, sets: 3, reps: 8, weight: 185))
         try source.save()
         let data = try MarbleBackupService.makeDocument(in: source, now: now).data
-        let restored = makeInMemoryContainer().mainContext
+        let restored = makeInMemoryContext()
         _ = try MarbleBackupService.restore(data: data, into: restored)
         let target = try XCTUnwrap(restored.fetch(FetchDescriptor<PlannedSetTarget>()).first)
         XCTAssertEqual(target.plannedSetID, planned.id)
@@ -82,7 +82,9 @@ final class WeeklyPlanProgressTests: MarbleTestCase {
             store.mainContext.insert(PlannedSet(id: id, exercise: bench))
             try store.mainContext.save()
         }
-        let context = try PersistenceController.makeRecoveringContainer(at: url).mainContext
+        // The context does not keep its container alive.
+        let container = try PersistenceController.makeRecoveringContainer(at: url)
+        let context = container.mainContext
         XCTAssertEqual(try context.fetch(FetchDescriptor<PlannedSet>()).map(\.id), [id])
         context.insert(PlannedSetTarget(plannedSetID: id, sets: 2))
         try context.save()

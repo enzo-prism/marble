@@ -247,7 +247,7 @@ struct SplitDayEditorView: View {
     private var logContext: QuickLogContext {
         let title = day.title.trimmingCharacters(in: .whitespacesAndNewlines)
         let source = title.isEmpty ? day.weekday.displayName : "\(day.weekday.displayName) · \(title)"
-        return QuickLogContext(title: "Split", source: source)
+        return QuickLogContext(title: "Weekly plan", source: source)
     }
 
     private func plannedSetIdentifier(_ plannedSet: PlannedSet) -> String {

@@ -16,6 +16,14 @@ enum LatestUpdateQueries {
         return descriptor
     }
 
+    static var workoutSession: FetchDescriptor<WorkoutSession> {
+        var descriptor = FetchDescriptor<WorkoutSession>(
+            sortBy: [SortDescriptor(\.updatedAt, order: .reverse)]
+        )
+        descriptor.fetchLimit = 1
+        return descriptor
+    }
+
     static var supplementEntry: FetchDescriptor<SupplementEntry> {
         var descriptor = FetchDescriptor<SupplementEntry>(
             sortBy: [SortDescriptor(\.updatedAt, order: .reverse)]

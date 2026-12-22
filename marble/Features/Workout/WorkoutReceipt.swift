@@ -72,6 +72,7 @@ struct WorkoutReceipt: View {
                     }
                     .buttonStyle(MarbleActionButtonStyle(expandsHorizontally: true))
                     .accessibilityIdentifier("Workout.Receipt.Share")
+                    WeeklyGoalPrompt()
                 }
             }
             .fixedSize(horizontal: false, vertical: true)

@@ -1,4 +1,5 @@
 import Foundation
+import SwiftData
 
 /// Sets of one exercise, in the order the exercise first appeared.
 struct ExerciseSetGroup: Identifiable {
@@ -17,6 +18,17 @@ struct ExerciseSetGroup: Identifiable {
         return order.compactMap { id in
             grouped[id].flatMap { sets in sets.first.map { ExerciseSetGroup(exercise: $0.exercise, entries: sets) } }
         }
+    }
+
+    static func names(in entries: [SetEntry]) -> String? {
+        names(groups(for: entries).map(\.exercise.name))
+    }
+
+    /// "Bench Press, Squat + 2 more"
+    static func names(_ names: [String]) -> String? {
+        guard !names.isEmpty else { return nil }
+        let shown = names.prefix(3).joined(separator: ", ")
+        return names.count > 3 ? shown + " + \(names.count - 3) more" : shown
     }
 
     /// "185 lb × 8, 8, 7 · 195 lb × 5". Work measured another way lists each

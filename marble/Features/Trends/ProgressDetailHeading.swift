@@ -5,7 +5,7 @@ import SwiftUI
 /// every kind of data, so its badge stays neutral ink. The title stays neutral
 /// and carries the full meaning for accessibility.
 struct ProgressDetailHeading: View {
-    enum Section {
+    enum Section: String {
         case summary, training, bodyAndHabits, milestones
 
         var title: String {
@@ -57,5 +57,6 @@ struct ProgressDetailHeading: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.top, MarbleSpacing.xs)
+        .id(section)
     }
 }

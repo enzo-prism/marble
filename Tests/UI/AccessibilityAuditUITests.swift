@@ -165,10 +165,7 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
                 if auditControls.count == 1, !includeTime.exists {
                     scrollToElement(includeTime, in: list, maxSwipes: 16)
                 }
-                let laterRows = list.descendants(matching: .any).matching(NSPredicate(
-                    format: "identifier BEGINSWITH %@ OR identifier BEGINSWITH %@ OR identifier IN %@",
-                    "TextEntry.Exercise.", "TextEntry.Set.", ["TextEntry.AddExercise", "TextEntry.SourceDisclosure"] as NSArray
-                )).firstMatch
+                let laterRows = list.descendants(matching: .any).matching(identifier: "TextEntry.SourceDisclosure").firstMatch
                 var previousBounds: CGRect?
                 for _ in 0..<24 {
                     let viewport = workoutNotesAuditViewport(list)
@@ -193,8 +190,8 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
                     } else {
                         previousBounds = nil
                         // List materializes rows independently, and the first audit can
-                        // scroll past the date section. The order is retry actions, switch,
-                        // notes, then exercises. A switch without notes needs a drag up,
+                        // scroll past the date section. The order is exercises, retry actions,
+                        // switch, notes, then the original text. A switch without notes needs a drag up,
                         // not a reversal that repeatedly hides the switch again.
                         let towardEarlierRows = notes.exists || (!includeTime.exists && laterRows.exists)
                         distance = viewport.height * (towardEarlierRows ? 0.20 : -0.20)
@@ -203,7 +200,7 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
                 }
                 guard auditControls.allSatisfy(\.exists) else {
                     takeScreenshot("WorkoutNotes_MissingTimingControls_\(appearance.envValue)_\(sizeLabel)")
-                    XCTFail("Review controls did not appear together. Switch: \(includeTime.exists), notes: \(notes.exists), exercise rows: \(laterRows.exists), unresolved: \(unresolved)")
+                    XCTFail("Review controls did not appear together. Switch: \(includeTime.exists), notes: \(notes.exists), original text: \(laterRows.exists), unresolved: \(unresolved)")
                     return
                 }
                 for control in auditControls {
@@ -711,7 +708,6 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
     private static let pixelVerifiedContrastElements: [(type: XCUIElement.ElementType, identifier: String, label: String)] = [
         (.staticText, "", "Your workout"),
         (.button, "TextEntry.EditText", "Edit Text"),
-        (.staticText, "TextEntry.Section.Exercise", "Exercise"),
         // iOS 27 audit-v2 screenshots: Overview measured 20.65:1 in light
         // and 16.48:1 in dark; Notification Cancel 20.65:1, Save 12.42:1.
         // These are text-only native toolbar buttons, without icons. Recheck
@@ -1119,7 +1115,7 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
         // iOS 26.5 reports these default-size nodes as "may clip" even though
         // dedicated XXXL UI tests verify that the actions grow and remain hittable.
         if app.descendants(matching: .any).matching(identifier: "Workout.List").firstMatch.exists {
-            return label == "Start Workout" || label == "Edit Workout Plan"
+            return label == "Start Workout" || label == "Edit Weekly Plan"
         }
         return false
     }

@@ -208,17 +208,17 @@ struct ContentView: View {
                 .sheetGlassBackground()
         }
         .sheet(item: $systemDestination) { destination in
-            NavigationStack {
+            Group {
                 if destination.kind == "exercise", let exercise = fetchExercise(id: destination.id) {
                     ExerciseProgressView(exercise: exercise)
-                } else if let session = fetchWorkoutSession(id: destination.id) {
-                    if destination.kind == "repeat" {
-                        WorkoutSessionDetailView(session: session, startsRepeatReview: true)
-                    } else {
-                        WorkoutSessionDetailView(session: session)
-                    }
                 } else {
-                    ContentUnavailableView("Item unavailable", systemImage: "exclamationmark.circle", description: Text("This item may have been deleted from Marble."))
+                    NavigationStack {
+                        if let session = fetchWorkoutSession(id: destination.id) {
+                            WorkoutSessionDetailView(session: session, startsRepeatReview: destination.kind == "repeat")
+                        } else {
+                            ContentUnavailableView("Item unavailable", systemImage: "exclamationmark.circle", description: Text("This item may have been deleted from Marble."))
+                        }
+                    }
                 }
             }
             .presentationDetents([.large])

@@ -89,6 +89,7 @@ final class WorkoutTrainingPlan {
 
 struct TrainAgainButton: View {
     let source: WorkoutSession
+    var prominent = true
     let onOpen: () -> Void
     @Environment(\.modelContext) private var context
     @State private var message: String?
@@ -131,7 +132,7 @@ struct TrainAgainButton: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, minHeight: 44)
         }
-        .buttonStyle(MarbleActionButtonStyle(expandsHorizontally: true, prominence: primary ? .primary : .standard))
+        .buttonStyle(MarbleActionButtonStyle(expandsHorizontally: true, prominence: primary && prominent ? .primary : .standard))
         .accessibilityIdentifier(id)
         .alert("Start workout", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
             Button("OK", role: .cancel) {}.accessibilityIdentifier("History.StartError.OK")

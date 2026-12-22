@@ -88,7 +88,7 @@ struct WorkoutHistoryView: View {
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .background(Theme.backgroundColor(for: colorScheme))
-        .navigationTitle("Workout Sessions")
+        .navigationTitle("Workouts")
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $search, prompt: "Workout or exercise")
         .searchToolbarBehavior(.minimize)
@@ -186,8 +186,10 @@ struct WorkoutSessionDetailView: View {
                 .accessibilityElement(children: .combine)
                 .listRowSeparator(.hidden)
                 TrainAgainButton(source: session) { showingTraining = true }
+                    .listRowSeparator(.hidden)
                 if let prescription = try? WorkoutPrescription.find(session.id, in: modelContext) {
                     SaveOriginalButton(prescription: prescription)
+                        .listRowSeparator(.hidden)
                 }
                 Button {
                     if sprintDetails.isEmpty {
@@ -204,6 +206,7 @@ struct WorkoutSessionDetailView: View {
                 }
                 .buttonStyle(MarbleActionButtonStyle(expandsHorizontally: true, prominence: .standard))
                 .disabled(session.entries.isEmpty || detailLoadFailed || !detailsLoaded)
+                .listRowSeparator(.hidden)
                 .accessibilityHint("Review and edit a copy for today before saving")
                 .accessibilityIdentifier("History.Repeat")
                 if detailLoadFailed {

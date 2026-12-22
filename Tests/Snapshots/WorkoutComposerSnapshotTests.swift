@@ -31,7 +31,7 @@ final class WorkoutComposerSnapshotTests: SnapshotTestCase {
     func testSavedWorkoutsEmpty() {
         let container = SnapshotFixtures.makeContainer()
         assertComposerSnapshot(SavedWorkoutsView(route: SavedWorkoutRoute(), openSession: {})
-            .modelContainer(container), named: "SavedEmpty", expectedText: ["Saved workouts"])
+            .modelContainer(container), named: "SavedEmpty", expectedText: ["Plans"])
     }
 
     func testSavedPlanPreview() async {
@@ -184,6 +184,7 @@ final class WorkoutComposerSnapshotTests: SnapshotTestCase {
             viewModel: viewModel,
             presentation: .primaryTab,
             onShowJournal: {},
+            onShowWorkout: {},
             prewarmsModel: false
         )
         .modelContainer(container)

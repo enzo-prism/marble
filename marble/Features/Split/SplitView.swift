@@ -17,7 +17,7 @@ struct SplitView: View {
                     emptyState
                 }
             }
-            .navigationTitle("Split")
+            .navigationTitle("Weekly Plan")
             .navigationBarTitleDisplayMode(.inline)
             .navigationBarGlassBackground()
         }
@@ -38,7 +38,7 @@ struct SplitView: View {
                     .accessibilityIdentifier("Split.Day.\(day.weekday.displayName)")
                 }
             } header: {
-                SectionHeaderView(title: "Weekly Plan")
+                SectionHeaderView(title: "Days")
             }
         }
         .listStyle(.plain)
@@ -59,11 +59,11 @@ struct SplitView: View {
     private var emptyState: some View {
         VStack(spacing: MarbleSpacing.m) {
             EmptyStateView(
-                title: "No split yet",
-                message: "Create a 7-day plan to map your workouts.",
+                title: "No weekly plan yet",
+                message: "Choose what to train each day. Today’s plan then waits for you on Add.",
                 systemImage: "calendar.badge.plus"
             )
-            Button("Create Split") {
+            Button("Create Weekly Plan") {
                 SeedData.ensureSplitPlan(in: modelContext)
             }
             .buttonStyle(MarbleActionButtonStyle(prominence: .primary))

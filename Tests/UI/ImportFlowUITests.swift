@@ -84,6 +84,11 @@ final class ImportFlowUITests: MarbleUITestCase {
         XCTAssertTrue(waitForIdentifier("TextEntry.Imported", timeout: 8).exists)
         forceTap(waitForIdentifier("TextEntry.Imported.ViewLog", timeout: 8))
 
+        // Three sets of one exercise read as one line until it is opened.
+        let exercise = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'Log.Exercise.'")).firstMatch
+        waitFor(exercise, timeout: 8)
+        XCTAssertTrue(exercise.label.contains("185 lb × 8, 8, 8"), exercise.label)
+        forceTap(exercise)
         let rows = app.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier BEGINSWITH 'SetRow.'"))
         XCTAssertGreaterThanOrEqual(rows.count, 3)
