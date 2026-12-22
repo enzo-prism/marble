@@ -212,7 +212,7 @@ struct TrainingPlanSection<Actions: View>: View {
                 if pending, ids.indices.contains(plan.cursor + 1) {
                     UpcomingTarget(id: ids[plan.cursor + 1])
                 }
-                if plan.lastActionIndex != nil {
+                if GuidedWorkout.canUndo(plan, in: session) {
                     Button {
                         do {
                             try plan.undoLastAction(in: session, context: context)

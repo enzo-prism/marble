@@ -56,6 +56,14 @@ enum GuidedWorkout {
         return id
     }
 
+    /// The phone can also take back a skip, or step back after the confirmed
+    /// set was deleted from the list. Neither removes a set.
+    static func canUndo(_ plan: WorkoutTrainingPlan, in session: WorkoutSession) -> Bool {
+        guard plan.lastActionIndex != nil else { return false }
+        guard let id = plan.lastConfirmedID, session.entries.contains(where: { $0.id == id }) else { return true }
+        return undoableSetID(for: plan, in: session) == id
+    }
+
     static func skip(_ plan: WorkoutTrainingPlan, session: WorkoutSession, targetID: UUID, in context: ModelContext) throws {
         guard session.isActive, session.id == plan.sessionID, plan.sourceSetIDs.indices.contains(plan.cursor),
               plan.sourceSetIDs[plan.cursor] == targetID else { throw Failure.changed }

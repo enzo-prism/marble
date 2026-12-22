@@ -71,6 +71,8 @@ final class GuidedWorkoutTests: MarbleTestCase {
         XCTAssertEqual(GuidedWorkout.cue(for: session, in: context)?.finished, true)
         let finished = try XCTUnwrap(GuidedWorkout.cue(for: session, in: context))
         let undoID = try XCTUnwrap(finished.undoID)
+        let plan = try XCTUnwrap(GuidedWorkout.plan(for: session.id, in: context))
+        XCTAssertTrue(GuidedWorkout.canUndo(plan, in: session))
         TestHooks.overrideNow = now.addingTimeInterval(60)
         let extra = WatchWorkoutRequest(id: UUID(), action: .repeatSet, sessionID: session.id,
                                         setID: session.orderedEntries.last?.id, createdAt: now)
@@ -79,6 +81,7 @@ final class GuidedWorkoutTests: MarbleTestCase {
         XCTAssertEqual(session.entries.count, 5)
         // Undo would delete the planned set and keep the extra one.
         XCTAssertNil(result.snapshot?.cue?.undoID)
+        XCTAssertFalse(GuidedWorkout.canUndo(plan, in: session))
         let staleUndo = WatchWorkoutRequest(id: UUID(), action: .undoTarget, sessionID: session.id, setID: undoID,
                                             createdAt: now, revision: finished.revision)
         let refused = await WatchWorkoutCoordinator.shared.handle(staleUndo)
