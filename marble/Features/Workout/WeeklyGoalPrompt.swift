@@ -1,7 +1,7 @@
 import SwiftData
 import SwiftUI
 
-/// Asked once, on the receipt of the first finished workout.
+/// Asked once, on the receipt of the first finished workout that has a set.
 struct WeeklyGoalPrompt: View {
     @Environment(\.modelContext) private var context
     @State private var target = TrainingConsistency.defaultWeeklyTarget
@@ -41,8 +41,9 @@ struct WeeklyGoalPrompt: View {
         }
         .fixedSize(horizontal: false, vertical: true)
         .onAppear {
+            // An empty workout shows no question, so it must not use up the turn.
             let finished = (try? context.fetchCount(FetchDescriptor<WorkoutSession>(
-                predicate: #Predicate { $0.endedAt != nil }))) ?? 0
+                predicate: #Predicate { $0.endedAt != nil && !$0.entries.isEmpty }))) ?? 0
             isDue = Self.isDue(finishedWorkouts: finished)
         }
     }

@@ -39,6 +39,7 @@ struct WorkoutReceipt: View {
         Section {
             VStack(alignment: .leading, spacing: MarbleSpacing.s) {
                 Label("Workout finished", systemImage: "checkmark.circle.fill")
+                    .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
                     .font(MarbleTypography.sectionTitle).accessibilityAddTraits(.isHeader)
                 Text(prescription?.summary(for: session) ?? (count == 1 ? "1 set logged" : "\(count) sets logged"))
                     .font(MarbleTypography.rowTitle)
@@ -51,6 +52,7 @@ struct WorkoutReceipt: View {
                     }
                     ForEach(facts.records.prefix(WorkoutSummary.maximumRecords)) { record in
                         Label(record.text, systemImage: "trophy.fill").font(MarbleTypography.rowTitle)
+                            .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
                             .accessibilityIdentifier("Workout.Receipt.Record")
                     }
                     Divider()

@@ -106,7 +106,13 @@ struct WorkoutView: View {
                 }
                 .marbleKeyboardToolbar(doneIdentifier: "Training.Keyboard.Done")
                 .navigationDestination(item: $editingEntry) { SetDetailView(entry: $0) }
-                .safeAreaInset(edge: .bottom, spacing: 0) { restCountdown }
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    // Below the list, so it never covers the title or toolbar.
+                    VStack(spacing: 0) {
+                        SetLogNotice(feedback: quickLog.notice)
+                        restCountdown
+                    }
+                }
                 .navigationTitle("Workout")
                 .navigationBarTitleDisplayMode(.inline)
                 .navigationBarGlassBackground()
@@ -139,7 +145,6 @@ struct WorkoutView: View {
                 }
             }
         }
-        .overlay(alignment: .top) { SetLogNotice(feedback: quickLog.notice) }
         .sheet(isPresented: quickLogPresentation, onDismiss: {
             quickLog.clearPresentationContext()
         }) {
@@ -493,6 +498,15 @@ private struct ActiveWorkoutSection: View {
                         .marbleRowInsets()
                 }
             } else {
+                if !plannedSets.isEmpty || hasPlan {
+                    Text("Logged sets")
+                        .font(MarbleTypography.sectionTitle)
+                        .padding(.top, MarbleSpacing.m)
+                        .accessibilityAddTraits(.isHeader)
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Theme.backgroundColor(for: colorScheme))
+                        .marbleRowInsets()
+                }
                 ForEach(ExerciseSetGroup.groups(for: session.orderedEntries)) { group in
                     LiveExerciseRow(group: group, onEditSet: onEditSet, onRepeatSet: onRepeatSet)
                 }
@@ -572,6 +586,7 @@ private struct WeeklyPlanRow: View {
                     .accessibilityIdentifier("Workout.PlannedSet.\(plannedSet.id.uuidString)")
             }
         }
+        .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
         .listRowBackground(Theme.backgroundColor(for: colorScheme))
         .marbleRowInsets()
     }
@@ -646,6 +661,7 @@ private struct LiveExerciseRow: View {
         }
         .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
         .padding(.vertical, MarbleSpacing.xxxs)
+        .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
         .listRowBackground(Theme.backgroundColor(for: colorScheme))
         .marbleRowInsets()
     }

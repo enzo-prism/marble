@@ -708,11 +708,10 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
     private static let pixelVerifiedContrastElements: [(type: XCUIElement.ElementType, identifier: String, label: String)] = [
         (.staticText, "", "Your workout"),
         (.button, "TextEntry.EditText", "Edit Text"),
-        // iOS 27 audit-v2 screenshots: Overview measured 20.65:1 in light
-        // and 16.48:1 in dark; Notification Cancel 20.65:1, Save 12.42:1.
+        // iOS 27 audit-v2 screenshots: Notification Cancel measured 20.65:1,
+        // Save 12.42:1.
         // These are text-only native toolbar buttons, without icons. Recheck
         // actual pixels on every failure; a future low-contrast rendering fails.
-        (.button, "Trends.Details.Overview", "Overview"),
         // The corresponding Details label measured 20.65:1 in audit-v3.
         (.button, "Trends.Details.Toggle", "Details"),
         (.button, "NotificationEditor.Cancel", "Cancel"),

@@ -144,6 +144,11 @@ final class WorkoutFlowUITests: MarbleUITestCase {
         navigateToTab(.addWorkout)
         forceTap(waitForIdentifier("Workout.Open"))
         forceTap(waitForIdentifier("Workout.Start", timeout: 8))
+        forceTap(waitForIdentifier("Workout.AddSet", timeout: 8))
+        selectExercise(identifier: "PushUps")
+        setReps(10)
+        forceTap(revealAddSetSaveButton())
+        dismissSheet()
         forceTap(waitForIdentifier("Workout.Finish", timeout: 8))
         confirmFinishWorkout()
 

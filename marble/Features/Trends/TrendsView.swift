@@ -552,13 +552,15 @@ struct TrendsContentView: View {
         if showsDetailedAnalytics {
             ToolbarItem(placement: .topBarLeading) {
                 Button(action: showOverview) {
-                    Text("Overview")
+                    // A wide label here pushes the title off center.
+                    Image(systemName: "chevron.backward")
                         .font(MarbleTypography.button)
                         .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
                         .frame(minHeight: MarbleLayout.minimumTouchTarget)
                         .contentShape(Rectangle())
                 }
                 .controlSize(.large)
+                .accessibilityLabel("Overview")
                 .accessibilityHint("Returns to the minimal Progress overview")
                 .accessibilityIdentifier("Trends.Details.Overview")
             }
