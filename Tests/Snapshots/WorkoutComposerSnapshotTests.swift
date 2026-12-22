@@ -31,7 +31,7 @@ final class WorkoutComposerSnapshotTests: SnapshotTestCase {
     func testSavedWorkoutsEmpty() {
         let container = SnapshotFixtures.makeContainer()
         assertComposerSnapshot(SavedWorkoutsView(route: SavedWorkoutRoute(), openSession: {})
-            .modelContainer(container), named: "SavedEmpty", expectedText: ["Saved workouts"])
+            .modelContainer(container), named: "SavedEmpty", expectedText: ["Plans"])
     }
 
     func testSavedPlanPreview() async {
@@ -63,13 +63,13 @@ final class WorkoutComposerSnapshotTests: SnapshotTestCase {
         assertComposerSnapshot(
             composer(viewModel: viewModel, container: container),
             named: "WorkoutComposer_Empty",
-            expectedText: ["Add Workout", "Log a set"]
+            expectedText: ["Add", "Log a set"]
         )
         assertComposerSnapshot(
             composer(viewModel: viewModel, container: container),
             named: "WorkoutComposer_Empty",
             variants: SnapshotMatrix.regularWidthVariants,
-            expectedText: ["Add Workout", "Log a set"]
+            expectedText: ["Add", "Log a set"]
         )
     }
 
@@ -84,7 +84,7 @@ final class WorkoutComposerSnapshotTests: SnapshotTestCase {
         assertComposerSnapshot(
             composer(viewModel: viewModel, container: container),
             named: "WorkoutComposer_LivePreview",
-            expectedText: ["Add Workout", "Review Workout"]
+            expectedText: ["Add", "Review Workout"]
         )
     }
 
@@ -184,6 +184,7 @@ final class WorkoutComposerSnapshotTests: SnapshotTestCase {
             viewModel: viewModel,
             presentation: .primaryTab,
             onShowJournal: {},
+            onShowWorkout: {},
             prewarmsModel: false
         )
         .modelContainer(container)

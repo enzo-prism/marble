@@ -23,6 +23,8 @@ final class WorkoutTrainingPlan {
         guard !source.entries.isEmpty, !source.isActive else { throw PlanError.empty }
         let now = AppEnvironment.now
         let session = WorkoutSession(title: source.displayTitle, startedAt: now, createdAt: now, updatedAt: now)
+        let original = try WorkoutPrescription(sessionID: session.id, draft: WorkoutRepeatDraft.make(from: source))
+        context.insert(original)
         context.insert(session)
         context.insert(WorkoutTrainingPlan(sessionID: session.id, sourceSetIDs: source.orderedEntries.map(\.id)))
         guard context.saveOrRollback() else { throw PlanError.save }
@@ -39,10 +41,14 @@ final class WorkoutTrainingPlan {
     func undoLastAction(in session: WorkoutSession, context: ModelContext) throws {
         guard session.isActive, session.id == sessionID,
               let index = lastActionIndex, cursor == index + 1 else { return }
+        let original = try WorkoutPrescription.ensure(for: self, session: session, in: context)
         let removedID = lastConfirmedID
         if let id = removedID, let entry = session.entries.first(where: { $0.id == id }) {
             try WorkoutCommands.removeLoggedSet(entry, from: session, in: context)
         }
+        original?.revision = UUID()
+        if let removedID { original?.confirmations?.removeAll { $0 == removedID } }
+        original?.skipped.removeAll { $0 == index }
         cursor = index
         lastConfirmedID = nil
         lastActionIndex = nil
@@ -64,6 +70,7 @@ final class WorkoutTrainingPlan {
               target.set.weightUnit == duplicate.weightUnit, target.set.reps == duplicate.reps,
               target.set.distance == duplicate.distance, target.set.distanceUnit == duplicate.distanceUnit,
               target.set.durationSeconds == nil, duplicate.durationSeconds == nil else { return }
+        try WorkoutPrescription.ensure(for: plan, session: session, in: context)?.record(duplicate.id)
         plan.advance(confirmedID: duplicate.id)
     }
 
@@ -82,14 +89,36 @@ final class WorkoutTrainingPlan {
 
 struct TrainAgainButton: View {
     let source: WorkoutSession
+    var prominent = true
     let onOpen: () -> Void
     @Environment(\.modelContext) private var context
     @State private var message: String?
 
     var body: some View {
+        let prescription = try? WorkoutPrescription.find(source.id, in: context)
+        let original = prescription?.differs(from: source) == true ? try? prescription?.read() : nil
+        if let original {
+            startButton("Train original plan · " + countLabel(original.totalSetCount),
+                        id: "History.TrainOriginal", primary: true) {
+                try WorkoutTrainingPlan.start(from: original, in: context, originalSavedID: prescription?.savedID)
+            }
+        }
+        if !source.entries.isEmpty || original == nil {
+            startButton(original == nil ? "Train this again" : "Repeat last session · " + countLabel(source.entries.count),
+                        id: "History.TrainAgain", primary: original == nil) {
+                try WorkoutTrainingPlan.start(from: source, in: context)
+            }
+            .disabled(source.entries.isEmpty)
+        }
+    }
+
+    private func countLabel(_ count: Int) -> String { count == 1 ? "1 set" : "\(count) sets" }
+
+    private func startButton(_ title: String, id: String, primary: Bool,
+                             start: @escaping () throws -> WorkoutSession) -> some View {
         Button {
             do {
-                let session = try WorkoutTrainingPlan.start(from: source, in: context)
+                let session = try start()
                 onOpen()
                 Task {
                     await NativeWorkoutController.shared.start(for: session)
@@ -97,16 +126,14 @@ struct TrainAgainButton: View {
                 }
             } catch { message = error.localizedDescription }
         } label: {
-            Text("Train this again")
-                .font(MarbleTypography.sectionTitle)
+            Text(title)
                 .lineLimit(nil)
                 .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, minHeight: 44)
         }
-        .buttonStyle(MarbleActionButtonStyle(expandsHorizontally: true, prominence: .primary))
-        .accessibilityIdentifier("History.TrainAgain")
+        .buttonStyle(MarbleActionButtonStyle(expandsHorizontally: true, prominence: primary && prominent ? .primary : .standard))
+        .accessibilityIdentifier(id)
         .alert("Start workout", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
-            Button("OK", role: .cancel) {}
+            Button("OK", role: .cancel) {}.accessibilityIdentifier("History.StartError.OK")
         } message: { Text(message ?? "") }
     }
 }
@@ -182,15 +209,10 @@ struct TrainingPlanSection<Actions: View>: View {
                             .accessibilityIdentifier("Training.Logged")
                     }
                 }
-                if let rest = RestActivityController.shared.activeRest {
-                    RestTimerPillView(rest: rest, onEnd: { RestActivityController.shared.cancelRest() })
-                        .padding(.vertical, 4)
-                        .background(.primary.opacity(0.06), in: .rect(cornerRadius: 14))
-                }
                 if pending, ids.indices.contains(plan.cursor + 1) {
                     UpcomingTarget(id: ids[plan.cursor + 1])
                 }
-                if plan.lastActionIndex != nil {
+                if GuidedWorkout.canUndo(plan, in: session) {
                     Button {
                         do {
                             try plan.undoLastAction(in: session, context: context)
@@ -254,7 +276,12 @@ private struct UpcomingTarget: View {
     }
 }
 
+extension EnvironmentValues {
+    @Entry var requestedTrainingEdit: Binding<UUID?> = .constant(nil)
+}
+
 private struct TrainingTargetRow: View {
+    @Environment(\.requestedTrainingEdit) private var requestedEdit
     let plan: WorkoutTrainingPlan
     let session: WorkoutSession
     let targetID: UUID
@@ -287,6 +314,15 @@ private struct TrainingTargetRow: View {
                     .font(MarbleTypography.screenTitle)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("Training.Exercise")
+                    .onChange(of: requestedEdit.wrappedValue, initial: true) { _, value in
+                        guard value == targetID else { return }
+                        requestedEdit.wrappedValue = nil
+                        guard !isEditing else { return }
+                        weight = source.exercise.displayedWeightInput(from: source.set.weight)
+                        reps = reps ?? source.set.reps
+                        distance = source.set.distance
+                        isEditing = true
+                    }
                 let target = SetRowView.performanceText(exercise: source.exercise, weight: source.set.weight,
                     weightUnit: source.set.weightUnit, reps: source.set.reps, distance: source.set.distance,
                     distanceUnit: source.set.distanceUnit, durationSeconds: source.set.durationSeconds,
@@ -434,8 +470,8 @@ private struct TrainingTargetRow: View {
         Button {
             guard session.isActive, plan.sourceSetIDs.indices.contains(plan.cursor),
                   plan.sourceSetIDs[plan.cursor] == targetID else { return }
-            plan.advance(confirmedID: nil)
-            if !context.saveOrRollback() { error = "Couldn’t skip this set." }
+            do { try GuidedWorkout.skip(plan, session: session, targetID: targetID, in: context) }
+            catch { self.error = error.localizedDescription }
         } label: {
             Text("Skip this set").lineLimit(nil)
         }
@@ -488,35 +524,10 @@ private struct TrainingTargetRow: View {
               plan.sourceSetIDs[plan.cursor] == targetID else { return }
         let (actualWeight, actualReps, actualDistance) = valuesToday(source)
         guard source.set.durationSeconds == nil || seconds != nil else { return }
-        let request = WorkoutCommands.LogRequest(exerciseID: source.exercise.id, exerciseName: source.exercise.name,
-                                                reps: actualReps, weight: actualWeight, distance: actualDistance,
-                                                durationSeconds: seconds)
-        guard request.isValid, source.set.reps == nil || actualReps != nil,
-              source.set.weight == nil || actualWeight != nil, source.set.distance == nil || actualDistance != nil else {
-            error = "Check the set’s numbers before confirming."
-            return
-        }
-        let tenths = seconds.map { SprintTiming.tenths(fromSeconds: $0) }
-        if let tenths, priorPrecision(source) != nil, !SprintTiming.isPlausible(tenths: tenths) {
-            error = "Enter a sprint time between 0.1 seconds and 30 minutes."
-            return
-        }
-        let now = AppEnvironment.now
-        let entry = SetEntry(exercise: source.exercise, performedAt: now, weight: actualWeight,
-                             weightUnit: source.set.weightUnit, reps: actualReps, distance: actualDistance,
-                             distanceUnit: source.set.distanceUnit,
-                             durationSeconds: tenths.map { max(1, SprintTiming.wholeSeconds(fromTenths: $0)) },
-                             difficulty: effort, restAfterSeconds: source.set.restSeconds ?? source.exercise.defaultRestSeconds)
-        plan.advance(confirmedID: entry.id)
-        if let tenths, let previous = source.previous, actualDistance == source.set.distance {
-            SetLogging.copySprintMetadata(from: previous, to: entry, measuredTenths: tenths, in: context)
-        }
-        guard WorkoutCommands.commit(entry, session: session, in: context) else {
-            error = "Couldn’t save this set. Your target is still here."
-            return
-        }
-        feedback.confirm(LoggedSet(entry))
-        WorkoutCommands.donateLoggedExercise(entry)
-        Task { await WorkoutActivityController.refresh() }
+        do {
+            let entry = try GuidedWorkout.confirm(plan, session: session, targetID: targetID, weight: actualWeight,
+                reps: actualReps, distance: actualDistance, seconds: seconds, effort: effort, in: context)
+            feedback.confirm(LoggedSet(entry))
+        } catch { self.error = error.localizedDescription }
     }
 }

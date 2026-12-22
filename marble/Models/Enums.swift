@@ -65,9 +65,9 @@ nonisolated enum ExerciseCategory: String, Codable, CaseIterable, Identifiable {
     private var preferredSymbolName: String {
         switch self {
         case .chest:
-            return "heart.fill"
+            return "figure.arms.open"
         case .back:
-            return "arrow.triangle.2.circlepath"
+            return "figure.rower"
         case .shoulders:
             return "figure.strengthtraining.traditional"
         case .biceps:
@@ -75,7 +75,7 @@ nonisolated enum ExerciseCategory: String, Codable, CaseIterable, Identifiable {
         case .triceps:
             return "dumbbell"
         case .core:
-            return "circle.grid.cross"
+            return "figure.core.training"
         case .quads:
             return "figure.step.training"
         case .hamstrings:

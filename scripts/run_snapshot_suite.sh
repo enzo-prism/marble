@@ -35,9 +35,6 @@ SNAPSHOT_GROUPS_FULL=(
   "MarbleSnapshotTests/JournalSnapshotTests/testDefaultAddTabVisible"
   "MarbleSnapshotTests/JournalSnapshotTests/testJournalBodyweightBest"
   "MarbleSnapshotTests/JournalSnapshotTests/testJournalRunBest"
-  "MarbleSnapshotTests/LastTimeSnapshotTests/testLastTimeCardHistory"
-  "MarbleSnapshotTests/LastTimeSnapshotTests/testLastTimeCardBodyweight"
-  "MarbleSnapshotTests/LastTimeSnapshotTests/testLastTimeCardEmpty"
   "MarbleSnapshotTests/NotificationsSnapshotTests/testNotificationsEmpty"
   "MarbleSnapshotTests/NotificationsSnapshotTests/testNotificationsPopulated"
   "MarbleSnapshotTests/NotificationsSnapshotTests/testNotificationsMaxLimit"
@@ -60,6 +57,7 @@ SNAPSHOT_GROUPS_FULL=(
   "MarbleSnapshotTests/PersistenceRecoverySnapshotTests/testTemporarilyUnavailable"
   "MarbleSnapshotTests/PersistenceRecoverySnapshotTests/testDamagedStore"
   "MarbleSnapshotTests/WorkoutHistorySnapshotTests"
+  "MarbleSnapshotTests/TrainingFlowSnapshotTests"
   # Widget families — the app's only surface outside itself. One group: these
   # render fixed-size cards, not full screens, so they are fast.
   "MarbleSnapshotTests/WeeklyGoalWidgetSnapshotTests"

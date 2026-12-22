@@ -37,12 +37,23 @@ final class WorkoutHistoryUITests: MarbleUITestCase {
         scrollToElement(finish, in: app)
         forceTap(finish)
         forceTap(waitForIdentifier("Workout.Finish.Confirm", timeout: 8))
+        XCTAssertTrue(waitForIdentifier("Workout.Receipt.Count").label.contains("1 of 3 sets logged"))
+        forceTap(waitForIdentifier("Workout.SaveOriginal"))
+        waitForIdentifier("Workout.OriginalSaved")
+        takeScreenshot("WorkoutReceipt")
         let recent = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "Workout.Recent."))
         XCTAssertEqual(recent.count, 1)
         forceTap(recent.firstMatch)
         let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "History.Set."))
         XCTAssertEqual(rows.count, 1)
         XCTAssertTrue(rows.firstMatch.label.contains("× 7"))
+        XCTAssertTrue(waitForIdentifier("History.TrainAgain").label.contains("1 set"))
+        let original = waitForIdentifier("History.TrainOriginal")
+        XCTAssertTrue(original.label.contains("3 sets"))
+        takeScreenshot("OriginalOrActual")
+        forceTap(original)
+        XCTAssertTrue(waitForIdentifier("Training.Progress").label.contains("Set 1 of 3"))
+        XCTAssertTrue(waitForIdentifier("Training.Target").label.contains("× 8"))
     }
 
     func testTimedNoteRequiresTodaysMeasurement() {
@@ -134,7 +145,7 @@ final class WorkoutHistoryUITests: MarbleUITestCase {
             let summary = waitForIdentifier("TextEntry.ReviewSummary", timeout: 8)
             XCTAssertEqual(summary.label, "2 exercises · 4 sets")
             let title = app.descendants(matching: .any).matching(identifier: "TextEntry.Title").firstMatch
-            scrollToElement(title, in: app)
+            scrollDownInSteps(to: title)
             XCTAssertTrue(title.isHittable)
             XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "TextEntry.Imported").firstMatch.exists,
                            "Opening a repeat at largest text must still wait for confirmation")

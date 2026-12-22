@@ -28,7 +28,7 @@ final class KeyboardLayoutUITests: MarbleUITestCase {
         let weightField = revealAddSetTextInput("AddSet.Weight")
         weightField.tap()
         XCTAssertTrue(app.keyboards.element.exists)
-        XCTAssertTrue(app.navigationBars.buttons["AddSet.Save"].exists)
+        XCTAssertTrue(app.navigationBars.buttons["AddSet.Cancel"].exists)
 
         takeScreenshot("AddSet_KeyboardVisible")
 

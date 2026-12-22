@@ -145,7 +145,7 @@ final class JournalFlowUITests: MarbleUITestCase {
         clearAndType(weightField, text: "135")
         dismissKeyboardIfPresent()
 
-        setSliderValue("AddSet.Reps", value: 5, range: 1...20)
+        setReps(5)
 
         let saveAndNext = app.buttons["AddSet.SaveAndNext"]
         if !saveAndNext.waitForExistence(timeout: 2) {
@@ -173,17 +173,13 @@ final class JournalFlowUITests: MarbleUITestCase {
             clearAndType(weightField, text: "185")
             dismissKeyboardIfPresent()
 
-            setSliderValue("AddSet.Reps", value: 5, range: 1...20)
+            setReps(5)
 
             let saveButton = revealAddSetSaveButton()
             forceTap(saveButton)
             let logSetNav = app.navigationBars["Log Set"]
-            if logSetNav.waitForExistence(timeout: 1) {
-                waitForDisappearance(logSetNav, timeout: 4)
-            }
-            if logSetNav.exists {
-                dismissSheet()
-            }
+            _ = waitForIdentifier("AddSet.Logged")
+            dismissSheet()
             waitForDisappearance(logSetNav, timeout: 6)
             _ = waitForIdentifier("Journal.List", timeout: 8)
         }
@@ -423,10 +419,7 @@ final class JournalFlowUITests: MarbleUITestCase {
             let addedLoadToggle = app.switches["AddSet.AddedLoad"]
             scrollToElement(addedLoadToggle, in: waitForIdentifier("AddSet.List"))
             waitFor(addedLoadToggle)
-            let repsSlider = app.sliders["AddSet.Reps"]
-            if repsSlider.waitForExistence(timeout: 2) {
-                setSliderValue("AddSet.Reps", value: 8, range: 1...20)
-            }
+            setReps(8)
 
             let saveButton = revealAddSetSaveButton()
             forceTap(saveButton)
@@ -529,7 +522,7 @@ final class JournalFlowUITests: MarbleUITestCase {
             clearAndType(weightField, text: "25")
             dismissKeyboardIfPresent()
 
-            setSliderValue("AddSet.Reps", value: 8, range: 1...20)
+            setReps(8)
 
             let saveButton = revealAddSetSaveButton()
             forceTap(saveButton)
@@ -610,6 +603,7 @@ final class JournalFlowUITests: MarbleUITestCase {
             waitFor(timeField)
             timeField.tap()
             timeField.typeText("20")
+            dismissKeyboardIfPresent()
 
             let saveButton = revealAddSetSaveButton()
             forceTap(saveButton)
@@ -674,19 +668,19 @@ final class JournalFlowUITests: MarbleUITestCase {
     }
 
     func testPersonalRecordBadgeAppearsInJournalHistory() {
-        step("Launch populated journal") {
-            launchApp(fixtureMode: "populated")
+        // This history gets heavier week by week. A first-ever set earns no
+        // badge, so the small fixture has nothing to celebrate.
+        step("Launch a journal with progress") {
+            launchApp(fixtureMode: "screenshots", nowISO8601: "2026-07-15T18:00:00.000Z")
             navigateToTab(.journal)
         }
 
         step("A personal-record set is badged in the history") {
             let list = waitForIdentifier("Journal.List", timeout: 8)
-            let prPredicate = NSPredicate(format: "label CONTAINS[c] %@", "personal record")
-            let prRow = list.descendants(matching: .any).matching(prPredicate).firstMatch
-            if !prRow.waitForExistence(timeout: 4) {
-                let globalRow = app.descendants(matching: .any).matching(prPredicate).firstMatch
-                XCTAssertTrue(globalRow.waitForExistence(timeout: 4), "Expected at least one PR-badged set in the populated journal")
-            }
+            let prRow = list.descendants(matching: .any)
+                .matching(NSPredicate(format: "label CONTAINS[c] %@", "personal record")).firstMatch
+            scrollToElement(prRow, in: list)
+            XCTAssertTrue(prRow.waitForExistence(timeout: 4), "A set that beat an earlier one must be badged")
         }
     }
 

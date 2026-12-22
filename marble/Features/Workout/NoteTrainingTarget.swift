@@ -57,7 +57,8 @@ struct TrainingTarget {
 
 extension WorkoutTrainingPlan {
     @MainActor
-    static func start(from draft: ParsedWorkoutDraft, in context: ModelContext, savingMatchesTo saved: SavedWorkout? = nil) throws -> WorkoutSession {
+    static func start(from draft: ParsedWorkoutDraft, in context: ModelContext, savingMatchesTo saved: SavedWorkout? = nil,
+                      originalSavedID: UUID? = nil) throws -> WorkoutSession {
         guard try context.fetch(WorkoutSessionQueries.active).isEmpty else { throw PlanError.active }
         let exercises = draft.importableExercises
         guard let first = exercises.first else { throw PlanError.empty }
@@ -70,6 +71,8 @@ extension WorkoutTrainingPlan {
             var resolver = WorkoutImportMapper.Resolver(in: context)
             var ids: [UUID] = []
             var resolved = draft
+            resolved.exercises = exercises
+            resolved.title = session.title
             for (index, item) in exercises.enumerated() {
                 let exercise = try WorkoutScanImporter.resolveExercise(item, using: &resolver)
                 resolved.exercises[index].libraryExerciseID = exercise.id
@@ -85,6 +88,10 @@ extension WorkoutTrainingPlan {
                 }
             }
             context.insert(WorkoutTrainingPlan(sessionID: session.id, sourceSetIDs: ids))
+            // The migration fixture also runs this importer against a V8 container.
+            if context.container.schema.entitiesByName["WorkoutPrescription"] != nil {
+                context.insert(try WorkoutPrescription(sessionID: session.id, draft: resolved, savedID: saved?.id ?? originalSavedID))
+            }
             try saved?.remember(resolved)
             try context.save()
             return session

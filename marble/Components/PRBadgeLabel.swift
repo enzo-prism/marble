@@ -16,17 +16,19 @@ struct PRBadgeLabel: View {
         } else {
             HStack(spacing: MarbleSpacing.xxxs) {
                 Image(systemName: "trophy.fill")
-                    .font(.system(size: 9, weight: .bold))
+                    .font(MarbleTypography.smallLabel.bold())
                     .accessibilityHidden(true)
                 Text(badge.shortTitle)
                     .font(MarbleTypography.smallLabel)
+                    .lineLimit(nil)
+                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityHidden(true)
             }
             .foregroundStyle(Theme.backgroundColor(for: colorScheme))
             .padding(.horizontal, MarbleSpacing.xs)
             .padding(.vertical, 2)
             .background(
-                Capsule(style: .continuous)
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
                     .fill(Theme.primaryTextColor(for: colorScheme))
             )
             .accessibilityElement()

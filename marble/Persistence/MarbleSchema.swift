@@ -123,6 +123,18 @@ enum MarbleSchemaV9: VersionedSchema {
     static var models: [any PersistentModel.Type] { MarbleSchemaV8.models + [SavedWorkout.self] }
 }
 
+/// Retains the original prescription without changing the shipped models.
+enum MarbleSchemaV10: VersionedSchema {
+    static var versionIdentifier: Schema.Version { Schema.Version(10, 0, 0) }
+    static var models: [any PersistentModel.Type] { MarbleSchemaV9.models + [WorkoutPrescription.self] }
+}
+
+/// Adds weekly plan targets as a standalone entity. `PlannedSet` is unchanged.
+enum MarbleSchemaV11: VersionedSchema {
+    static var versionIdentifier: Schema.Version { Schema.Version(11, 0, 0) }
+    static var models: [any PersistentModel.Type] { MarbleSchemaV10.models + [PlannedSetTarget.self] }
+}
+
 // MARK: - Migration plan
 
 /// Ordered list of schema versions plus the migration stages between them.
@@ -156,7 +168,9 @@ enum MarbleMigrationPlan: SchemaMigrationPlan {
             MarbleSchemaV6.self,
             MarbleSchemaV7.self,
             MarbleSchemaV8.self,
-            MarbleSchemaV9.self
+            MarbleSchemaV9.self,
+            MarbleSchemaV10.self,
+            MarbleSchemaV11.self
         ]
     }
 

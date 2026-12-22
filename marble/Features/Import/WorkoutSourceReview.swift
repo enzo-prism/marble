@@ -123,7 +123,7 @@ struct WorkoutSourceReview: View {
                     Label(count == 1 ? "1 workout added to your journal" : "\(count) workouts added to your journal", systemImage: "checkmark.circle")
                         .id("outcome")
                         .accessibilityIdentifier("Import.Summary")
-                    if summary.skipped > 0 { Text("\(summary.skipped) already in your journal.") }
+                    if summary.skipped > 0 { Text("\(summary.skipped) already in your log.") }
                 }
             }
             if let error = viewModel.importErrorMessage ?? state.errorMessage {
@@ -272,7 +272,7 @@ struct WorkoutSourceReview: View {
                 let counts = [
                     available.isEmpty ? nil : "\(available.count) new",
                     matches > 0 ? "\(matches) possible \(matches == 1 ? "match" : "matches")" : nil,
-                    inJournal > 0 ? "\(inJournal) in journal" : nil
+                    inJournal > 0 ? "\(inJournal) in Log" : nil
                 ]
                 Text(counts.compactMap { $0 }.joined(separator: " · "))
                     .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))

@@ -95,6 +95,24 @@ final class TrendsSmokeUITests: MarbleUITestCase {
         wait(for: [returned], timeout: 3)
     }
 
+    func testLargestRangeAndActiveSessionRemainReadable() {
+        launchApp(contentSizeCategory: UIContentSizeCategory.accessibilityExtraExtraExtraLarge.rawValue,
+                  fixtureMode: "screenshots", extraEnvironment: ["MARBLE_ENABLE_REST_PILL": "1"])
+        navigateToTab(.trends)
+        forceTap(waitForIdentifier("Trends.Details.Toggle"))
+        let range = waitForIdentifier("Trends.Range")
+        XCTAssertTrue(range.isHittable)
+        XCTAssertEqual(range.value as? String, "30 days")
+        let resume = waitForIdentifier("SessionPill")
+        XCTAssertTrue(resume.label.contains("Resume workout"))
+        takeScreenshot("LargeRangeAndResume")
+        forceTap(range)
+        forceTap(app.buttons["7 days"])
+        XCTAssertEqual(waitForIdentifier("Trends.Range").value as? String, "7 days")
+        tapBottomAccessory(resume)
+        waitForIdentifier("Workout.List")
+    }
+
     func testProgressOverviewKeepsDetailedDataOutOfTheDefaultState() {
         launchApp(appearance: .dark, fixtureMode: "screenshots",
                   nowISO8601: "2026-07-15T18:00:00.000Z")
@@ -278,5 +296,29 @@ final class TrendsSmokeUITests: MarbleUITestCase {
             }
         }
         XCTAssertTrue(element.waitForExistence(timeout: 6), "Missing chart \(identifier)", file: file, line: line)
+    }
+
+    func testTopExerciseOpensItsProgressAndCloses() {
+        launchApp(fixtureMode: "screenshots", nowISO8601: "2026-07-15T18:00:00.000Z")
+        navigateToTab(.trends)
+        forceTap(waitForIdentifier("Trends.TopExercise.1", timeout: 8))
+        let done = waitForIdentifier("ExerciseProgress.Done", timeout: 8)
+        XCTAssertTrue(app.staticTexts["Bench Press"].firstMatch.exists || app.navigationBars["Bench Press"].exists)
+        takeScreenshot("ExerciseProgressFromOverview")
+        forceTap(done)
+        waitForIdentifier("Trends.TopExercise.1", timeout: 8)
+    }
+
+    func testDetailsJumpLinksReachMilestones() {
+        launchApp(fixtureMode: "screenshots", nowISO8601: "2026-07-15T18:00:00.000Z")
+        navigateToTab(.trends)
+        revealDetailedTrends()
+        let chip = waitForIdentifier("Trends.Jump.milestones", timeout: 8)
+        XCTAssertTrue(chip.isHittable)
+        takeScreenshot("DetailsJumpLinks")
+        forceTap(chip)
+        let away = expectation(for: NSPredicate(format: "isHittable == false"), evaluatedWith: chip)
+        wait(for: [away], timeout: 5)
+        takeScreenshot("DetailsMilestones")
     }
 }

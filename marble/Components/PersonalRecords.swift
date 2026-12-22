@@ -32,6 +32,12 @@ struct PersonalRecordBadge: OptionSet, Hashable {
     }
 }
 
+/// Most reps done at one load. Unweighted work uses zero.
+nonisolated struct RepBest: Equatable {
+    let kilograms: Double
+    var reps: Int
+}
+
 /// All-time personal bests plus the "usual" working ranges for one exercise.
 /// Holds the actual `SetEntry` references so callers can format weight with the
 /// exercise's own resistance-tracking style (e.g. dumbbell per-hand display).
@@ -49,6 +55,8 @@ struct ExercisePersonalRecords {
     let usualRepsRange: ClosedRange<Int>?
     /// Total logged sets for this exercise (drives empty-state copy).
     let totalSets: Int
+    /// Most reps at each load, for judging a rep record like for like.
+    var repBests: [RepBest] = []
 
     var hasAnyBest: Bool { heaviestEntry != nil || mostRepsEntry != nil }
 
@@ -69,6 +77,8 @@ struct ExercisePersonalRecords {
 enum PersonalRecords {
     /// Float tolerance so re-logging an identical weight isn't counted as a new record.
     nonisolated static let weightEpsilon = 0.0001
+    /// Loads this close count as the same weight across lb and kg.
+    nonisolated static let loadTolerance = 0.05
     /// How many recent sets define the "usual" range.
     static let usualWindow = 10
     /// Pounds → kilograms (exact NIST factor) for unit-agnostic comparison.
@@ -85,11 +95,11 @@ enum PersonalRecords {
     /// Walks every exercise's sets in chronological order and returns, for each
     /// record-setting set, which records it broke at the time it was logged.
     ///
-    /// A set earns a badge when it strictly exceeds the running best (by weight
-    /// or by reps) of all sets performed before it. The first set with a value
-    /// establishes the baseline record and is badged too — so a lifter sees a
-    /// trail of every personal best in their history, and the all-time best is
-    /// always badged. Weight & reps only; only for exercises that use the metric.
+    /// Only a real improvement earns a badge. The first set is the baseline,
+    /// not a record. A weight record beats every earlier load. A rep record
+    /// beats every earlier set at the same weight or heavier, and needs an
+    /// earlier set at that weight, so a light warm-up is never a record.
+    /// Weight & reps only; only for exercises that use the metric.
     static func badges(
         for entries: [SetEntry],
         sprintTimes: [UUID: Int] = [:]
@@ -105,7 +115,7 @@ enum PersonalRecords {
 
             let ordered = group.sorted(by: isChronologicallyBefore)
             var bestKilograms: Double?
-            var bestReps: Int?
+            var repBests: [RepBest] = []
 
             for entry in ordered {
                 var badge: PersonalRecordBadge = []
@@ -118,21 +128,14 @@ enum PersonalRecords {
                             bestKilograms = kilos
                         }
                     } else {
-                        badge.insert(.weight)
                         bestKilograms = kilos
                     }
                 }
 
                 if usesReps, let reps = entry.reps, reps > 0 {
-                    if let current = bestReps {
-                        if reps > current {
-                            badge.insert(.reps)
-                            bestReps = reps
-                        }
-                    } else {
-                        badge.insert(.reps)
-                        bestReps = reps
-                    }
+                    let load = load(of: entry, usesWeight: usesWeight)
+                    if beatsReps(reps, at: load, in: repBests) { badge.insert(.reps) }
+                    record(reps, at: load, in: &repBests)
                 }
 
                 if !badge.isEmpty {
@@ -144,11 +147,29 @@ enum PersonalRecords {
         return result
     }
 
+    private nonisolated static func load(of entry: SetEntry, usesWeight: Bool) -> Double {
+        guard usesWeight, let weight = entry.weight, weight > 0 else { return 0 }
+        return kilograms(weight, unit: entry.weightUnit)
+    }
+
+    private nonisolated static func beatsReps(_ reps: Int, at load: Double, in bests: [RepBest]) -> Bool {
+        guard bests.contains(where: { abs($0.kilograms - load) <= loadTolerance }) else { return false }
+        return bests.allSatisfy { $0.kilograms < load - loadTolerance || $0.reps < reps }
+    }
+
+    private nonisolated static func record(_ reps: Int, at load: Double, in bests: inout [RepBest]) {
+        if let index = bests.firstIndex(where: { abs($0.kilograms - load) <= loadTolerance }) {
+            bests[index].reps = max(bests[index].reps, reps)
+        } else {
+            bests.append(RepBest(kilograms: load, reps: reps))
+        }
+    }
+
     /// The sprint-time counterpart of the weight/reps trail: a rep is badged
     /// when its precise time beats every earlier time at the same exercise AND
     /// the same distance (unit-normalized meters — a 60 m best says nothing
-    /// about 150 m). The first timed rep at a distance establishes the
-    /// baseline record and is badged, matching the weight/reps rule.
+    /// about 150 m). The first timed rep at a distance is the baseline and
+    /// earns nothing, matching the weight/reps rule.
     static func sprintTimeBadges(
         for entries: [SetEntry],
         sprintTimes: [UUID: Int]
@@ -172,7 +193,6 @@ enum PersonalRecords {
                         bestByDistance[distanceKey] = tenths
                     }
                 } else {
-                    result[entry.id] = .sprintTime
                     bestByDistance[distanceKey] = tenths
                 }
             }
@@ -244,6 +264,14 @@ enum PersonalRecords {
             }
         }
 
+        var repBests: [RepBest] = []
+        if usesReps {
+            for entry in entries {
+                guard let reps = entry.reps, reps > 0 else { continue }
+                record(reps, at: load(of: entry, usesWeight: usesWeight), in: &repBests)
+            }
+        }
+
         return ExercisePersonalRecords(
             exerciseID: exercise.id,
             heaviestEntry: heaviest,
@@ -251,15 +279,15 @@ enum PersonalRecords {
             usualWeightRange: usualWeightRange,
             usualWeightUnit: usualWeightUnit,
             usualRepsRange: usualRepsRange,
-            totalSets: entries.count
+            totalSets: entries.count,
+            repBests: repBests
         )
     }
 
     /// Which records a candidate entry would beat versus the supplied bests.
     ///
-    /// Powers the live "New PR!" indicator while logging. Unlike `badges(for:)`
-    /// this only fires when there is an existing record to beat — the very first
-    /// set isn't announced as a PR mid-entry (it's celebrated once saved).
+    /// Powers the live "New PR!" indicator while logging, with the same rules
+    /// as `badges(for:)`, so the promise and the saved badge always agree.
     static func projectedBadge(
         storedWeight: Double?,
         weightUnit: WeightUnit,
@@ -278,11 +306,9 @@ enum PersonalRecords {
         }
 
         if metrics.usesReps,
-           let candidate = reps, candidate > 0,
-           let bestReps = records?.mostRepsEntry?.reps {
-            if candidate > bestReps {
-                badge.insert(.reps)
-            }
+           let candidate = reps, candidate > 0, let records {
+            let load = metrics.usesWeight ? kilograms(max(0, storedWeight ?? 0), unit: weightUnit) : 0
+            if beatsReps(candidate, at: load, in: records.repBests) { badge.insert(.reps) }
         }
 
         return badge
@@ -332,7 +358,9 @@ enum PersonalRecords {
             }
         }
 
-        if let bestReps = records.mostRepsEntry?.reps,
+        // A rep record only means something at one load, so stay quiet when
+        // the lifter has used several.
+        if records.repBests.count == 1, let bestReps = records.repBests.first?.reps,
            let usualReps = records.usualRepsRange {
             let delta = bestReps - usualReps.upperBound
             if delta > 0, delta <= proximityRepWindow {

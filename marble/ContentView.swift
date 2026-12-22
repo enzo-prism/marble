@@ -18,6 +18,7 @@ struct ContentView: View {
     @State private var persistenceIssues = PersistenceIssueCenter.shared
     @State private var showingOnboarding = false
     @State private var showingActiveWorkout = false
+    @State private var requestedEdit: UUID?
     @State private var systemDestination: SystemDestination?
     private struct SystemDestination: Identifiable {
         let id: UUID
@@ -56,8 +57,8 @@ struct ContentView: View {
         }
         .font(MarbleTypography.body)
         .marbleSessionAccessory(
-            rest: restTimer.activeRest,
-            session: activeSessions.first,
+            rest: showingActiveWorkout ? nil : restTimer.activeRest,
+            session: showingActiveWorkout ? nil : activeSessions.first,
             onEndRest: {
                 RestActivityController.shared.cancelRest()
             },
@@ -87,7 +88,7 @@ struct ContentView: View {
                 restTimer.reconcileLiveActivities()
                 Task {
                     await NativeWorkoutController.shared.recover()
-            await WorkoutActivityController.recoverRest()
+                    await WorkoutActivityController.recoverRest()
                     await WorkoutActivityController.refresh()
                 }
                 // Pull any workouts that landed in Apple Health while we were
@@ -149,6 +150,13 @@ struct ContentView: View {
                 return
             }
             if ["split", "train", "workout"].contains(url.host ?? "") {
+                requestedEdit = nil
+                if url.host == "workout", url.pathComponents.count == 4, url.pathComponents[2] == "edit",
+                   let session = activeSessions.first, UUID(uuidString: url.pathComponents[1]) == session.id,
+                   let id = UUID(uuidString: url.lastPathComponent),
+                   GuidedWorkout.cue(for: session, in: modelContext)?.targetID == id {
+                    requestedEdit = id
+                }
                 tabSelection.selected = .addWorkout
                 showingActiveWorkout = true
                 return
@@ -189,8 +197,9 @@ struct ContentView: View {
                 .presentationDragIndicator(.visible)
                 .sheetGlassBackground()
         }
-        .sheet(isPresented: $showingActiveWorkout) {
+        .sheet(isPresented: $showingActiveWorkout, onDismiss: { requestedEdit = nil }) {
             WorkoutView()
+                .environment(\.requestedTrainingEdit, $requestedEdit)
                 .modelContext(modelContext)
                 .environment(quickLog)
                 .environment(\.logSetZoomNamespace, logSetZoom)
@@ -199,17 +208,17 @@ struct ContentView: View {
                 .sheetGlassBackground()
         }
         .sheet(item: $systemDestination) { destination in
-            NavigationStack {
+            Group {
                 if destination.kind == "exercise", let exercise = fetchExercise(id: destination.id) {
                     ExerciseProgressView(exercise: exercise)
-                } else if let session = fetchWorkoutSession(id: destination.id) {
-                    if destination.kind == "repeat" {
-                        WorkoutSessionDetailView(session: session, startsRepeatReview: true)
-                    } else {
-                        WorkoutSessionDetailView(session: session)
-                    }
                 } else {
-                    ContentUnavailableView("Item unavailable", systemImage: "exclamationmark.circle", description: Text("This item may have been deleted from Marble."))
+                    NavigationStack {
+                        if let session = fetchWorkoutSession(id: destination.id) {
+                            WorkoutSessionDetailView(session: session, startsRepeatReview: destination.kind == "repeat")
+                        } else {
+                            ContentUnavailableView("Item unavailable", systemImage: "exclamationmark.circle", description: Text("This item may have been deleted from Marble."))
+                        }
+                    }
                 }
             }
             .presentationDetents([.large])
@@ -235,6 +244,9 @@ struct ContentView: View {
             // same ActivityKit recovery here as well. This also cleans piles created by older
             // builds the first time the fixed app opens.
             restTimer.reconcileLiveActivities()
+            // A partially completed workout from 2.8 has no revision token yet.
+            // Leave it usable on the phone if a target cannot be recovered.
+            try? WorkoutPrescription.recoverActivePlan(in: modelContext)
             await NativeWorkoutController.shared.recover()
             await WorkoutActivityController.recoverRest()
             await WorkoutActivityController.refresh()

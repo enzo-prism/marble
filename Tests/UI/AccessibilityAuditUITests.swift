@@ -162,56 +162,76 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
                         auditControls += [app.buttons["TextEntry.Unparsed.Retry.0"], app.buttons["TextEntry.Unparsed.KeepNote.0"]]
                     }
                 }
-                if auditControls.count == 1, !includeTime.exists {
-                    scrollToElement(includeTime, in: list, maxSwipes: 16)
-                }
-                let laterRows = list.descendants(matching: .any).matching(NSPredicate(
-                    format: "identifier BEGINSWITH %@ OR identifier BEGINSWITH %@ OR identifier IN %@",
-                    "TextEntry.Exercise.", "TextEntry.Set.", ["TextEntry.AddExercise", "TextEntry.SourceDisclosure"] as NSArray
-                )).firstMatch
-                var previousBounds: CGRect?
-                for _ in 0..<24 {
-                    let viewport = workoutNotesAuditViewport(list)
-                    let distance: CGFloat
-                    if auditControls.allSatisfy(\.exists) {
-                        let bounds = auditControls.reduce(CGRect.null) { $0.union($1.frame) }
-                        guard bounds.height <= viewport.height else {
-                            XCTFail("Timing and unresolved actions must fit together in the audit viewport")
-                            break
-                        }
-                        if auditControls.allSatisfy({ $0.isHittable }) && viewport.contains(bounds) { break }
-                        distance = min(max(viewport.midY - bounds.midY, -viewport.height * 0.4), viewport.height * 0.4)
-                        if let last = previousBounds, abs(bounds.midY - last.midY) < 1 {
-                            // A field or reorderable exercise row can consume a drag. A native
-                            // swipe starts scrolling without pressing and holding the row.
-                            previousBounds = nil
-                            if distance > 0 { list.swipeDown(velocity: .slow) }
-                            else { list.swipeUp(velocity: .slow) }
-                            continue
-                        }
-                        previousBounds = bounds
-                    } else {
-                        previousBounds = nil
-                        // List materializes rows independently, and the first audit can
-                        // scroll past the date section. The order is retry actions, switch,
-                        // notes, then exercises. A switch without notes needs a drag up,
-                        // not a reversal that repeatedly hides the switch again.
-                        let towardEarlierRows = notes.exists || (!includeTime.exists && laterRows.exists)
-                        distance = viewport.height * (towardEarlierRows ? 0.20 : -0.20)
-                    }
-                    dragReviewList(list, in: viewport, by: distance)
-                }
+                positionReviewControls(auditControls, in: list, includeTime: includeTime, notes: notes)
+                let laterRows = list.descendants(matching: .any).matching(identifier: "TextEntry.SourceDisclosure").firstMatch
                 guard auditControls.allSatisfy(\.exists) else {
                     takeScreenshot("WorkoutNotes_MissingTimingControls_\(appearance.envValue)_\(sizeLabel)")
-                    XCTFail("Review controls did not appear together. Switch: \(includeTime.exists), notes: \(notes.exists), exercise rows: \(laterRows.exists), unresolved: \(unresolved)")
+                    XCTFail("Review controls did not appear together. Switch: \(includeTime.exists), notes: \(notes.exists), original text: \(laterRows.exists), unresolved: \(unresolved)")
                     return
                 }
                 for control in auditControls {
                     XCTAssertTrue(control.isHittable, "Expected a hittable control: \(control.identifier)")
                     XCTAssertTrue(workoutNotesAuditViewport(list).contains(control.frame), "Audit each control fully inside the unobscured List viewport: \(control.identifier)")
                 }
-                try runAudit(name: "WorkoutNotes_Timing_\(unresolved ? "Unresolved" : "Review")_\(appearance.envValue)_\(sizeLabel)")
+                // Contrast sampling stalls at some List offsets while the app is
+                // idle. Retry from a nearby one that still shows every control.
+                try runAudit(name: "WorkoutNotes_Timing_\(unresolved ? "Unresolved" : "Review")_\(appearance.envValue)_\(sizeLabel)") {
+                    self.positionReviewControls(auditControls, in: list, includeTime: includeTime, notes: notes)
+                    for distance: CGFloat in [60, -120] {
+                        self.dragReviewList(list, in: self.workoutNotesAuditViewport(list), by: distance)
+                        let viewport = self.workoutNotesAuditViewport(list)
+                        if auditControls.allSatisfy({ $0.exists && $0.isHittable && viewport.contains($0.frame) }) { return true }
+                    }
+                    return false
+                }
+                if contentSizeCategory != nil, !unresolved {
+                    for label in Self.wrappingReviewLabels {
+                        XCTAssertTrue(try isReviewLabelFullyDrawn(label), "The full label must be drawn at XXXL: \(label)")
+                    }
+                }
             }
+        }
+    }
+
+    /// Brings the audited controls together inside the unobscured viewport.
+    private func positionReviewControls(
+        _ auditControls: [XCUIElement], in list: XCUIElement, includeTime: XCUIElement, notes: XCUIElement
+    ) {
+        if auditControls.count == 1, !includeTime.exists {
+            scrollToElement(includeTime, in: list, maxSwipes: 16)
+        }
+        let laterRows = list.descendants(matching: .any).matching(identifier: "TextEntry.SourceDisclosure").firstMatch
+        var previousBounds: CGRect?
+        for _ in 0..<24 {
+            let viewport = workoutNotesAuditViewport(list)
+            let distance: CGFloat
+            if auditControls.allSatisfy(\.exists) {
+                let bounds = auditControls.reduce(CGRect.null) { $0.union($1.frame) }
+                guard bounds.height <= viewport.height else {
+                    XCTFail("Timing and unresolved actions must fit together in the audit viewport")
+                    break
+                }
+                if auditControls.allSatisfy({ $0.isHittable }) && viewport.contains(bounds) { break }
+                distance = min(max(viewport.midY - bounds.midY, -viewport.height * 0.4), viewport.height * 0.4)
+                if let last = previousBounds, abs(bounds.midY - last.midY) < 1 {
+                    // A field or reorderable exercise row can consume a drag. A native
+                    // swipe starts scrolling without pressing and holding the row.
+                    previousBounds = nil
+                    if distance > 0 { list.swipeDown(velocity: .slow) }
+                    else { list.swipeUp(velocity: .slow) }
+                    continue
+                }
+                previousBounds = bounds
+            } else {
+                previousBounds = nil
+                // List materializes rows independently, and the first audit can
+                // scroll past the date section. The order is exercises, retry actions,
+                // switch, notes, then the original text. A switch without notes needs a drag up,
+                // not a reversal that repeatedly hides the switch again.
+                let towardEarlierRows = notes.exists || (!includeTime.exists && laterRows.exists)
+                distance = viewport.height * (towardEarlierRows ? 0.20 : -0.20)
+            }
+            dragReviewList(list, in: viewport, by: distance)
         }
     }
 
@@ -221,6 +241,33 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
             CGVector(dx: viewport.maxX - list.frame.minX - 12, dy: viewport.midY - list.frame.minY))
         start.press(forDuration: 0, thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance)),
                     withVelocity: .slow, thenHoldForDuration: 0.3)
+    }
+
+    private static let wrappingReviewLabels = ["Original text", "Include Time", reviewDateGuidance]
+
+    /// Scrolls the label fully into the review List, then reads its pixels.
+    private func isReviewLabelFullyDrawn(_ label: String) throws -> Bool {
+        let list = app.collectionViews.firstMatch
+        let text = app.staticTexts.matching(NSPredicate(format: "label == %@", label)).firstMatch
+        for attempt in 0..<32 {
+            guard list.exists else { return false }
+            let viewport = workoutNotesAuditViewport(list)
+            let distance: CGFloat
+            if text.exists {
+                // OCR estimates bounds a few points outside a tight single-line
+                // frame. Read a little of the empty space around it as well.
+                let padding: CGFloat = label == Self.reviewDateGuidance ? 0 : 4
+                if viewport.contains(text.frame.insetBy(dx: -padding, dy: -padding)) {
+                    return try isFullTitleDrawn(in: text, title: label, minimumMargin: 0, padding: padding)
+                }
+                distance = min(max(viewport.midY - text.frame.midY, -viewport.height * 0.4), viewport.height * 0.4)
+            } else {
+                // These labels close the List. Look there first, then back up.
+                distance = viewport.height * (attempt < 16 ? -0.4 : 0.4)
+            }
+            dragReviewList(list, in: viewport, by: distance)
+        }
+        return false
     }
 
     private func workoutNotesAuditViewport(_ list: XCUIElement) -> CGRect {
@@ -522,7 +569,7 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
     private static let reviewDateGuidance = "Sets use this date unless you give them their own."
 
     @available(iOS 17.0, *)
-    private func runAudit(name: String) throws {
+    private func runAudit(name: String, beforeRetry: (() -> Bool)? = nil) throws {
         takeScreenshot(name)
         var issues: [XCUIAccessibilityAuditIssue] = []
         var issueVisibility: [ObjectIdentifier: (frame: CGRect, hittable: Bool, listFrame: CGRect)] = [:]
@@ -585,6 +632,10 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
                           nsError.code == -56 else {
                         throw error
                     }
+                    if let beforeRetry {
+                        guard beforeRetry() else { throw error }
+                        takeScreenshot("\(name)_Retry")
+                    }
                 }
             }
         } catch {
@@ -630,6 +681,17 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
                    !original.listFrame.intersects(original.frame) {
                     return false
                 }
+                // Text wholly behind Add's pinned Log a set bar is not drawn, yet
+                // its contrast is reported. Scroll it clear, then measure it.
+                // Compare the frame captured during the audit: an earlier check
+                // may have scrolled the page since.
+                if issue.auditType == .contrast,
+                   let identity = issueIdentities[ObjectIdentifier(issue)], identity.type == .staticText,
+                   let original = issueVisibility[ObjectIdentifier(issue)],
+                   textBehindAddBarPasses(identifier: identity.identifier, label: identity.label,
+                                          frame: original.frame, auditName: name) {
+                    return false
+                }
                 // A dedicated XXXL test verifies this standard SwiftUI field is
                 // visible and usable; iOS 26.5 still reports theoretical clipping.
                 if element.identifier == "ExerciseEditor.Name" { return false }
@@ -656,7 +718,19 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
                 if shouldIgnoreVerifiedWorkoutTextClipping(issue) {
                     return false
                 }
-                if shouldIgnoreVerifiedAddSetClipping(issue, identity: issueIdentities[ObjectIdentifier(issue)]) {
+                // The audit predicts clipping for these wrapping labels. Clear it
+                // only when every letter is drawn now; the largest-text run
+                // requires the same of each label.
+                if name.hasPrefix("WorkoutNotes_"), issue.auditType == .textClipped,
+                   let label = issueIdentities[ObjectIdentifier(issue)]?.label,
+                   Self.wrappingReviewLabels.contains(label),
+                   (try? isReviewLabelFullyDrawn(label)) == true {
+                    return false
+                }
+                if shouldIgnoreVerifiedAddPhotoClipping(issue) {
+                    return false
+                }
+                if shouldIgnoreVerifiedAddSetClipping(issue) {
                     return false
                 }
                 if shouldIgnoreVerifiedExercisePickerTextClipping(issue) {
@@ -690,6 +764,38 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
         }
     }
 
+    /// True only for text fully below the top of the pinned bar that also
+    /// reaches 4.5:1 once it is scrolled into the clear.
+    private func textBehindAddBarPasses(identifier: String, label: String, frame: CGRect, auditName: String) -> Bool {
+        let bar = app.buttons["WorkoutEntry.LogSet"]
+        guard bar.exists, frame.minY >= bar.frame.minY - 12 else { return false }
+        let matches = identifier.isEmpty
+            ? app.staticTexts.matching(NSPredicate(format: "label == %@", label))
+            : app.staticTexts.matching(identifier: identifier)
+        guard !(identifier.isEmpty && label.isEmpty), matches.count == 1 else { return false }
+        let text = matches.firstMatch
+        let top = app.navigationBars.firstMatch.frame.maxY + 8, bottom = bar.frame.minY - 12
+        func isClear() -> Bool {
+            text.exists && text.isHittable && text.frame.minY > top && text.frame.maxY < bottom
+        }
+        for _ in 0..<8 where !isClear() {
+            let goesDown = text.exists && text.frame.minY <= top
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: goesDown ? 0.4 : 0.6))
+            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: goesDown ? 0.55 : 0.4))
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.1)
+        }
+        guard isClear() else { return false }
+        let screenshot = XCUIScreen.main.screenshot()
+        let evidence = XCTAttachment(screenshot: screenshot)
+        evidence.name = "\(auditName)_ScrolledClear_\(identifier.isEmpty ? label : identifier)"
+        evidence.lifetime = .keepAlways
+        add(evidence)
+        guard let image = UIImage(data: screenshot.pngRepresentation)?.cgImage, app.frame.width > 0 else { return false }
+        let scale = CGFloat(image.width) / app.frame.width
+        let rect = text.frame.applying(CGAffineTransform(scaleX: scale, y: scale))
+        return (measuredContrastRatio(in: image, rect: rect) ?? 0) >= 4.5
+    }
+
     /// Keeps a review-screen contrast issue unless the rendered pixels show it
     /// is a false report.
     ///
@@ -711,14 +817,17 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
     private static let pixelVerifiedContrastElements: [(type: XCUIElement.ElementType, identifier: String, label: String)] = [
         (.staticText, "", "Your workout"),
         (.button, "TextEntry.EditText", "Edit Text"),
-        (.staticText, "TextEntry.Section.Exercise", "Exercise"),
-        // iOS 27 audit-v2 screenshots: Overview measured 20.65:1 in light
-        // and 16.48:1 in dark; Notification Cancel 20.65:1, Save 12.42:1.
+        // iOS 27 audit-v2 screenshots: Notification Cancel measured 20.65:1,
+        // Save 12.42:1.
         // These are text-only native toolbar buttons, without icons. Recheck
         // actual pixels on every failure; a future low-contrast rendering fails.
-        (.button, "Trends.Details.Overview", "Overview"),
         // The corresponding Details label measured 20.65:1 in audit-v3.
         (.button, "Trends.Details.Toggle", "Details"),
+        // Text-only too: Plans measured 20.7:1 in light and 14.5:1 in dark.
+        (.button, "Saved.Open", "Plans"),
+        // Text-only: 21:1 in light and dark at the largest text size.
+        (.button, "TextEntry.Unparsed.KeepNote.0", "Keep in workout notes"),
+        (.button, "TextEntry.Unparsed.Retry.0", "Try again"),
         (.button, "NotificationEditor.Cancel", "Cancel"),
         (.button, "NotificationEditor.Save", "Save")
     ]
@@ -832,7 +941,9 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
             guard investigated || saveLabel || workoutHeading || nativePlainText || identifiedReviewText || editorPlainText || reviewLibraryGuidance || reviewFooter || reviewTimingLabel else { return true }
             if (reviewLibraryGuidance || reviewTimingLabel) && reviewControl == nil { return true }
             let hitTarget = reviewControl ?? element
-            if nameHasReviewPrefix(auditName), identity.type == .staticText {
+            // Clear of the navigation bar and pinned button before measuring.
+            if nameHasReviewPrefix(auditName),
+               identity.type == .staticText || ["TextEntry.Unparsed.KeepNote.0", "TextEntry.Unparsed.Retry.0"].contains(identity.identifier) {
                 let list = app.collectionViews.firstMatch
                 var lastY: CGFloat?
                 for attempt in 0..<20 {
@@ -1119,31 +1230,27 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
         // iOS 26.5 reports these default-size nodes as "may clip" even though
         // dedicated XXXL UI tests verify that the actions grow and remain hittable.
         if app.descendants(matching: .any).matching(identifier: "Workout.List").firstMatch.exists {
-            return label == "Start Workout" || label == "Edit Workout Plan"
+            return label == "Start Workout" || label == "Edit Weekly Plan"
         }
         return false
     }
 
+    /// The label wraps without a line limit, yet the audit predicts clipping.
+    /// ProgressMediaUITests requires the full label at XXXL. Clear the report
+    /// only while the current rendering also shows every letter.
     @available(iOS 17.0, *)
-    private func shouldIgnoreVerifiedAddSetClipping(_ issue: XCUIAccessibilityAuditIssue, identity: AuditElementIdentity?) -> Bool {
-        if issue.auditType == .textClipped, let identity, identity.type == .staticText {
-            for identifier in ["AddSet.LastTime.Value.Weight", "AddSet.LastTime.Value.Rest", "AddSet.LastTime.LoggedAt"] {
-                let text = app.staticTexts[identifier]
-                if text.exists, text.label == identity.label,
-                   text.frame.insetBy(dx: -1, dy: -1).contains(identity.frame),
-                   identity.frame.insetBy(dx: -1, dy: -1).contains(text.frame),
-                   (try? isAddSetHistoryTextFullyDrawn(identifier: identifier)) == true { return true }
-            }
-        }
-        if issue.auditType == .textClipped, identity?.type == .staticText, identity?.label == "Last time" {
-            // A default-size virtual SwiftUI node repeats this theoretical
-            // report after explicit vertical sizing. Require a fresh full-word
-            // render, with the same check exercised at XXXL by the AddSet test.
-            return (try? isAddSetHistoryHeadingFullyDrawn()) == true
-        }
+    private func shouldIgnoreVerifiedAddPhotoClipping(_ issue: XCUIAccessibilityAuditIssue) -> Bool {
+        guard issue.auditType == .textClipped, let element = issue.element,
+              element.elementType == .staticText, element.label == "Add photo",
+              app.buttons["Calendar.ProgressMedia.Add"].exists else { return false }
+        return (try? isFullTitleDrawn(in: element, title: "Add photo", minimumMargin: 0, padding: 1)) == true
+    }
+
+    @available(iOS 17.0, *)
+    private func shouldIgnoreVerifiedAddSetClipping(_ issue: XCUIAccessibilityAuditIssue) -> Bool {
         guard issue.auditType == .textClipped, let element = issue.element,
               element.elementType == .button,
-              let title = ["AddSet.Cancel": "Cancel", "AddSet.Save": "Save"][element.identifier],
+              let title = ["AddSet.Cancel": "Cancel"][element.identifier],
               element.label == title else { return false }
         // Audit-v13's native Cancel title is fully drawn in its captured default
         // layout. The required XXXL AddSet test also recognizes both complete

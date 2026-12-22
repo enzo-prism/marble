@@ -2,24 +2,22 @@ import SwiftData
 import SwiftUI
 
 struct QuickLogCardView: View {
-    let entry: SetEntry?
+    let entry: SetEntry
     var prBadge: PersonalRecordBadge = []
     var sprintGoal: SprintGoalSnapshot? = nil
     var sprintDetail: SprintRepDetail? = nil
     var bestCue: QuickLogBestCue? = nil
     let onLogAgain: () -> Void
     let onEdit: () -> Void
-    let onLogSet: () -> Void
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: MarbleSpacing.m) {
-            if let entry, entry.modelContext != nil, !entry.isDeleted {
+            // The card can briefly outlive an undone set.
+            if entry.modelContext != nil, !entry.isDeleted {
                 populatedContent(for: entry)
-            } else {
-                emptyContent
             }
         }
         .padding(MarbleSpacing.m)
@@ -43,7 +41,7 @@ struct QuickLogCardView: View {
                         .fixedSize(horizontal: false, vertical: true)
 
                     Text(entry.exercise.name)
-                        .font(MarbleTypography.rowTitle)
+                        .font(MarbleTypography.exerciseName)
                         .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
@@ -53,9 +51,8 @@ struct QuickLogCardView: View {
                     }
 
                     Text(sprintGoal == nil ? summary : "Last rep · \(summary)")
-                        .font(MarbleTypography.rowSubtitle)
-                        .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
-                        .monospacedDigit()
+                        .font(MarbleTypography.setValue)
+                        .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
 
@@ -119,46 +116,6 @@ struct QuickLogCardView: View {
         .font(MarbleTypography.rowMeta.weight(.medium))
         .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
         .monospacedDigit()
-    }
-
-    private var emptyContent: some View {
-        VStack(alignment: .leading, spacing: MarbleSpacing.s) {
-            HStack(alignment: .top, spacing: MarbleSpacing.s) {
-                VStack(alignment: .leading, spacing: MarbleSpacing.xxs) {
-                    Text("Start today")
-                        .font(MarbleTypography.smallLabel)
-                        .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
-                        .textCase(.uppercase)
-                        .lineLimit(nil)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    Text("Log your first set")
-                        .font(MarbleTypography.rowTitle)
-                        .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
-
-                    Text("One quick entry is enough to start your history.")
-                        .font(MarbleTypography.rowSubtitle)
-                        .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                Spacer(minLength: MarbleSpacing.xs)
-
-                ScaledSymbol(systemName: "plus.circle", size: 24, weight: .semibold)
-                    .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
-                    .accessibilityHidden(true)
-            }
-
-            Button {
-                onLogSet()
-            } label: {
-                actionLabel("Log Set", systemImage: "plus")
-            }
-            .buttonStyle(MarbleActionButtonStyle(expandsHorizontally: true, prominence: .primary))
-            .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Log Set")
-        .accessibilityIdentifier("Journal.QuickLog.EmptyLogSet")
-    }
     }
 
     private var logAgainButton: some View {

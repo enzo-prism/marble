@@ -3,6 +3,8 @@ import SwiftUI
 
 struct SetRowView: View {
     let entry: SetEntry
+    /// Off inside an exercise that already shows the name and icon.
+    let showsExercise: Bool
     let prBadge: PersonalRecordBadge
     let sprintGoal: SprintGoalSnapshot?
     /// Tenths-precision companion (V6+ reps); rows without one render the
@@ -33,12 +35,14 @@ struct SetRowView: View {
 
     init(
         entry: SetEntry,
+        showsExercise: Bool = true,
         prBadge: PersonalRecordBadge = [],
         sprintGoal: SprintGoalSnapshot? = nil,
         sprintDetail: SprintRepDetail? = nil,
         accessibilityIdentifier: String? = nil
     ) {
         self.entry = entry
+        self.showsExercise = showsExercise
         self.prBadge = prBadge
         self.sprintGoal = sprintGoal
         self.sprintDetail = sprintDetail
@@ -57,27 +61,30 @@ struct SetRowView: View {
         let row = HStack(alignment: .top, spacing: MarbleLayout.rowSpacing) {
             ExerciseIconView(exercise: entry.exercise, fontSize: 20, frameSize: MarbleLayout.rowIconSize)
                 .environment(\.colorScheme, resolvedScheme)
+                .opacity(showsExercise ? 1 : 0)
+                .frame(maxHeight: showsExercise ? nil : 0)
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: MarbleLayout.rowInnerSpacing) {
-                Text(entry.exercise.name)
-                    .font(MarbleTypography.rowTitle)
-                    .foregroundStyle(Theme.primaryTextColor(for: resolvedScheme))
+                if showsExercise {
+                    Text(entry.exercise.name)
+                        .font(MarbleTypography.exerciseName)
+                        .foregroundStyle(Theme.primaryTextColor(for: resolvedScheme))
+                }
 
                 if !prBadge.isEmpty {
                     PRBadgeLabel(badge: prBadge)
                         .environment(\.colorScheme, resolvedScheme)
                 }
 
-                if let imported = entry.importedWorkout {
+                if showsExercise, let imported = entry.importedWorkout {
                     ImportedOriginBadge(origin: imported.displayOrigin)
                         .environment(\.colorScheme, resolvedScheme)
                 }
 
                 Text(summaryLine)
-                    .font(MarbleTypography.rowSubtitle)
-                    .monospacedDigit()
-                    .foregroundStyle(Theme.secondaryTextColor(for: resolvedScheme))
+                    .font(MarbleTypography.setValue)
+                    .foregroundStyle(Theme.primaryTextColor(for: resolvedScheme))
 
                 if let sprintGoal {
                     SprintGoalStatusLine(

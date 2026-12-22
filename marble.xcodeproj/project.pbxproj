@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		2F9977EB5947FAAD1D0B2900 /* WatchWorkoutMessage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BF30F908E5B9F5674F911EB /* WatchWorkoutMessage.swift */; };
 		2F1D1C3BC13DEEB6ADA271CC /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 684948D6A2863DED15AF9494 /* Foundation.framework */; };
 		37CE2FD9F9BD3D53D48AD405 /* WatchWorkoutMessage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BF30F908E5B9F5674F911EB /* WatchWorkoutMessage.swift */; };
 		42A7D1BF356F41B3AAACF4D6 /* NotificationDelivery.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48A19B4DA77D43FAB3006051 /* NotificationDelivery.swift */; };
@@ -665,6 +666,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				BEEFC0DE0000000000000002 /* RestTimerAttributes.swift in Sources */,
+				2F9977EB5947FAAD1D0B2900 /* WatchWorkoutMessage.swift in Sources */,
 				DA2E118B20514E996407F5A6 /* WorkoutActivityAttributes.swift in Sources */,
 				BEEFC0DE0000000000000025 /* MarbleSharedIntents.swift in Sources */,
 				BEEFC0DE0000000000000023 /* WeeklyGoalWidgetState.swift in Sources */,
@@ -732,11 +734,11 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				"CODE_SIGN_IDENTITY[sdk=watchos*]" = "Apple Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 108;
+				CURRENT_PROJECT_VERSION = 110;
 				DEVELOPMENT_TEAM = L49MKXGVM4;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MarbleWatch/Info.plist;
-				MARKETING_VERSION = 2.8;
+				MARKETING_VERSION = 2.10;
 				PRODUCT_BUNDLE_IDENTIFIER = "Prism.marble$(MARBLE_BUNDLE_SUFFIX).watchkitapp";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "Marble Watch App Store";
@@ -819,12 +821,12 @@
 				CODE_SIGN_ENTITLEMENTS = MarbleShare/MarbleShare.entitlements;
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 108;
+				CURRENT_PROJECT_VERSION = 110;
 				DEVELOPMENT_TEAM = L49MKXGVM4;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MarbleShare/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 2.8;
+				MARKETING_VERSION = 2.10;
 				PRODUCT_BUNDLE_IDENTIFIER = "Prism.marble$(MARBLE_BUNDLE_SUFFIX).MarbleShare";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "Marble Share App Store";
@@ -845,12 +847,12 @@
 				CODE_SIGN_ENTITLEMENTS = MarbleShare/MarbleShare.entitlements;
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 108;
+				CURRENT_PROJECT_VERSION = 110;
 				DEVELOPMENT_TEAM = L49MKXGVM4;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MarbleShare/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 2.8;
+				MARKETING_VERSION = 2.10;
 				PRODUCT_BUNDLE_IDENTIFIER = "Prism.marble$(MARBLE_BUNDLE_SUFFIX).MarbleShare";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "$(MARBLE_SHARE_DEVELOPMENT_PROFILE)";
@@ -886,7 +888,7 @@
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CODE_SIGN_ENTITLEMENTS = MarbleWidgets/MarbleWidgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 108;
+				CURRENT_PROJECT_VERSION = 110;
 				DEVELOPMENT_TEAM = L49MKXGVM4;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MarbleWidgets/Info.plist;
@@ -896,7 +898,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 2.8;
+				MARKETING_VERSION = 2.10;
 				PRODUCT_BUNDLE_IDENTIFIER = "Prism.marble$(MARBLE_BUNDLE_SUFFIX).MarbleWidgets";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "$(MARBLE_WIDGET_DEVELOPMENT_PROFILE)";
@@ -921,7 +923,7 @@
 				CODE_SIGN_ENTITLEMENTS = MarbleWidgets/MarbleWidgets.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 108;
+				CURRENT_PROJECT_VERSION = 110;
 				DEVELOPMENT_TEAM = L49MKXGVM4;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MarbleWidgets/Info.plist;
@@ -931,7 +933,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 2.8;
+				MARKETING_VERSION = 2.10;
 				PRODUCT_BUNDLE_IDENTIFIER = "Prism.marble$(MARBLE_BUNDLE_SUFFIX).MarbleWidgets";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "Prism marble MarbleWidgets App Store build 48 2026-07-24";
@@ -1076,7 +1078,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = marble.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 108;
+				CURRENT_PROJECT_VERSION = 110;
 				DEVELOPMENT_TEAM = L49MKXGVM4;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -1097,7 +1099,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.8;
+				MARKETING_VERSION = 2.10;
 				PRODUCT_BUNDLE_IDENTIFIER = "Prism.marble$(MARBLE_BUNDLE_SUFFIX)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "$(MARBLE_DEVELOPMENT_PROFILE)";
@@ -1120,7 +1122,7 @@
 				CODE_SIGN_ENTITLEMENTS = marble.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 108;
+				CURRENT_PROJECT_VERSION = 110;
 				DEVELOPMENT_TEAM = L49MKXGVM4;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -1141,7 +1143,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.8;
+				MARKETING_VERSION = 2.10;
 				PRODUCT_BUNDLE_IDENTIFIER = "Prism.marble$(MARBLE_BUNDLE_SUFFIX)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "Prism marble App Store build 48 2026-07-24";
@@ -1163,11 +1165,11 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				"CODE_SIGN_IDENTITY[sdk=watchos*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 108;
+				CURRENT_PROJECT_VERSION = 110;
 				DEVELOPMENT_TEAM = L49MKXGVM4;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MarbleWatch/Info.plist;
-				MARKETING_VERSION = 2.8;
+				MARKETING_VERSION = 2.10;
 				PRODUCT_BUNDLE_IDENTIFIER = "Prism.marble$(MARBLE_BUNDLE_SUFFIX).watchkitapp";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "$(MARBLE_WATCH_DEVELOPMENT_PROFILE)";

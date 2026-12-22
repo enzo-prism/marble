@@ -186,6 +186,9 @@ final class DraftResumeUITests: MarbleUITestCase {
         editor.typeText("Yesterday: Push\nBench Press 1x8 @ 185 lb")
         dismissKeyboardIfPresent()
         forceTap(waitForIdentifier("TextEntry.Preview", timeout: 8))
+        // One line per exercise; tapping it opens the fields.
+        let exercise = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'TextEntry.ExerciseSummary.'")).firstMatch
+        waitFor(exercise, timeout: 10)
         let date = app.descendants(matching: .any).matching(identifier: "TextEntry.Date").firstMatch
         scrollToElement(date, in: app.collectionViews.firstMatch)
         waitFor(date, timeout: 10)
@@ -193,6 +196,8 @@ final class DraftResumeUITests: MarbleUITestCase {
         waitFor(dateButton)
         let reviewedDate = try XCTUnwrap(dateButton.value as? String)
         XCTAssertFalse(reviewedDate.isEmpty)
+        scrollToElement(exercise, in: app.collectionViews.firstMatch)
+        forceTap(exercise)
         let weight = app.textFields.matching(NSPredicate(format: "identifier BEGINSWITH 'TextEntry.Set.Weight.'")).firstMatch
         scrollToElement(weight, in: app.collectionViews.firstMatch)
         waitFor(weight, timeout: 8)
@@ -208,6 +213,8 @@ final class DraftResumeUITests: MarbleUITestCase {
         scrollToElement(restoredDate, in: app.collectionViews.firstMatch)
         waitFor(restoredDate, timeout: 8)
         XCTAssertEqual(restoredDate.buttons.firstMatch.value as? String, reviewedDate)
+        scrollToElement(exercise, in: app.collectionViews.firstMatch)
+        forceTap(exercise)
         let restoredWeight = app.textFields[weightID]
         scrollToElement(restoredWeight, in: app.collectionViews.firstMatch)
         XCTAssertEqual(restoredWeight.value as? String, "195")

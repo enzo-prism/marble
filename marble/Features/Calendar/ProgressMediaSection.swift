@@ -39,6 +39,7 @@ struct ProgressMediaSection: View {
     var body: some View {
         Section {
             progressMediaControls
+                .listRowSeparator(.hidden)
                 .listRowBackground(Theme.backgroundColor(for: colorScheme))
                 .marbleRowInsets()
 
@@ -126,7 +127,9 @@ struct ProgressMediaSection: View {
             matching: .any(of: [.images, .videos]),
             preferredItemEncoding: .automatic
         ) {
-            Image(systemName: "plus")
+            Label(expandsHorizontally ? "Add photo" : "Add", systemImage: "camera")
+                .lineLimit(nil)
+                .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: expandsHorizontally ? .infinity : nil)
                 .accessibilityHidden(true)
         }

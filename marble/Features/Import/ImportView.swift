@@ -107,7 +107,7 @@ struct ImportView: View {
                     .listRowBackground(Theme.backgroundColor(for: colorScheme))
                 }
                 if importHistory.count > 5 {
-                    Text("and \(importHistory.count - 5) more in your journal")
+                    Text("and \(importHistory.count - 5) more in your log")
                         .font(MarbleTypography.caption)
                         .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
                         .marbleRowInsets()

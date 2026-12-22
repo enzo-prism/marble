@@ -450,6 +450,7 @@ final class MarbleBackupTests: MarbleTestCase {
         day.plannedSets = [PlannedSet(order: 0, exercise: exercise, day: day)]
         plan.days = [day]
         source.insert(plan)
+        source.insert(PlannedSetTarget(plannedSetID: day.plannedSets[0].id, sets: 3, reps: 5))
         source.insert(SprintPrescription(
             exerciseID: exercise.id,
             distance: 150,
@@ -497,6 +498,8 @@ final class MarbleBackupTests: MarbleTestCase {
         source.insert(try SavedWorkout(draft: ParsedWorkoutDraft(title: "Strength", exercises: [
             ParsedExerciseDraft(name: "Squat", sets: [ParsedSetDraft(reps: 3)])
         ]), createdAt: now))
+        source.insert(try WorkoutPrescription(sessionID: training.id, draft: ParsedWorkoutDraft(title: "Planned",
+            exercises: [ParsedExerciseDraft(name: "Squat", sets: [ParsedSetDraft(reps: 3), ParsedSetDraft(reps: 8)])])))
         source.insert(WorkoutTrainingPlan(sessionID: training.id, sourceSetIDs: [entry.id, noteTarget.id]))
         try source.save()
 
@@ -511,6 +514,7 @@ final class MarbleBackupTests: MarbleTestCase {
         // instance above, and add its payload location here — this map and the
         // schema must always cover exactly the same set of entities.
         let payloadCounts: [String: Int] = [
+            "WorkoutPrescription": records("prescriptions").count,
             "WorkoutTrainingPlan": records("trainingPlans").count,
             "SavedWorkout": records("savedWorkouts").count,
             "NoteTrainingTarget": records("noteTargets").count,
@@ -522,6 +526,7 @@ final class MarbleBackupTests: MarbleTestCase {
             "SplitPlan": records("plans").count,
             "SplitDay": dayRecords.count,
             "PlannedSet": plannedSetRecords.count,
+            "PlannedSetTarget": records("plannedTargets").count,
             "SprintPrescription": records("sprintPrescriptions").count,
             "SprintGoalSnapshot": records("sprintGoalSnapshots").count,
             "SprintVariant": records("sprintVariants").count,
@@ -550,7 +555,7 @@ final class MarbleBackupTests: MarbleTestCase {
         // seeding and the map above are both forgotten. When adding a model,
         // update BOTH the backup (makeDocument / validate / restore) AND this
         // test — the count, the map, and the seeded instance.
-        XCTAssertEqual(currentSchema.models.count, 19)
+        XCTAssertEqual(currentSchema.models.count, 21)
     }
 
     // MARK: - Import ledger, progress media metadata, custom notifications

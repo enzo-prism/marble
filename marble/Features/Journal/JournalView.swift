@@ -27,6 +27,14 @@ struct JournalView: View {
     @Query(LatestUpdateQueries.setEntry)
     private var latestUpdatedEntries: [SetEntry]
 
+    @Query(sort: \WorkoutSession.startedAt, order: .reverse)
+    private var sessions: [WorkoutSession]
+
+    @Query(LatestUpdateQueries.workoutSession)
+    private var latestUpdatedSessions: [WorkoutSession]
+
+    /// Exercises whose individual sets are showing.
+    @State private var openRows: Set<String> = []
     @State private var toast: ToastData?
     @State private var pendingUndo: SetEntrySnapshot?
     @State private var quickLogUndoID: UUID?
@@ -48,36 +56,24 @@ struct JournalView: View {
                         .listRowSeparator(.hidden)
                         .listRowBackground(Theme.backgroundColor(for: colorScheme))
                         .marbleRowInsets()
-                    NavigationLink {
-                        WorkoutHistoryView()
-                    } label: {
-                        Label("Workout History", systemImage: "clock.arrow.circlepath")
-                            .font(MarbleTypography.body)
-                            .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
-                            .padding(.vertical, MarbleSpacing.xxs)
+                }
+
+                if let latest = entries.first {
+                    Section {
+                        QuickLogCardView(
+                            entry: latest,
+                            prBadge: derived.prBadges[latest.id] ?? [],
+                            sprintGoal: derived.sprintGoals[latest.id],
+                            sprintDetail: derived.sprintDetails[latest.id],
+                            bestCue: derived.quickLogBestCue,
+                            onLogAgain: { quickLogAgain() },
+                            onEdit: { openEdit() }
+                        )
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Theme.backgroundColor(for: colorScheme))
+                        .marbleRowInsets()
                     }
-                    .accessibilityIdentifier("Journal.WorkoutHistory")
-                    .listRowBackground(Theme.backgroundColor(for: colorScheme))
-                    .marbleRowInsets()
-                }
-
-                Section {
-                    QuickLogCardView(
-                        entry: entries.first,
-                        prBadge: entries.first.flatMap { derived.prBadges[$0.id] } ?? [],
-                        sprintGoal: entries.first.flatMap { derived.sprintGoals[$0.id] },
-                        sprintDetail: entries.first.flatMap { derived.sprintDetails[$0.id] },
-                        bestCue: derived.quickLogBestCue,
-                        onLogAgain: { quickLogAgain() },
-                        onEdit: { openEdit() },
-                        onLogSet: { quickLog.open() }
-                    )
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(Theme.backgroundColor(for: colorScheme))
-                    .marbleRowInsets()
-                }
-
-                if entries.isEmpty {
+                } else {
                     StartChecklistCard(
                         hasLoggedSet: !entries.isEmpty,
                         hasImportedWorkout: !importedWorkouts.isEmpty,
@@ -92,15 +88,11 @@ struct JournalView: View {
                 }
                 ForEach(derived.sections) { section in
                     Section {
-                        ForEach(section.entries) { entry in
-                            JournalRow(
-                                entry: entry,
-                                prBadge: derived.prBadges[entry.id] ?? [],
-                                sprintGoal: derived.sprintGoals[entry.id],
-                                sprintDetail: derived.sprintDetails[entry.id],
-                                onDuplicate: { duplicate(entry) },
-                                onDelete: { delete(entry) }
-                            )
+                        ForEach(section.blocks) { block in
+                            blockHeader(block, in: section)
+                            ForEach(block.exercises) { row in
+                                exerciseRows(row, derived: derived)
+                            }
                         }
                     } header: {
                         SectionHeaderView(title: DateHelper.dayLabel(for: section.day, now: activeDay))
@@ -119,6 +111,16 @@ struct JournalView: View {
             .navigationBarTitleDisplayMode(.inline)
             .navigationBarGlassBackground()
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    NavigationLink {
+                        WorkoutHistoryView()
+                    } label: {
+                        Image(systemName: "magnifyingglass")
+                    }
+                    .accessibilityLabel("Find workouts")
+                    .accessibilityIdentifier("Journal.WorkoutHistory")
+                }
+
                 // The zoom source lives on the ToolbarItem (not the button) —
                 // the canonical placement for toolbar-to-sheet morphs.
                 ToolbarItem(placement: .topBarTrailing) {
@@ -186,11 +188,63 @@ struct JournalView: View {
         }
     }
 
+    @ViewBuilder private func blockHeader(_ block: LogDaySection.Block, in section: LogDaySection) -> some View {
+        if let session = block.session {
+            NavigationLink {
+                WorkoutSessionDetailView(session: session)
+            } label: {
+                LogWorkoutHeader(session: session, setCount: block.setCount)
+            }
+            .accessibilityIdentifier("Log.Workout.\(session.id.uuidString)")
+            .listRowBackground(Theme.backgroundColor(for: colorScheme))
+            .marbleRowInsets()
+        } else if section.blocks.count > 1 {
+            Text("Other sets")
+                .font(MarbleTypography.heading)
+                .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
+                .accessibilityAddTraits(.isHeader)
+                .listRowBackground(Theme.backgroundColor(for: colorScheme))
+                .marbleRowInsets()
+        }
+    }
+
+    /// A single set is its own row. Several fold into one line that opens.
+    @ViewBuilder private func exerciseRows(_ row: LogDaySection.ExerciseRow, derived: JournalDerived) -> some View {
+        let entries = row.group.entries
+        let folds = entries.count > 1
+        if folds {
+            let badge = entries.reduce(into: PersonalRecordBadge()) { $0.formUnion(derived.prBadges[$1.id] ?? []) }
+            LogExerciseRow(group: row.group, summary: row.group.summary(sprintDetails: derived.sprintDetails),
+                           prBadge: badge, isOpen: openRows.contains(row.id)) {
+                if openRows.remove(row.id) == nil { openRows.insert(row.id) }
+            }
+        }
+        if !folds || openRows.contains(row.id) {
+            ForEach(entries) { entry in
+                JournalRow(
+                    entry: entry,
+                    showsExercise: !folds,
+                    prBadge: derived.prBadges[entry.id] ?? [],
+                    sprintGoal: derived.sprintGoals[entry.id],
+                    sprintDetail: derived.sprintDetails[entry.id],
+                    onDuplicate: {
+                        // Show the copy, which would otherwise fold away.
+                        openRows.insert(row.id)
+                        duplicate(entry)
+                    },
+                    onDelete: { delete(entry) }
+                )
+            }
+        }
+    }
+
     private var derived: JournalDerived {
         let latestEntry = entries.first
         let signature = JournalSectionsSignature(
             count: entries.count,
             latestUpdate: latestUpdatedEntries.first?.updatedAt ?? .distantPast,
+            sessionCount: sessions.count,
+            latestSessionUpdate: latestUpdatedSessions.first?.updatedAt ?? .distantPast,
             sprintGoalCount: sprintGoalSnapshots.count,
             sprintDetailCount: sprintRepDetails.count,
             latestEntryID: latestEntry?.id,
@@ -201,14 +255,7 @@ struct JournalView: View {
         return derivedMemo.value(for: signature) {
             let interval = HistoryPerformance.signposter.beginInterval("Journal derivation")
             defer { HistoryPerformance.signposter.endInterval("Journal derivation", interval) }
-            // entries arrive sorted newest-first from the query, so grouping
-            // preserves the in-day order without a per-day re-sort.
-            let grouped = Dictionary(grouping: entries) { entry in
-                DateHelper.startOfDay(for: entry.performedAt)
-            }
-            let sections = grouped.keys.sorted(by: >).map { day in
-                JournalDaySection(day: day, entries: grouped[day] ?? [])
-            }
+            let sections = LogDaySection.make(entries: entries, sessions: sessions)
             let sprintGoals = Dictionary(
                 sprintGoalSnapshots.map { ($0.setEntryID, $0) },
                 uniquingKeysWith: { first, _ in first }
@@ -345,17 +392,10 @@ struct JournalView: View {
     }
 }
 
-private struct JournalDaySection: Identifiable {
-    let day: Date
-    let entries: [SetEntry]
-
-    var id: Date { day }
-}
-
 /// Memoized journal derivations: day-grouped sections plus the map of which
 /// sets are personal records, keyed by `SetEntry.id`.
 private struct JournalDerived {
-    let sections: [JournalDaySection]
+    let sections: [LogDaySection]
     let prBadges: [UUID: PersonalRecordBadge]
     let sprintGoals: [UUID: SprintGoalSnapshot]
     let sprintDetails: [UUID: SprintRepDetail]
@@ -367,6 +407,8 @@ private struct JournalDerived {
 private struct JournalSectionsSignature: Equatable {
     let count: Int
     let latestUpdate: Date
+    let sessionCount: Int
+    let latestSessionUpdate: Date
     let sprintGoalCount: Int
     let sprintDetailCount: Int
     let latestEntryID: UUID?
@@ -375,8 +417,94 @@ private struct JournalSectionsSignature: Equatable {
     let latestResistanceTrackingStyle: ResistanceTrackingStyle?
 }
 
+/// Opens the whole workout; the rows under it are its exercises.
+private struct LogWorkoutHeader: View {
+    let session: WorkoutSession
+    let setCount: Int
+
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MarbleSpacing.xxxs) {
+            Text(session.displayTitle)
+                .font(MarbleTypography.heading)
+                .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
+            Text(detail)
+                .font(MarbleTypography.rowSubtitle)
+                .monospacedDigit()
+                .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.top, MarbleSpacing.xxxs)
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("Open workout")
+    }
+
+    private var detail: String {
+        let sets = "\(setCount) \(setCount == 1 ? "set" : "sets")"
+        let status = session.isActive ? "In progress" : session.recordedDurationText
+        return [sets, status].compactMap { $0 }.joined(separator: " · ")
+    }
+}
+
+private struct LogExerciseRow: View {
+    let group: ExerciseSetGroup
+    let summary: String
+    let prBadge: PersonalRecordBadge
+    let isOpen: Bool
+    let onToggle: () -> Void
+
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        if let first = group.entries.first, first.modelContext != nil, !first.isDeleted {
+            Button(action: onToggle) {
+                HStack(alignment: .top, spacing: MarbleLayout.rowSpacing) {
+                    ExerciseIconView(exercise: group.exercise, fontSize: 20, frameSize: MarbleLayout.rowIconSize)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: MarbleLayout.rowInnerSpacing) {
+                        Text(group.exercise.name)
+                            .font(MarbleTypography.exerciseName)
+                        if !prBadge.isEmpty { PRBadgeLabel(badge: prBadge) }
+                        if let imported = first.importedWorkout {
+                            ImportedOriginBadge(origin: imported.displayOrigin)
+                        }
+                        Text(summary)
+                            .font(MarbleTypography.setValue)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: MarbleSpacing.xs)
+                    Image(systemName: "chevron.down")
+                        .font(MarbleTypography.rowSubtitle.weight(.semibold))
+                        .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
+                        .rotationEffect(.degrees(isOpen ? 180 : 0))
+                        .padding(.top, MarbleSpacing.xxxs)
+                }
+                .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
+                .padding(.vertical, MarbleSpacing.xxxs)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityLabel(label)
+            .accessibilityValue(isOpen ? "Sets shown" : "Sets hidden")
+            .accessibilityHint(isOpen ? "Hides each set" : "Shows each set")
+            .accessibilityIdentifier("Log.Exercise.\(first.id.uuidString)")
+            .listRowBackground(Theme.backgroundColor(for: colorScheme))
+            .marbleRowInsets()
+        }
+    }
+
+    private var label: String {
+        let prefix = prBadge.isEmpty ? "" : "\(prBadge.accessibilityDescription). "
+        return "\(prefix)\(group.exercise.name), \(group.entries.count) sets, \(summary)"
+    }
+}
+
 private struct JournalRow: View {
     let entry: SetEntry
+    let showsExercise: Bool
     let prBadge: PersonalRecordBadge
     let sprintGoal: SprintGoalSnapshot?
     let sprintDetail: SprintRepDetail?
@@ -398,6 +526,7 @@ private struct JournalRow: View {
         return NavigationLink(value: id) {
             SetRowView(
                 entry: entry,
+                showsExercise: showsExercise,
                 prBadge: prBadge,
                 sprintGoal: sprintGoal,
                 sprintDetail: sprintDetail,
@@ -461,7 +590,7 @@ private struct StartChecklistCard: View {
             VStack(alignment: .leading, spacing: MarbleSpacing.xs) {
                 StartChecklistItem(title: "Log a set", isComplete: hasLoggedSet)
                 StartChecklistItem(title: "Import workouts", isComplete: hasImportedWorkout)
-                StartChecklistItem(title: "Create a split", isComplete: hasSplit)
+                StartChecklistItem(title: "Create a weekly plan", isComplete: hasSplit)
             }
 
             actionButtons
@@ -473,7 +602,7 @@ private struct StartChecklistCard: View {
 
     @ViewBuilder
     private var actionButtons: some View {
-        if dynamicTypeSize.isAccessibilitySize {
+        if dynamicTypeSize >= .xLarge {
             VStack(spacing: MarbleSpacing.xs) {
                 logButton
                 importButton
@@ -485,6 +614,7 @@ private struct StartChecklistCard: View {
                 importButton
                 splitButton
             }
+            .labelStyle(.titleOnly)
         }
     }
 
@@ -508,7 +638,7 @@ private struct StartChecklistCard: View {
 
     private var splitButton: some View {
         Button(action: onCreateSplit) {
-            Label("Split", systemImage: "list.bullet.clipboard")
+            Label("Plan", systemImage: "list.bullet.clipboard")
                 .frame(maxWidth: .infinity)
         }
         .buttonStyle(MarbleActionButtonStyle(expandsHorizontally: true))

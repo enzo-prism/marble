@@ -16,6 +16,7 @@ struct SplitDayEditorView: View {
     @State private var showExercisePicker = false
     @State private var selectedExercise: Exercise?
     @State private var loggingExercise: Exercise?
+    @State private var targetedSet: PlannedSet?
 
     var body: some View {
         List {
@@ -32,15 +33,23 @@ struct SplitDayEditorView: View {
                     .accessibilityIdentifier("SplitDayEditor.EmptyState")
                 } else {
                     ForEach(orderedPlannedSets) { plannedSet in
-                        Button {
-                            openLog(for: plannedSet)
-                        } label: {
-                            PlannedSetRowView(plannedSet: plannedSet)
+                        HStack(spacing: MarbleSpacing.s) {
+                            Button {
+                                openLog(for: plannedSet)
+                            } label: {
+                                PlannedSetRowView(plannedSet: plannedSet)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityHint("Logs a set of this exercise")
+                            .accessibilityIdentifier(plannedSetIdentifier(plannedSet))
+                            Button("Target") { targetedSet = plannedSet }
+                                .buttonStyle(MarbleActionButtonStyle())
+                                .accessibilityLabel("Edit target for \(plannedSet.exercise.name)")
+                                .accessibilityIdentifier(plannedSetIdentifier(plannedSet) + ".Target")
                         }
-                        .buttonStyle(.plain)
                         .listRowBackground(Theme.backgroundColor(for: colorScheme))
                         .marbleRowInsets()
-                        .accessibilityIdentifier(plannedSetIdentifier(plannedSet))
                         .swipeActions {
                             Button(role: .destructive) {
                                 delete(plannedSet)
@@ -142,6 +151,11 @@ struct SplitDayEditorView: View {
             .presentationDragIndicator(.visible)
             .sheetGlassBackground()
         }
+        .sheet(item: $targetedSet) { plannedSet in
+            PlannedSetTargetEditor(plannedSet: plannedSet)
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+        }
         // The item supplies the content and presentation in the same update;
         // a separate Boolean can present before the captured exercise updates.
         .sheet(item: $loggingExercise) { exercise in
@@ -185,6 +199,7 @@ struct SplitDayEditorView: View {
         showNotes = false
         day.title = ""
         day.notes = nil
+        PlannedSetTarget.remove(for: day.plannedSets.map(\.id), in: modelContext)
         day.plannedSets.forEach { modelContext.delete($0) }
         day.plannedSets = []
         let now = AppEnvironment.now
@@ -217,6 +232,7 @@ struct SplitDayEditorView: View {
         if let index = day.plannedSets.firstIndex(where: { $0.id == plannedSet.id }) {
             day.plannedSets.remove(at: index)
         }
+        PlannedSetTarget.remove(for: [plannedSet.id], in: modelContext)
         modelContext.delete(plannedSet)
         let now = AppEnvironment.now
         day.updatedAt = now
@@ -231,7 +247,7 @@ struct SplitDayEditorView: View {
     private var logContext: QuickLogContext {
         let title = day.title.trimmingCharacters(in: .whitespacesAndNewlines)
         let source = title.isEmpty ? day.weekday.displayName : "\(day.weekday.displayName) · \(title)"
-        return QuickLogContext(title: "Split", source: source)
+        return QuickLogContext(title: "Weekly plan", source: source)
     }
 
     private func plannedSetIdentifier(_ plannedSet: PlannedSet) -> String {

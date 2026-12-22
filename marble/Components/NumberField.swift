@@ -5,6 +5,9 @@ struct OptionalNumberField: View {
     let formatter: NumberFormatter
     @Binding var value: Double?
     var accessibilityIdentifier: String?
+    var valueFont: Font = MarbleTypography.body
+    /// Room for a control laid over the field's trailing edge.
+    var trailingInset: CGFloat = 0
 
     var body: some View {
         // Grouping separators must never reach an editable field: the setter
@@ -32,7 +35,8 @@ struct OptionalNumberField: View {
             }
         ))
         .keyboardType(.decimalPad)
-        .monospacedDigit()
+        .font(valueFont.monospacedDigit())
+        .padding(.trailing, trailingInset)
         .marbleFieldStyle()
 
         if let accessibilityIdentifier {
@@ -47,6 +51,7 @@ struct OptionalIntegerField: View {
     let title: String
     @Binding var value: Int?
     var accessibilityIdentifier: String?
+    var valueFont: Font = MarbleTypography.body
 
     var body: some View {
         let field = TextField(title, text: Binding(
@@ -63,7 +68,7 @@ struct OptionalIntegerField: View {
             }
         ))
         .keyboardType(.numberPad)
-        .monospacedDigit()
+        .font(valueFont.monospacedDigit())
         .marbleFieldStyle()
 
         if let accessibilityIdentifier {

@@ -202,29 +202,13 @@ class MarbleUITestCase: XCTestCase {
         return try isFullTitleDrawn(in: button, title: title)
     }
 
-    func isAddSetHistoryHeadingFullyDrawn() throws -> Bool {
-        let heading = app.staticTexts["AddSet.LastTimeHeading"]
+    /// The one-line "Last time" answer under the exercise name.
+    func isAddSetHistoryFullyDrawn() throws -> Bool {
+        let text = app.staticTexts["AddSet.LastTime"]
         guard app.navigationBars["Log Set"].exists,
-              heading.exists, heading.label == "Last time", heading.isHittable,
-              unobscuredFrame().contains(heading.frame) else { return false }
-        return try isFullTitleDrawn(in: heading, title: "Last time")
-    }
-
-    func isAddSetHistoryTextFullyDrawn(identifier: String) throws -> Bool {
-        guard ["AddSet.LastTime.Value.Weight", "AddSet.LastTime.Value.Rest", "AddSet.LastTime.LoggedAt"].contains(identifier),
-              app.navigationBars["Log Set"].exists else { return false }
-        let text = app.staticTexts[identifier]
-        let card = app.descendants(matching: .any).matching(identifier: "AddSet.LastTime").firstMatch
-        guard text.exists, text.isHittable, card.exists, !text.label.isEmpty,
-              card.frame.insetBy(dx: -1, dy: -1).contains(text.frame),
+              text.exists, text.isHittable, !text.label.isEmpty,
               unobscuredFrame().contains(text.frame) else { return false }
-        if try isFullTitleDrawn(in: text, title: text.label, minimumMargin: 0) { return true }
-        // Vision identified the full “185 lb” string but projected its left edge
-        // 1.03 px outside the crop. Recheck in a fresh screen capture with a
-        // one-point border, only when the whole border lies inside the card.
-        let capture = text.frame.insetBy(dx: -1, dy: -1)
-        guard card.frame.contains(capture), unobscuredFrame().contains(capture) else { return false }
-        return try isFullTitleDrawn(in: text, title: text.label, minimumMargin: 0, padding: 1)
+        return try isFullTitleDrawn(in: text, title: text.label, minimumMargin: 0)
     }
 
     func isFullTitleDrawn(in element: XCUIElement, title: String, minimumMargin: CGFloat = 0.01, padding: CGFloat = 0) throws -> Bool {
@@ -378,6 +362,18 @@ class MarbleUITestCase: XCTestCase {
         }
     }
 
+    /// Reads down a long lazy list in short steps without momentum. At the
+    /// largest text sizes a full swipe can jump past a row, and scrolling back
+    /// lets the list unload it.
+    func scrollDownInSteps(to element: XCUIElement, maxSteps: Int = 20) {
+        for _ in 0..<maxSteps {
+            if element.exists, element.isHittable { return }
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.1)
+        }
+    }
+
     private func unobscuredFrame(in container: XCUIElement? = nil) -> CGRect {
         var frame = container?.frame.intersection(app.frame) ?? app.frame
 
@@ -512,11 +508,6 @@ class MarbleUITestCase: XCTestCase {
         file: StaticString = #file,
         line: UInt = #line
     ) -> XCUIElement {
-        let navSaveButton = app.navigationBars.buttons["AddSet.Save"]
-        if navSaveButton.waitForExistence(timeout: timeout) {
-            return navSaveButton
-        }
-
         let saveButton = app.descendants(matching: .any).matching(identifier: "AddSet.SaveAndNext").firstMatch
         if saveButton.exists {
             return saveButton
@@ -572,7 +563,9 @@ class MarbleUITestCase: XCTestCase {
             // Rounded SwiftUI text-field bounds include a non-editable border.
             // The former 98% edge tap could hit that border and dismiss focus
             // immediately before typing (observed in the live PR weight flow).
-            element.coordinate(withNormalizedOffset: CGVector(dx: 0.90, dy: 0.5)).tap()
+            // The logger's weight field also ends in its unit menu.
+            let edge = element.identifier == "AddSet.Weight" ? 0.70 : 0.90
+            element.coordinate(withNormalizedOffset: CGVector(dx: edge, dy: 0.5)).tap()
             XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5),
                           "Editing an existing value must keep the keyboard open")
             let deleteString = String(repeating: XCUIKeyboardKey.delete.rawValue, count: value.count + 2)
@@ -581,27 +574,10 @@ class MarbleUITestCase: XCTestCase {
         element.typeText(text)
     }
 
-    func setSliderValue(_ identifier: String, value: Double, range: ClosedRange<Double>, file: StaticString = #file, line: UInt = #line) {
-        let normalized = (value - range.lowerBound) / (range.upperBound - range.lowerBound)
-        let clamped = min(max(normalized, 0), 1)
-
-        let slider = app.sliders[identifier]
-        if slider.waitForExistence(timeout: 5) {
-            if !slider.isHittable {
-                app.swipeUp()
-            }
-            slider.adjust(toNormalizedSliderPosition: clamped)
-            return
-        }
-
-        let fallback = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
-        XCTAssertTrue(fallback.waitForExistence(timeout: 5), file: file, line: line)
-        if !fallback.isHittable {
-            app.swipeUp()
-        }
-        let start = fallback.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5))
-        let end = fallback.coordinate(withNormalizedOffset: CGVector(dx: min(max(clamped, 0.05), 0.95), dy: 0.5))
-        start.press(forDuration: 0.01, thenDragTo: end)
+    func setReps(_ value: Int) {
+        let field = revealAddSetTextInput("AddSet.Reps")
+        clearAndType(field, text: "\(value)")
+        dismissKeyboardIfPresent()
     }
 
     func textInput(_ identifier: String) -> XCUIElement {
@@ -714,6 +690,12 @@ class MarbleUITestCase: XCTestCase {
 
     func dismissSheet() {
         if app.navigationBars["Log Set"].exists {
+            // The logger stays open after each set; Done closes it.
+            let done = app.navigationBars.buttons["AddSet.Done"]
+            if done.exists {
+                forceTap(done)
+                return
+            }
             app.navigationBars["Log Set"].swipeDown()
             if app.navigationBars["Log Set"].exists {
                 app.swipeDown()

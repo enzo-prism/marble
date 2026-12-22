@@ -15,6 +15,29 @@ enum SetLogging {
         return duplicate
     }
 
+    /// Takes back one set logged moments ago. A guided plan steps back with it.
+    @MainActor
+    static func undo(_ id: UUID, in session: WorkoutSession?, context: ModelContext) -> Bool {
+        do {
+            if let session, session.isActive, let plan = try GuidedWorkout.plan(for: session.id, in: context),
+               plan.lastConfirmedID == id, plan.lastActionIndex == plan.cursor - 1 {
+                try plan.undoLastAction(in: session, context: context)
+                return true
+            }
+            guard let entry = try context.fetch(FetchDescriptor<SetEntry>(predicate: #Predicate { $0.id == id })).first else {
+                return true
+            }
+            try WorkoutCommands.removeLoggedSet(entry, from: session, in: context)
+        } catch {
+            context.rollback()
+            return false
+        }
+        guard context.saveOrRollback() else { return false }
+        RestActivityController.shared.cancelRest(startedBy: id)
+        Task { await WorkoutActivityController.refresh() }
+        return true
+    }
+
     static func copySprintMetadata(
         from source: SetEntry,
         to destination: SetEntry,

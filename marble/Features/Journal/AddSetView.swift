@@ -51,6 +51,9 @@ struct AddSetView: View {
     @State private var showSaveError = false
     @State private var showMissingExercise = false
     @State private var lastEntry: SetEntry?
+    @State private var lastTimeText: String?
+    @State private var recentReps: [Int] = []
+    @State private var asksForUnit = false
     @State private var personalRecords: ExercisePersonalRecords?
     @State private var sprintSequenceCompleted = 0
     /// Which of the exercise's sprint variants this sequence is running.
@@ -70,7 +73,7 @@ struct AddSetView: View {
     @State private var progressionHintText: String?
     private let context: QuickLogContext?
     private let activeSession: WorkoutSession?
-    private let repsRange: ClosedRange<Int> = 1...20
+    private static let maximumReps = 1_000
     private let defaultRepsValue: Int = 10
 
     init(
@@ -115,6 +118,8 @@ struct AddSetView: View {
                     SprintSequenceSummaryView(variant: variant, outcomes: sequenceOutcomes)
                 } else {
                 List {
+                // Default rows turn grey in a dark sheet.
+                Group {
                     Section {
                         NavigationLink {
                             ExercisePickerView(selectedExercise: exerciseSelection)
@@ -124,6 +129,11 @@ struct AddSetView: View {
                         }
                         .accessibilityIdentifier("AddSet.ExercisePicker")
                         .accessibilityValue(selectedExerciseSnapshot?.name ?? "Select")
+                        .listRowSeparator(selectedExerciseSnapshot == nil ? .automatic : .hidden)
+
+                        if selectedExerciseSnapshot != nil {
+                            lastTimeRow
+                        }
 
                         if let context {
                             sessionContextRow(context)
@@ -161,31 +171,21 @@ struct AddSetView: View {
 
                             if shouldCaptureWeight(for: exercise.metrics) {
                                 VStack(alignment: .leading, spacing: MarbleSpacing.xs) {
-                                    let layout = dynamicTypeSize.isAccessibilitySize
-                                        ? AnyLayout(VStackLayout()) : AnyLayout(HStackLayout())
-                                    layout {
-                                        Picker("Unit", selection: $weightUnit) {
-                                            ForEach(WeightUnit.allCases) { unit in
-                                                Text(unit.symbol).tag(unit)
-                                            }
-                                        }
-                                        .pickerStyle(.segmented)
-                                        .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? .infinity : 112)
-                                        .tint(Theme.dividerColor(for: colorScheme))
-                                        .accessibilityIdentifier("AddSet.WeightUnit")
-                                        HStack(spacing: MarbleSpacing.xxs) {
-                                            adjustButton(.weight, increase: false, enabled: (weight ?? 0) >= weightStep)
-                                            OptionalNumberField(
-                                                title: exercise.weightInputTitle,
-                                                formatter: Formatters.weight,
-                                                value: $weight,
-                                                accessibilityIdentifier: "AddSet.Weight"
-                                            )
-                                            .multilineTextAlignment(.center)
-                                            .accessibilityLabel(exercise.weightInputTitle)
-                                            adjustButton(.weight, increase: true)
-                                        }
+                                    metricRow("Weight") {
+                                        adjustButton(.weight, increase: false, enabled: (weight ?? 0) >= weightStep)
+                                        OptionalNumberField(
+                                            title: "0",
+                                            formatter: Formatters.weight,
+                                            value: $weight,
+                                            accessibilityIdentifier: "AddSet.Weight",
+                                            valueFont: MarbleTypography.numeral,
+                                            trailingInset: 44
+                                        )
+                                        .accessibilityLabel(exercise.weightInputTitle)
+                                        .overlay(alignment: .trailing) { unitMenu }
+                                        adjustButton(.weight, increase: true)
                                     }
+                                    if asksForUnit { unitQuestion }
 
                                     Text(exercise.weightInputHelperText)
                                         .font(MarbleTypography.caption)
@@ -206,29 +206,15 @@ struct AddSetView: View {
 
                             if shouldCaptureReps(for: exercise.metrics) {
                                 VStack(alignment: .leading, spacing: MarbleSpacing.xs) {
-                                    let layout = dynamicTypeSize.isAccessibilitySize
-                                        ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
-                                    layout {
-                                        Text("Reps")
-                                            .font(MarbleTypography.rowTitle)
-                                            .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
-                                            .frame(width: dynamicTypeSize.isAccessibilitySize ? nil : 112, alignment: .leading)
-                                        HStack(spacing: MarbleSpacing.xxs) {
-                                            adjustButton(.reps, increase: false, enabled: repsDisplayValue > 1)
-                                            Text("\(repsDisplayValue)")
-                                                .font(MarbleTypography.sectionTitle.monospacedDigit())
-                                                .frame(maxWidth: .infinity)
-                                                .contentTransition(.numericText())
-                                                .animation(reduceMotion ? nil : .snappy(duration: 0.18), value: repsDisplayValue)
-                                            adjustButton(.reps, increase: true, enabled: repsDisplayValue < Int.max)
-                                        }
+                                    metricRow("Reps") {
+                                        adjustButton(.reps, increase: false, enabled: (reps ?? 0) > 1)
+                                        OptionalIntegerField(title: "0", value: $reps,
+                                            accessibilityIdentifier: "AddSet.Reps", valueFont: MarbleTypography.numeral)
+                                            .multilineTextAlignment(.center)
+                                            .accessibilityLabel("Reps")
+                                        adjustButton(.reps, increase: true, enabled: (reps ?? 0) < Self.maximumReps)
                                     }
-
-                                    Slider(value: repsSliderValue, in: Double(repsRange.lowerBound)...Double(repsRange.upperBound), step: 1)
-                                        .tint(Theme.dividerColor(for: colorScheme))
-                                        .accessibilityIdentifier("AddSet.Reps")
-                                        .accessibilityLabel("Reps")
-                                        .accessibilityValue("\(repsDisplayValue) reps")
+                                    if !recentReps.isEmpty { recentRepsChips }
                                 }
                                 .padding(.vertical, MarbleSpacing.s)
                             }
@@ -335,17 +321,6 @@ struct AddSetView: View {
                         SectionHeaderView(title: "This set")
                     }
 
-                    Section {
-                        LastTimeCardView(content: lastTimeContent)
-                        .listRowSeparator(.hidden)
-                        .listRowBackground(Theme.backgroundColor(for: colorScheme))
-                        .marbleRowInsets()
-                        .accessibilityIdentifier("AddSet.LastTime")
-                    } header: {
-                        SectionHeaderView(title: "Last time")
-                            .accessibilityIdentifier("AddSet.LastTimeHeading")
-                    }
-
                     if (exercise.metrics.usesWeight || exercise.metrics.usesReps),
                        let records = personalRecords {
                         Section {
@@ -449,7 +424,8 @@ struct AddSetView: View {
                         }
                     }
                 }
-
+                }
+                .listRowBackground(Theme.backgroundColor(for: colorScheme))
                 }
                 .listStyle(.plain)
                 .listRowSeparatorTint(Theme.subtleDividerColor(for: colorScheme))
@@ -460,6 +436,13 @@ struct AddSetView: View {
                 .safeAreaInset(edge: .bottom) {
                     if !showsInlineSave && !isKeyboardVisible {
                         saveButtons
+                    } else if isKeyboardVisible {
+                        // The keyboard's floating Done button covers what sits
+                        // right above it. Keep the focused field clear of it.
+                        Color.clear
+                            .frame(height: 52)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
                     }
                 }
                 }
@@ -490,15 +473,6 @@ struct AddSetView: View {
                         }
                         .tint(Theme.primaryTextColor(for: colorScheme))
                         .accessibilityIdentifier("AddSet.Cancel")
-                    }
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Save") {
-                            save()
-                        }
-                        .disabled(!effectiveCanSave)
-                        .tint(Theme.primaryTextColor(for: colorScheme))
-                        .accessibilityIdentifier("AddSet.Save")
-                        .accessibilityHint("Logs one set and closes the logger.")
                     }
                 }
             }
@@ -629,7 +603,7 @@ struct AddSetView: View {
         if shouldCaptureWeight(for: exercise.metrics), weight == nil {
             return false
         }
-        if shouldCaptureReps(for: exercise.metrics), reps == nil {
+        if shouldCaptureReps(for: exercise.metrics), !(1...Self.maximumReps).contains(reps ?? 0) {
             return false
         }
         if shouldCaptureDistance(for: exercise.metrics), distance == nil {
@@ -652,28 +626,13 @@ struct AddSetView: View {
         return canSave || TestHooks.isUITesting
     }
 
-    // Deliberately unclamped: a prefilled 30-rep set must read (and save) as
-    // 30, not silently become 20. Only the slider clamps, to its own track.
-    private var repsDisplayValue: Int {
-        reps ?? defaultRepsValue
-    }
-
-    private var repsSliderValue: Binding<Double> {
-        Binding(
-            get: { Double(clampReps(repsDisplayValue)) },
-            set: { newValue in
-                reps = clampReps(Int(newValue.rounded()))
-            }
-        )
-    }
-
     private var showsInlineSave: Bool {
         isKeyboardVisible || dynamicTypeSize.isAccessibilitySize
     }
 
     /// Which records the current entry would set right now — drives the live
-    /// prospective PR banner while the lifter types. Only fires against an existing
-    /// best (a first-ever set is celebrated once saved, not mid-entry).
+    /// prospective PR banner while the lifter types. A first set is a baseline, so
+    /// it never fires one.
     private var liveBadge: PersonalRecordBadge {
         guard let snapshot = selectedExerciseSnapshot else { return [] }
         let candidateStoredWeight = shouldCaptureWeight(for: snapshot.metrics)
@@ -717,8 +676,12 @@ struct AddSetView: View {
     }
 
     private func liveRepsDelta() -> Int? {
-        guard let best = personalRecords?.mostRepsEntry?.reps,
-              let current = reps, current > best else { return nil }
+        guard let current = reps, let records = personalRecords else { return nil }
+        // Compare with sets at this weight or heavier, as the record itself does.
+        let stored = selectedExerciseSnapshot.flatMap { $0.metrics.usesWeight ? $0.storedWeight(from: weight) : nil }
+        let load = stored.map { PersonalRecords.kilograms($0, unit: weightUnit) } ?? 0
+        guard let best = records.repBests.filter({ $0.kilograms >= load - PersonalRecords.loadTolerance })
+            .map(\.reps).max(), current > best else { return nil }
         return current - best
     }
 
@@ -755,56 +718,114 @@ struct AddSetView: View {
         }
     }
 
-    private var lastTimeContent: LastTimeContent {
-        guard let exercise = selectedExerciseSnapshot, let lastEntry else {
-            return LastTimeContent(
-                metrics: [],
-                loggedAtText: nil,
-                emptyText: "No history for this exercise",
-                accessibilityLabel: "No history for this exercise",
-                hasHistory: false
-            )
-        }
-
-        let metrics = lastTimeMetrics(for: lastEntry, metrics: exercise.metrics)
-        let loggedAtText = "Logged \(Formatters.fullDateTime.string(from: lastEntry.performedAt))"
-        let metricLabel = metrics.map { "\($0.label) \($0.value)" }.joined(separator: ", ")
-        let accessibilityLabel = metricLabel.isEmpty ? loggedAtText : "\(metricLabel), \(loggedAtText)"
-
-        return LastTimeContent(
-            metrics: metrics,
-            loggedAtText: loggedAtText,
-            emptyText: nil,
-            accessibilityLabel: accessibilityLabel,
-            hasHistory: true
-        )
+    @ViewBuilder private var lastTimeRow: some View {
+        Text(lastTimeText ?? "First time logging this exercise")
+            .font(lastTimeText == nil ? MarbleTypography.rowSubtitle : MarbleTypography.rowTitle)
+            .monospacedDigit()
+            .foregroundStyle(lastTimeText == nil ? Theme.secondaryTextColor(for: colorScheme) : Theme.primaryTextColor(for: colorScheme))
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityIdentifier("AddSet.LastTime")
     }
 
-    private func lastTimeMetrics(for entry: SetEntry, metrics: ExerciseMetricsProfile) -> [LastTimeMetric] {
-        var items: [LastTimeMetric] = []
+    /// Fixed when the exercise is chosen. Sets logged from here show in the
+    /// receipt, so this line keeps answering "what did I do before?"
+    private static func lastTimeText(for entry: SetEntry, detail: SprintRepDetail?) -> String {
+        let isToday = Calendar.current.isDate(entry.performedAt, inSameDayAs: AppEnvironment.now)
+        let performance = SetRowView.performanceText(entry, sprintDetail: detail)
+        guard !isToday else { return "Last set \(performance)" }
+        return "Last time \(performance) · \(entry.performedAt.formatted(.dateTime.month(.abbreviated).day()))"
+    }
 
-        if metrics.usesWeight {
-            if let weight = entry.weight {
-                items.append(LastTimeMetric(label: "Weight", value: entry.exercise.formattedWeightSummary(weight, unit: entry.weightUnit)))
-            } else if metrics.weight == .optional {
-                items.append(LastTimeMetric(label: "Weight", value: "Bodyweight"))
+    private func metricRow<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
+        return layout {
+            Text(title)
+                .font(MarbleTypography.rowTitle)
+                .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
+                .frame(width: dynamicTypeSize.isAccessibilitySize ? nil : 64, alignment: .leading)
+                .accessibilityHidden(true)
+            HStack(spacing: MarbleSpacing.xs) { content() }
+        }
+    }
+
+    private var unitMenu: some View {
+        Menu {
+            Picker("Weight unit", selection: $weightUnit) {
+                ForEach(WeightUnit.allCases) { Text($0.symbol).tag($0) }
+            }
+        } label: {
+            Text(weightUnit.symbol)
+                .font(MarbleTypography.rowTitle)
+                .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel("Weight unit")
+        .accessibilityValue(weightUnit.symbol)
+        .accessibilityIdentifier("AddSet.WeightUnit")
+    }
+
+    /// Asked once, at the first weighted set, instead of in an intro screen.
+    private var unitQuestion: some View {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout(spacing: MarbleSpacing.xs))
+        return layout {
+            Text("Which unit do you lift in?")
+                .font(MarbleTypography.rowSubtitle)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: MarbleSpacing.xs) {
+                ForEach(WeightUnit.allCases) { unit in
+                    Button(unit.symbol) {
+                        weightUnit = unit
+                        SharedDefaults.suite.set(unit.rawValue, forKey: SharedDefaults.Key.preferredWeightUnit)
+                        asksForUnit = false
+                        MarbleHaptics.selection()
+                    }
+                    .buttonStyle(MarbleActionButtonStyle())
+                    .accessibilityLabel(unit == .lb ? "Pounds" : "Kilograms")
+                    .accessibilityIdentifier("AddSet.UnitQuestion.\(unit.rawValue)")
+                }
             }
         }
+    }
 
-        if metrics.usesReps, let reps = entry.reps {
-            items.append(LastTimeMetric(label: "Reps", value: "\(reps)"))
+    private var recentRepsChips: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: MarbleSpacing.xs) {
+                ForEach(recentReps, id: \.self) { value in
+                    Button {
+                        dismissKeyboard()
+                        reps = value
+                        MarbleHaptics.selection()
+                    } label: {
+                        MarbleChipLabel(title: "\(value)", isSelected: reps == value, isDisabled: false, isExpanded: false)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("\(value) reps")
+                    .accessibilityAddTraits(reps == value ? .isSelected : [])
+                    .accessibilityIdentifier("AddSet.RecentReps.\(value)")
+                }
+            }
+            .padding(.vertical, 1)
         }
+    }
 
-        if metrics.usesDistance, let distance = entry.distance {
-            items.append(LastTimeMetric(label: "Distance", value: entry.exercise.formattedDistanceSummary(distance, unit: entry.distanceUnit)))
+    /// The rep counts used lately for this exercise, smallest first.
+    private func fetchRecentReps(for exerciseID: UUID) -> [Int] {
+        var descriptor = FetchDescriptor<SetEntry>(
+            predicate: #Predicate { $0.exercise.id == exerciseID && $0.reps != nil },
+            sortBy: [SortDescriptor(\.performedAt, order: .reverse)])
+        descriptor.fetchLimit = 20
+        var values: [Int] = []
+        for value in ((try? modelContext.fetch(descriptor)) ?? []).compactMap(\.reps) where value > 0 && !values.contains(value) {
+            values.append(value)
+            if values.count == 5 { break }
         }
-
-        if metrics.usesDuration, let duration = entry.durationSeconds {
-            items.append(LastTimeMetric(label: "Duration", value: DateHelper.formattedClockDuration(seconds: duration)))
-        }
-
-        items.append(LastTimeMetric(label: "Rest target", value: DateHelper.formattedDuration(seconds: entry.restAfterSeconds), identifier: "Rest"))
-        return items
+        return values.count > 1 ? values.sorted() : []
     }
 
     private var weightStep: Double { weightUnit == .lb ? 5 : 2.5 }
@@ -819,7 +840,7 @@ struct AddSetView: View {
             if metric == .weight {
                 weight = max(0, (weight ?? 0) + (increase ? weightStep : -weightStep))
             } else {
-                reps = max(1, repsDisplayValue + (increase ? 1 : -1))
+                reps = min(Self.maximumReps, max(1, (reps ?? 0) + (increase ? 1 : -1)))
             }
             MarbleHaptics.selection()
         } label: {
@@ -832,7 +853,7 @@ struct AddSetView: View {
         .buttonStyle(.plain)
         .disabled(!enabled)
         .accessibilityLabel("\(action) \(metric.rawValue.lowercased()) by \(amount)")
-        .accessibilityValue(metric == .weight ? (weight?.formatted() ?? "Empty") : "\(repsDisplayValue)")
+        .accessibilityValue(metric == .weight ? (weight?.formatted() ?? "Empty") : (reps.map(String.init) ?? "Empty"))
         .accessibilityIdentifier("AddSet.\(metric.rawValue).\(action)")
     }
 
@@ -1069,7 +1090,7 @@ struct AddSetView: View {
                 HStack(alignment: .top, spacing: MarbleSpacing.xs) {
                     ExerciseIconView(icon: exercise.displayIcon, fontSize: 17, frameSize: 24)
                     Text(exercise.name)
-                        .font(MarbleTypography.rowTitle)
+                        .font(MarbleTypography.exerciseName)
                         .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
                         .lineLimit(nil)
                         .fixedSize(horizontal: false, vertical: true)
@@ -1138,6 +1159,14 @@ struct AddSetView: View {
     }
 
     private func applyDefaults(for exercise: ExerciseSnapshot, lastEntry: SetEntry?) {
+        lastTimeText = lastEntry.map { entry in
+            let id = entry.id
+            let detail = try? modelContext.fetch(FetchDescriptor<SprintRepDetail>(
+                predicate: #Predicate { $0.setEntryID == id })).first
+            return Self.lastTimeText(for: entry, detail: detail)
+        }
+        recentReps = exercise.metrics.usesReps ? fetchRecentReps(for: exercise.id) : []
+        asksForUnit = exercise.metrics.usesWeight && lastEntry?.weight == nil && Self.preferredWeightUnit == nil
         if let variant = exercise.sprintVariants.first {
             weight = nil
             addedLoad = false
@@ -1171,10 +1200,8 @@ struct AddSetView: View {
             addedLoad = exercise.metrics.weightIsRequired || lastEntry.weight != nil
             if exercise.metrics.usesReps {
                 if exercise.metrics.reps == .required {
-                    // Never clamp the prefill: reps beyond the slider's 1…20
-                    // track are legitimate (SetDetail edits, imports) and
-                    // clamping here silently logged a value the user never
-                    // chose while capping the reps-PR trail at 20.
+                    // Never clamp the prefill: a high-rep set is legitimate
+                    // and must be offered back exactly as it was logged.
                     reps = lastEntry.reps ?? defaultRepsValue
                     logReps = true
                 } else {
@@ -1391,10 +1418,6 @@ struct AddSetView: View {
         MarbleKeyboard.dismiss()
     }
 
-    private func clampReps(_ value: Int) -> Int {
-        min(max(value, repsRange.lowerBound), repsRange.upperBound)
-    }
-
     private func shouldCaptureWeight(for metrics: ExerciseMetricsProfile) -> Bool {
         metrics.weightIsRequired || (metrics.weight == .optional && addedLoad)
     }
@@ -1413,10 +1436,10 @@ struct AddSetView: View {
 
     /// Whether this rep's precise time beats every earlier time at the same
     /// distance — the save-time mirror of `PersonalRecords.sprintTimeBadges`,
-    /// including its baseline rule (the first timed rep at a distance counts).
+    /// including its baseline rule (the first timed rep at a distance is not a record).
     private func didAchieveSprintPR(exerciseID: UUID, variant: SprintVariantValue, tenths: Int) -> Bool {
         let entries = fetchAllEntries(for: exerciseID)
-        guard !entries.isEmpty else { return true }
+        guard !entries.isEmpty else { return false }
         let entryIDs = entries.map(\.id)
         let detailDescriptor = FetchDescriptor<SprintRepDetail>(
             predicate: #Predicate { entryIDs.contains($0.setEntryID) }
@@ -1445,7 +1468,7 @@ struct AddSetView: View {
             }
             if let time { best = min(best ?? time, time) }
         }
-        guard let best else { return true }
+        guard let best else { return false }
         return tenths < best
     }
 
@@ -1520,21 +1543,16 @@ struct AddSetView: View {
         exerciseSnapshotIsSprint ? "Save Rep + Start Rest" : (loggedCount == 0 ? "Log set" : "Log next set")
     }
 
-    /// Whether a saved set establishes or beats a weight/reps personal record.
-    /// Unlike the live banner, this also counts the first-ever set for a metric
-    /// (the baseline record) so the celebration matches the journal badge.
+    /// Whether a saved set beats a weight or reps record, by the same rule as
+    /// the live banner and the badge in Log.
     private func didAchievePR(storedWeight: Double?, reps: Int?, metrics: ExerciseMetricsProfile) -> Bool {
-        let beats = PersonalRecords.projectedBadge(
+        !PersonalRecords.projectedBadge(
             storedWeight: metrics.usesWeight ? storedWeight : nil,
             weightUnit: weightUnit,
             reps: metrics.usesReps ? reps : nil,
             beating: personalRecords,
             metrics: metrics
-        )
-        if !beats.isEmpty { return true }
-        let isBaselineWeight = metrics.usesWeight && (storedWeight ?? 0) > 0 && personalRecords?.heaviestEntry == nil
-        let isBaselineReps = metrics.usesReps && (reps ?? 0) > 0 && personalRecords?.mostRepsEntry == nil
-        return isBaselineWeight || isBaselineReps
+        ).isEmpty
     }
 }
 
@@ -1717,86 +1735,5 @@ private extension AddSetView {
         var descriptor = FetchDescriptor<Exercise>(sortBy: [SortDescriptor(\.name)])
         descriptor.fetchLimit = 1
         return (try? modelContext.fetch(descriptor))?.first
-    }
-}
-
-struct LastTimeMetric: Hashable {
-    let label: String
-    let value: String
-    var identifier: String? = nil
-}
-
-struct LastTimeContent {
-    let metrics: [LastTimeMetric]
-    let loggedAtText: String?
-    let emptyText: String?
-    let accessibilityLabel: String
-    let hasHistory: Bool
-}
-
-struct LastTimeCardView: View {
-    let content: LastTimeContent
-    @Environment(\.colorScheme) private var colorScheme
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: MarbleSpacing.s) {
-            if content.hasHistory {
-                ViewThatFits(in: .horizontal) {
-                    metricColumns
-                    metricStack
-                }
-
-                if let loggedAtText = content.loggedAtText {
-                    Text(loggedAtText)
-                        .font(MarbleTypography.rowMeta)
-                        .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityIdentifier("AddSet.LastTime.LoggedAt")
-                }
-            } else if let emptyText = content.emptyText {
-                Text(emptyText)
-                    .font(MarbleTypography.rowSubtitle)
-                    .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .padding(MarbleSpacing.s)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .marbleCardBackground(cornerRadius: MarbleCornerRadius.medium)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(content.accessibilityLabel)
-    }
-
-    private var metricColumns: some View {
-        HStack(alignment: .top, spacing: MarbleSpacing.m) {
-            ForEach(content.metrics, id: \.label) { metric in
-                metricCell(metric)
-            }
-        }
-    }
-
-    private var metricStack: some View {
-        VStack(alignment: .leading, spacing: MarbleSpacing.s) {
-            ForEach(content.metrics, id: \.label) { metric in
-                metricCell(metric)
-            }
-        }
-    }
-
-    private func metricCell(_ metric: LastTimeMetric) -> some View {
-        VStack(alignment: .leading, spacing: MarbleSpacing.xxxs) {
-            Text(metric.label)
-                .font(MarbleTypography.smallLabel)
-                .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
-                .textCase(.uppercase)
-                .fixedSize(horizontal: false, vertical: true)
-            Text(metric.value)
-                .font(MarbleTypography.rowTitle)
-                .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
-                .monospacedDigit()
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("AddSet.LastTime.Value.\(metric.identifier ?? metric.label)")
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

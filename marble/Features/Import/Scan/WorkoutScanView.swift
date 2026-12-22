@@ -161,7 +161,7 @@ struct WorkoutScanView: View {
 
             if viewModel.alreadyImported {
                 Section {
-                    Label("This scan is already in your journal. Importing again will skip it.", systemImage: "exclamationmark.triangle")
+                    Label("This scan is already in your log. Importing again will skip it.", systemImage: "exclamationmark.triangle")
                         .font(MarbleTypography.rowMeta)
                         .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
                         .accessibilityIdentifier("Scan.AlreadyImported")
@@ -229,8 +229,8 @@ struct WorkoutScanView: View {
 
     private var importButtonTitle: String {
         let count = viewModel.draft.totalSetCount
-        guard count > 0 else { return "Add to Journal" }
-        return "Add \(count) set\(count == 1 ? "" : "s") to Journal"
+        guard count > 0 else { return "Add to Log" }
+        return "Add \(count) set\(count == 1 ? "" : "s") to Log"
     }
 
     private var importedView: some View {

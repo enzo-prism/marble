@@ -78,6 +78,7 @@ enum TrendsShareCard {
 /// put the label back on each record so it stays with the value as it wraps.
 struct TrendsShareCardView: View {
     let rows: [TrendsShareCardRow]
+    var onSelect: ((UUID) -> Void)? = nil
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -85,7 +86,7 @@ struct TrendsShareCardView: View {
     private var secondary: Color { Theme.secondaryTextColor(for: colorScheme) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MarbleSpacing.xl + MarbleSpacing.xxxs) {
+        VStack(alignment: .leading, spacing: MarbleSpacing.s) {
             HStack(alignment: .firstTextBaseline, spacing: MarbleSpacing.s) {
                 Text("Top Exercises")
                     .fixedSize(horizontal: false, vertical: true)
@@ -110,7 +111,16 @@ struct TrendsShareCardView: View {
                     .fixedSize(horizontal: false, vertical: true)
             } else {
                 ForEach(Array(rows.enumerated()), id: \.element.exerciseID) { index, row in
-                    record(row, rank: index + 1)
+                    Button { onSelect?(row.exerciseID) } label: {
+                        record(row).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityLabel("\(index + 1). \(row.exerciseName)")
+                    .accessibilityValue("Personal best \(row.weight), \(row.date)")
+                    .accessibilityHint("Shows progress")
+                    .accessibilityIdentifier("Trends.TopExercise.\(index + 1)")
                 }
             }
         }
@@ -122,12 +132,12 @@ struct TrendsShareCardView: View {
         .accessibilityIdentifier("Trends.TopExercises")
     }
 
-    private func record(_ row: TrendsShareCardRow, rank: Int) -> some View {
+    private func record(_ row: TrendsShareCardRow) -> some View {
         let name = Text(row.exerciseName)
-            .font(MarbleTypography.body)
+            .font(MarbleTypography.exerciseName)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
-        return Group {
+        return HStack(alignment: .center, spacing: MarbleSpacing.s) {
             if stacked {
                 VStack(alignment: .leading, spacing: MarbleSpacing.xxxs) {
                     name
@@ -147,7 +157,7 @@ struct TrendsShareCardView: View {
                     name
                     VStack(alignment: .trailing, spacing: MarbleSpacing.xxxs) {
                         Text(row.weight)
-                            .font(MarbleTypography.rowTitle.monospacedDigit())
+                            .font(MarbleTypography.setValue)
                         Text(row.date)
                             .font(.caption)
                             .foregroundStyle(secondary)
@@ -155,10 +165,11 @@ struct TrendsShareCardView: View {
                     .fixedSize()
                 }
             }
+            Image(systemName: "chevron.right")
+                .font(MarbleTypography.rowSubtitle.weight(.semibold))
+                .foregroundStyle(secondary)
+                .accessibilityHidden(true)
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(rank). \(row.exerciseName)")
-        .accessibilityValue("Personal best \(row.weight), \(row.date)")
-        .accessibilityIdentifier("Trends.TopExercise.\(rank)")
+        .frame(minHeight: MarbleLayout.minimumTouchTarget)
     }
 }

@@ -13,6 +13,8 @@ struct SavedWorkoutsView: View {
     @Environment(\.colorScheme) private var scheme
     @Query(sort: \SavedWorkout.createdAt, order: .reverse) private var saved: [SavedWorkout]
     @Query(WorkoutSessionQueries.active) private var active: [WorkoutSession]
+    @Query(filter: #Predicate<SplitPlan> { $0.isActive == true }) private var weekly: [SplitPlan]
+    @State private var showingWeekly = false
     @State private var path: [UUID]
     @State private var removal: UUID?
     @State private var failure: String?
@@ -27,11 +29,33 @@ struct SavedWorkoutsView: View {
     var body: some View {
         NavigationStack(path: $path) {
             List {
+                Section {
+                    Button { showingWeekly = true } label: {
+                        HStack(spacing: MarbleSpacing.s) {
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text("Weekly plan").font(MarbleTypography.heading)
+                                Text(weeklySummary)
+                                    .font(MarbleTypography.rowSubtitle)
+                                    .foregroundStyle(Theme.secondaryTextColor(for: scheme))
+                            }
+                            .fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: 0)
+                            Image(systemName: "chevron.right")
+                                .font(MarbleTypography.rowSubtitle.weight(.semibold))
+                                .foregroundStyle(Theme.secondaryTextColor(for: scheme))
+                                .accessibilityHidden(true)
+                        }
+                        .frame(minHeight: 54)
+                        .padding(.vertical, 4)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("Saved.WeeklyPlan")
+                }
                 if saved.isEmpty {
                     Section {
                         VStack(alignment: .leading, spacing: 12) {
-                            Image(systemName: "bookmark").font(.largeTitle).accessibilityHidden(true)
-                            Text("Keep a workout for later").font(MarbleTypography.screenTitle)
+                            Text("Save a workout to use again").font(MarbleTypography.screenTitle)
                             Text("Paste a plan or choose a text file on Add, review it, then tap Save workout. Only sets you log will count in Progress.")
                         }.padding(.vertical, 12)
                     }.listRowBackground(Color.clear)
@@ -72,7 +96,7 @@ struct SavedWorkoutsView: View {
             }
             .scrollContentBackground(.hidden)
             .background(Theme.backgroundColor(for: scheme))
-            .navigationTitle("Saved workouts")
+            .navigationTitle("Plans")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -90,9 +114,17 @@ struct SavedWorkoutsView: View {
         }
         .font(MarbleTypography.body)
         .tint(.primary)
-        .alert("Saved workouts", isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })) {
+        .sheet(isPresented: $showingWeekly) { SplitView() }
+        .alert("Plans", isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })) {
             Button("OK", role: .cancel) { }.accessibilityIdentifier("Saved.Error.OK")
         } message: { Text(failure ?? "") }
+    }
+
+    private var weeklySummary: String {
+        let days = (weekly.first?.days ?? []).filter {
+            !$0.plannedSets.isEmpty || !$0.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        }.count
+        return days == 0 ? "Choose what to train each day" : "\(days) training \(days == 1 ? "day" : "days")"
     }
 
     private func detail(_ item: SavedWorkout, _ draft: ParsedWorkoutDraft) -> some View {
@@ -103,7 +135,7 @@ struct SavedWorkoutsView: View {
             }.frame(maxWidth: MarbleLayout.formMaxWidth, alignment: .leading).padding()
         }
         .background(Theme.backgroundColor(for: scheme))
-        .navigationTitle("Saved workout")
+        .navigationTitle("Saved plan")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -111,7 +143,7 @@ struct SavedWorkoutsView: View {
                     .accessibilityIdentifier("Saved.Delete")
             }
         }
-        .confirmationDialog("Remove this saved workout?", isPresented: Binding(
+        .confirmationDialog("Remove this saved plan?", isPresented: Binding(
             get: { removal != nil }, set: { if !$0 { removal = nil } }
         ), titleVisibility: .visible, presenting: removal) { id in
             Button("Remove workout", role: .destructive) {

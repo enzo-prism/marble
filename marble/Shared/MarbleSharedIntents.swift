@@ -1,5 +1,8 @@
 import AppIntents
 import Foundation
+#if !WIDGET_EXTENSION
+import SwiftData
+#endif
 
 // MARK: - Dual-target intents
 //
@@ -106,5 +109,74 @@ struct OpenQuickLogControlIntent: AppIntent {
         // Route through the same `marble://quicklog` deep link the medium
         // widget uses; `ContentView.onOpenURL` opens the sheet.
         .result(opensIntent: OpenURLIntent(MarbleURLs.url("quicklog")))
+    }
+}
+
+/// These parameters identify the rendered control. They are never populated
+/// from free text or untrusted display metrics. Revalidate in the app process.
+struct PlannedSetActivityIntent: LiveActivityIntent {
+    static let title: LocalizedStringResource = "Confirm or Undo Planned Set"
+    static var isDiscoverable: Bool { false }
+    static var authenticationPolicy: IntentAuthenticationPolicy { .requiresAuthentication }
+
+    @Parameter(title: "Session") var session: String
+    @Parameter(title: "Target") var target: String
+    @Parameter(title: "Revision") var revision: String
+    @Parameter(title: "Undo") var undo: Bool
+
+    init() {}
+    init(session: UUID, target: UUID, revision: UUID, undo: Bool) {
+        self.session = session.uuidString
+        self.target = target.uuidString
+        self.revision = revision.uuidString
+        self.undo = undo
+    }
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        #if !WIDGET_EXTENSION
+        let context = try AppIntentsSupport.resolvedContainer().mainContext
+        guard let sessionID = UUID(uuidString: session), let targetID = UUID(uuidString: target),
+              let token = UUID(uuidString: revision) else { throw GuidedWorkout.Failure.changed }
+        if undo { await WorkoutActivityController.recoverRest() }
+        do {
+            try GuidedWorkout.perform(sessionID: sessionID, targetID: targetID, revision: token,
+                                      requestID: token, undo: undo, in: context)
+        } catch {
+            await WorkoutActivityController.refresh()
+            throw error
+        }
+        await AppIntentsSupport.refreshSystemSurfaces(modelContext: context)
+        #endif
+        return .result()
+    }
+}
+
+/// A stale control must never change a later set's rest, even in the same workout.
+struct WorkoutRestActivityIntent: LiveActivityIntent {
+    static let title: LocalizedStringResource = "Adjust Workout Rest"
+    static var isDiscoverable: Bool { false }
+    @Parameter(title: "Session") var session: String
+    @Parameter(title: "Deadline") var deadline: Double
+    @Parameter(title: "Extend") var extend: Bool
+
+    init() {}
+    init(session: UUID, deadline: Date, extend: Bool) {
+        self.session = session.uuidString
+        self.deadline = deadline.timeIntervalSinceReferenceDate
+        self.extend = extend
+    }
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        #if !WIDGET_EXTENSION
+        let context = try AppIntentsSupport.resolvedContainer().mainContext
+        guard let id = UUID(uuidString: session) else { throw GuidedWorkout.Failure.changed }
+        await WorkoutActivityController.recoverRest()
+        WorkoutActivityController.adjustRest(sessionID: id, deadline: Date(timeIntervalSinceReferenceDate: deadline),
+                                             extend: extend, in: context)
+        await WorkoutActivityController.refresh()
+        #endif
+        return .result()
     }
 }

@@ -1,6 +1,26 @@
 import XCTest
 
 final class ProgressMediaUITests: MarbleUITestCase {
+    func testAddPhotoLabelIsFullyDrawnAtLargestAccessibilityText() throws {
+        launchApp(
+            contentSizeCategory: UIContentSizeCategory.accessibilityExtraExtraExtraLarge.rawValue,
+            fixtureMode: "populated", calendarTestDay: "populated"
+        )
+        navigateToTab(.calendar)
+        let sheet = app.descendants(matching: .any).matching(identifier: "Calendar.DaySheet.List").firstMatch
+        // At this size the month grid is below the fold, so use the test hook.
+        if !sheet.waitForExistence(timeout: 8) { forceTap(app.buttons["Calendar.TestOpenPopulated"]) }
+        let list = waitForIdentifier("Calendar.DaySheet.List", timeout: 8)
+        let button = app.buttons["Calendar.ProgressMedia.Add"]
+        scrollToElement(button, in: list)
+        XCTAssertTrue(button.isHittable)
+        let label = button.staticTexts["Add photo"]
+        waitFor(label, timeout: 8)
+        XCTAssertTrue(try isFullTitleDrawn(in: label, title: "Add photo", minimumMargin: 0, padding: 1),
+                      "The full Add photo label must be drawn at XXXL.")
+        takeScreenshot("ProgressMedia_A11y_AddPhoto")
+    }
+
     func testProgressMediaCanAttachPhotoAndVideoToCalendarDay() {
         launchApp(fixtureMode: "populated", calendarTestDay: "populated")
         navigateToTab(.calendar)
