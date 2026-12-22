@@ -208,6 +208,11 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
                     XCTAssertTrue(workoutNotesAuditViewport(list).contains(control.frame), "Audit each control fully inside the unobscured List viewport: \(control.identifier)")
                 }
                 try runAudit(name: "WorkoutNotes_Timing_\(unresolved ? "Unresolved" : "Review")_\(appearance.envValue)_\(sizeLabel)")
+                if contentSizeCategory != nil, !unresolved {
+                    for label in Self.wrappingReviewLabels {
+                        XCTAssertTrue(try isReviewLabelFullyDrawn(label), "The full label must be drawn at XXXL: \(label)")
+                    }
+                }
             }
         }
     }
@@ -218,6 +223,30 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
             CGVector(dx: viewport.maxX - list.frame.minX - 12, dy: viewport.midY - list.frame.minY))
         start.press(forDuration: 0, thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance)),
                     withVelocity: .slow, thenHoldForDuration: 0.3)
+    }
+
+    private static let wrappingReviewLabels = ["Original text", reviewDateGuidance]
+
+    /// Scrolls the label fully into the review List, then reads its pixels.
+    private func isReviewLabelFullyDrawn(_ label: String) throws -> Bool {
+        let list = app.collectionViews.firstMatch
+        let text = app.staticTexts.matching(NSPredicate(format: "label == %@", label)).firstMatch
+        for attempt in 0..<32 {
+            guard list.exists else { return false }
+            let viewport = workoutNotesAuditViewport(list)
+            let distance: CGFloat
+            if text.exists {
+                if viewport.contains(text.frame) {
+                    return try isFullTitleDrawn(in: text, title: label, minimumMargin: 0)
+                }
+                distance = min(max(viewport.midY - text.frame.midY, -viewport.height * 0.4), viewport.height * 0.4)
+            } else {
+                // Both labels close the List. Look there first, then back up.
+                distance = viewport.height * (attempt < 16 ? -0.4 : 0.4)
+            }
+            dragReviewList(list, in: viewport, by: distance)
+        }
+        return false
     }
 
     private func workoutNotesAuditViewport(_ list: XCUIElement) -> CGRect {
@@ -582,6 +611,13 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
                           nsError.code == -56 else {
                         throw error
                     }
+                    // Contrast sampling stalls at some List offsets while the app
+                    // is idle. Retry the same audit from a slightly different one.
+                    if name.hasPrefix("WorkoutNotes_Timing_") {
+                        let list = app.collectionViews.firstMatch
+                        dragReviewList(list, in: workoutNotesAuditViewport(list), by: 60)
+                        takeScreenshot("\(name)_Retry")
+                    }
                 }
             }
         } catch {
@@ -662,6 +698,15 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
                     return false
                 }
                 if shouldIgnoreVerifiedWorkoutTextClipping(issue) {
+                    return false
+                }
+                // The audit predicts clipping for these wrapping labels. Clear it
+                // only when every letter is drawn now; the largest-text run
+                // requires the same of both labels.
+                if name.hasPrefix("WorkoutNotes_"), issue.auditType == .textClipped,
+                   let label = issueIdentities[ObjectIdentifier(issue)]?.label,
+                   Self.wrappingReviewLabels.contains(label),
+                   (try? isReviewLabelFullyDrawn(label)) == true {
                     return false
                 }
                 if shouldIgnoreVerifiedAddPhotoClipping(issue) {
@@ -762,6 +807,8 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
         (.button, "Trends.Details.Toggle", "Details"),
         // Text-only too: Plans measured 20.7:1 in light and 14.5:1 in dark.
         (.button, "Saved.Open", "Plans"),
+        // Text-only: 21:1 in light and dark at the largest text size.
+        (.button, "TextEntry.Unparsed.KeepNote.0", "Keep in workout notes"),
         (.button, "NotificationEditor.Cancel", "Cancel"),
         (.button, "NotificationEditor.Save", "Save")
     ]
