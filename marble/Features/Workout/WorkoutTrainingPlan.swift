@@ -127,10 +127,8 @@ struct TrainAgainButton: View {
             } catch { message = error.localizedDescription }
         } label: {
             Text(title)
-                .font(MarbleTypography.sectionTitle)
                 .lineLimit(nil)
                 .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, minHeight: 44)
         }
         .buttonStyle(MarbleActionButtonStyle(expandsHorizontally: true, prominence: primary && prominent ? .primary : .standard))
         .accessibilityIdentifier(id)

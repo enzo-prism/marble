@@ -488,8 +488,9 @@ struct WorkoutTextEntryView: View {
                 .padding(.vertical, MarbleSpacing.s)
                 .frame(maxWidth: MarbleLayout.formMaxWidth)
                 .frame(maxWidth: .infinity)
-                .background(Theme.backgroundColor(for: colorScheme))
                 .accessibilityIdentifier("WorkoutEntry.LogSet")
+                .background(Theme.backgroundColor(for: colorScheme))
+                .overlay(alignment: .top) { Divider() }
             } else {
                 reviewButton
             }
@@ -1178,9 +1179,11 @@ struct WorkoutTextEntryView: View {
                         textFocused = false
                         libraryRoute = SavedWorkoutRoute()
                     } label: {
-                        Label("Plans", systemImage: "list.bullet.clipboard").labelStyle(.titleAndIcon)
+                        // A toolbar shows only a label's icon, and this one
+                        // needs its name.
+                        Text("Plans").font(MarbleTypography.button)
+                            .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
                     }
-                    .accessibilityLabel("Plans")
                     .accessibilityIdentifier("Saved.Open")
                 }
                 ToolbarItem(placement: .topBarTrailing) {
@@ -1273,7 +1276,7 @@ struct WorkoutTextEntryView: View {
             if viewModel.isDrillingInFromBatch { return viewModel.draft.title }
             return presentation == .primaryTab ? "Review Workout" : "Paste or Type"
         case .imported: return presentation == .primaryTab ? "Workout Added" : "Imported"
-        default: return presentation == .primaryTab ? "Add Workout" : "Paste or Type"
+        default: return presentation == .primaryTab ? "Add" : "Paste or Type"
         }
     }
 

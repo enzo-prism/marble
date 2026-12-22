@@ -38,13 +38,13 @@ final class TrainingFlowSnapshotTests: SnapshotTestCase {
     func testAddWithTodaysPlan() throws {
         let container = SnapshotFixtures.makeContainer()
         try seedPlan(in: container.mainContext)
-        assertFlow(named: "Add_TodaysPlan", expectedText: ["Add Workout"]) { addView(container) }
+        assertFlow(named: "Add_TodaysPlan", expectedText: ["Add"]) { addView(container) }
     }
 
     func testAddAfterAWorkout() throws {
         let container = SnapshotFixtures.makeContainer()
         try seedFinishedWorkout(in: container.mainContext)
-        assertFlow(named: "Add_LastWorkout", expectedText: ["Add Workout"]) { addView(container) }
+        assertFlow(named: "Add_LastWorkout", expectedText: ["Add"]) { addView(container) }
     }
 
     func testFirstReceiptAsksForAGoal() throws {

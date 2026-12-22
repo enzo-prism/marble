@@ -63,13 +63,13 @@ final class WorkoutComposerSnapshotTests: SnapshotTestCase {
         assertComposerSnapshot(
             composer(viewModel: viewModel, container: container),
             named: "WorkoutComposer_Empty",
-            expectedText: ["Add Workout", "Log a set"]
+            expectedText: ["Add", "Log a set"]
         )
         assertComposerSnapshot(
             composer(viewModel: viewModel, container: container),
             named: "WorkoutComposer_Empty",
             variants: SnapshotMatrix.regularWidthVariants,
-            expectedText: ["Add Workout", "Log a set"]
+            expectedText: ["Add", "Log a set"]
         )
     }
 
@@ -84,7 +84,7 @@ final class WorkoutComposerSnapshotTests: SnapshotTestCase {
         assertComposerSnapshot(
             composer(viewModel: viewModel, container: container),
             named: "WorkoutComposer_LivePreview",
-            expectedText: ["Add Workout", "Review Workout"]
+            expectedText: ["Add", "Review Workout"]
         )
     }
 

@@ -475,7 +475,7 @@ private struct ActiveWorkoutSection: View {
                 let rows = progress
                 let finished = rows.values.reduce(0) { $0 + $1.done }
                 let total = rows.values.reduce(0) { $0 + $1.total }
-                Text("Today's plan · \(finished) of \(total) sets done")
+                Text("Today’s plan · \(finished) of \(total) sets done")
                     .font(MarbleTypography.sectionTitle)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)

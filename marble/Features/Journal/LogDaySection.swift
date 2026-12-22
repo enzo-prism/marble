@@ -23,8 +23,8 @@ struct LogDaySection: Identifiable {
         let group: ExerciseSetGroup
     }
 
-    /// `entries` arrive newest first. Exercises keep that order; sets inside an
-    /// exercise read in the order they were done.
+    /// `entries` arrive newest first. A workout reads in the order it was
+    /// trained, like its summary. Other sets stay newest first.
     static func make(entries: [SetEntry], sessions: [WorkoutSession]) -> [LogDaySection] {
         var owners: [UUID: WorkoutSession] = [:]
         for session in sessions {
@@ -45,9 +45,9 @@ struct LogDaySection: Identifiable {
                 return Block(
                     id: blockID,
                     session: sets.first.flatMap { owners[$0.id] },
-                    exercises: ExerciseSetGroup.groups(for: sets).map { group in
+                    exercises: ExerciseSetGroup.groups(for: key == nil ? sets : sets.reversed()).map { group in
                         ExerciseRow(id: rowID(block: blockID, exercise: group.exercise.id),
-                                    group: ExerciseSetGroup(exercise: group.exercise, entries: group.entries.reversed()))
+                                    group: key == nil ? ExerciseSetGroup(exercise: group.exercise, entries: group.entries.reversed()) : group)
                     }
                 )
             }

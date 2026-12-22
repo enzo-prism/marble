@@ -116,6 +116,9 @@ struct MarbleActionButtonStyle: ButtonStyle {
 
         configuration.label
             .font(MarbleTypography.button)
+            // Lists widen a label's gap to line up row icons. A button keeps
+            // its icon beside its title everywhere.
+            .labelIconToTitleSpacing(MarbleSpacing.xs)
             .foregroundStyle(textColor(isEnabled: isEnabled))
             .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
             .multilineTextAlignment(.center)

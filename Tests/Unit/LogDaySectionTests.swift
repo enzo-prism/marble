@@ -24,8 +24,8 @@ final class LogDaySectionTests: MarbleTestCase {
         XCTAssertEqual(days.count, 2)
         XCTAssertEqual(days[0].blocks.map(\.session?.title), [nil, "Push"])
         XCTAssertEqual(days[0].blocks[0].setCount, 1)
-        XCTAssertEqual(days[0].blocks[1].exercises.map(\.group.exercise.name), ["Row", "Bench"])
-        XCTAssertEqual(days[0].blocks[1].exercises[1].group.entries.map(\.reps), [8, 7], "Sets read in the order they were done")
+        XCTAssertEqual(days[0].blocks[1].exercises.map(\.group.exercise.name), ["Bench", "Row"], "A workout reads in the order it was trained")
+        XCTAssertEqual(days[0].blocks[1].exercises[0].group.entries.map(\.reps), [8, 7], "Sets read in the order they were done")
         XCTAssertEqual(days[1].blocks.map(\.setCount), [1])
 
         let rowIDs = days[0].blocks[1].exercises.map(\.id)

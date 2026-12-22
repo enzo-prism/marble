@@ -38,12 +38,15 @@ struct WorkoutReceipt: View {
         let facts = summary ?? WorkoutSummary.make(for: session, in: context)
         Section {
             VStack(alignment: .leading, spacing: MarbleSpacing.s) {
-                Label("Workout finished", systemImage: "checkmark.circle.fill")
+                iconLine("Workout finished", systemImage: "checkmark.circle.fill")
                     .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
                     .font(MarbleTypography.sectionTitle).accessibilityAddTraits(.isHeader)
-                Text(prescription?.summary(for: session) ?? (count == 1 ? "1 set logged" : "\(count) sets logged"))
-                    .font(MarbleTypography.rowTitle)
-                    .accessibilityIdentifier("Workout.Receipt.Count")
+                // Without a plan to compare with, the figures below say it.
+                if let line = prescription?.summary(for: session) ?? (count == 0 ? "No sets logged" : nil) {
+                    Text(line)
+                        .font(MarbleTypography.rowTitle)
+                        .accessibilityIdentifier("Workout.Receipt.Count")
+                }
                 if count > 0 {
                     stats(facts)
                     if let comparison = facts.comparison {
@@ -51,7 +54,7 @@ struct WorkoutReceipt: View {
                             .accessibilityIdentifier("Workout.Receipt.Comparison")
                     }
                     ForEach(facts.records.prefix(WorkoutSummary.maximumRecords)) { record in
-                        Label(record.text, systemImage: "trophy.fill").font(MarbleTypography.rowTitle)
+                        iconLine(record.text, systemImage: "trophy.fill").font(MarbleTypography.rowTitle)
                             .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
                             .accessibilityIdentifier("Workout.Receipt.Record")
                     }
@@ -92,6 +95,15 @@ struct WorkoutReceipt: View {
                 sprintDetails = Dictionary((details ?? []).map { ($0.setEntryID, $0) }, uniquingKeysWith: { first, _ in first })
             }
         }
+    }
+
+    /// Wrapped text lines up under itself, not under the icon.
+    private func iconLine(_ text: String, systemImage: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: MarbleSpacing.xs) {
+            Image(systemName: systemImage).accessibilityHidden(true)
+            Text(text).fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
     }
 
     private func stats(_ facts: WorkoutSummary) -> some View {
