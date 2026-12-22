@@ -73,10 +73,20 @@ struct WorkoutSummary {
     /// One line per exercise: its last record in this workout is its best.
     @MainActor
     private static func records(in entries: [SetEntry], context: ModelContext) -> [Record] {
-        ExerciseSetGroup.groups(for: entries).compactMap { group in
-            let badges = PersonalRecords.badges(for: WorkoutCommands.history(for: group.exercise.id, in: context))
+        // Fastest-time records need the sprint tables, as in the Log. Workouts
+        // without a timed distance skip them.
+        let hasSprints = entries.contains { $0.durationSeconds != nil && ($0.distance ?? 0) > 0 }
+        let goals = hasSprints ? (try? context.fetch(FetchDescriptor<SprintGoalSnapshot>())) ?? [] : []
+        let details = hasSprints ? (try? context.fetch(FetchDescriptor<SprintRepDetail>())) ?? [] : []
+        let goalsByEntry = Dictionary(goals.map { ($0.setEntryID, $0) }, uniquingKeysWith: { first, _ in first })
+        let detailsByEntry = Dictionary(details.map { ($0.setEntryID, $0) }, uniquingKeysWith: { first, _ in first })
+        return ExerciseSetGroup.groups(for: entries).compactMap { group in
+            let history = WorkoutCommands.history(for: group.exercise.id, in: context)
+            let badges = PersonalRecords.badges(for: history, sprintTimes: PersonalRecords.sprintTimes(
+                entries: history, sprintGoals: goalsByEntry, sprintDetails: detailsByEntry))
             guard let best = group.entries.last(where: { badges[$0.id] != nil }), let badge = badges[best.id] else { return nil }
-            return Record(id: best.id, text: "\(group.exercise.name) · \(SetRowView.performanceText(best)) · \(badge.shortTitle)")
+            let performance = SetRowView.performanceText(best, sprintDetail: detailsByEntry[best.id])
+            return Record(id: best.id, text: "\(group.exercise.name) · \(performance) · \(badge.shortTitle)")
         }
     }
 }

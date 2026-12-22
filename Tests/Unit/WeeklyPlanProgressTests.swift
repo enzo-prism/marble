@@ -100,4 +100,27 @@ final class WeeklyPlanProgressTests: MarbleTestCase {
         XCTAssertTrue(text(500, 600).hasPrefix("100 kg less than "))
         XCTAssertTrue(text(500, 500).hasPrefix("Same volume as "))
     }
+
+    func testFinishSummaryListsAFastestSprint() throws {
+        let context = makeInMemoryContext()
+        let sprint = Exercise(name: "Sprint", category: .power, metrics: .distanceAndDurationRequired, defaultRestSeconds: 120)
+        context.insert(sprint)
+        func rep(_ offset: TimeInterval, tenths: Int) -> SetEntry {
+            let entry = SetEntry(exercise: sprint, performedAt: now.addingTimeInterval(offset), distance: 60,
+                                 durationSeconds: SprintTiming.wholeSeconds(fromTenths: tenths), restAfterSeconds: 120)
+            context.insert(entry)
+            context.insert(SprintRepDetail(setEntryID: entry.id, durationTenths: tenths, targetLowerTenths: 70, targetUpperTenths: 90))
+            return entry
+        }
+        _ = rep(-86_400, tenths: 84)
+        let fastest = rep(0, tenths: 81)
+        let session = WorkoutSession(title: "Speed", startedAt: now, entries: [fastest])
+        context.insert(session)
+        try context.save()
+
+        let records = WorkoutSummary.make(for: session, in: context).records
+        XCTAssertEqual(records.map(\.id), [fastest.id])
+        XCTAssertTrue(records.first?.text.contains("8.1") == true, "The record shows the exact time")
+        XCTAssertTrue(records.first?.text.hasSuffix("Fastest") == true)
+    }
 }

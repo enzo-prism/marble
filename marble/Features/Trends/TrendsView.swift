@@ -613,7 +613,9 @@ struct TrendsContentView: View {
     /// One quiet line. The full goal, streak and stepper stay in Details.
     private var weeklyGoalText: String? {
         let weekStart = TrendsDateHelper.startOfWeek(for: AppEnvironment.now, calendar: .current)
-        let days = Set(entries.lazy.filter { $0.performedAt >= weekStart }
+        // Newest first, so this stops at the week's first set however long the
+        // loaded history is.
+        let days = Set(entries.prefix { $0.performedAt >= weekStart }
             .map { Calendar.current.startOfDay(for: $0.performedAt) }).count
         guard !lifetimeTopExercises.isEmpty || !entries.isEmpty else { return nil }
         guard SharedDefaults.suite.object(forKey: SharedDefaults.Key.weeklySessionTarget) != nil else {
