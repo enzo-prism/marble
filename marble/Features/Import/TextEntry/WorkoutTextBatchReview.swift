@@ -43,7 +43,7 @@ struct WorkoutTextBatchReview: View {
                 SectionHeaderView(title: "Workouts")
             } footer: {
                 if viewModel.alreadyImportedSessionCount > 0 {
-                    Text("\(viewModel.alreadyImportedSessionCount) already in your journal — they stay unselected.")
+                    Text("\(viewModel.alreadyImportedSessionCount) already in your log — they stay unselected.")
                         .font(MarbleTypography.caption)
                         .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
                 }
@@ -128,7 +128,7 @@ struct WorkoutTextBatchReview: View {
             .frame(minWidth: 44, minHeight: 44)
             .accessibilityLabel(session.draft.title)
             .accessibilityValue(session.alreadyImported
-                ? "Already in your journal"
+                ? "Already in your log"
                 : (!session.draft.hasContent
                    ? "Needs review"
                    : (session.selected ? "Selected" : "Not selected")))
@@ -151,7 +151,7 @@ struct WorkoutTextBatchReview: View {
                             .accessibilityIdentifier("TextEntry.Session.Match.\(session.id.uuidString)")
                     }
                     if session.alreadyImported {
-                        Text("Already in your journal")
+                        Text("Already in your log")
                             .font(MarbleTypography.caption)
                             .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
                     } else if !session.draft.hasContent {

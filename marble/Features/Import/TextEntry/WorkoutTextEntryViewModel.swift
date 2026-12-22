@@ -652,7 +652,7 @@ final class WorkoutTextEntryViewModel {
         }
     }
 
-    static let duplicateGuidance = "This workout is already in your journal. Change the date to log the same text on another day."
+    static let duplicateGuidance = "This workout is already in your log. Change the date to log the same text on another day."
 
     private func reloadMatcher(in context: ModelContext) {
         let exercises = (try? context.fetch(FetchDescriptor<Exercise>())) ?? []
@@ -1132,7 +1132,7 @@ final class WorkoutTextEntryViewModel {
                 errorMessage = Self.duplicateGuidance
                 return
             }
-            errorMessage = "Select at least one workout that isn't already in your journal."
+            errorMessage = "Select at least one workout that isn't already in your log."
             return
         }
         errorMessage = nil

@@ -803,6 +803,8 @@ struct WorkoutTextEntryView: View {
     private var reviewView: some View {
         VStack(spacing: 0) {
             List {
+                // Default rows are grey cards in dark mode and invisible in light.
+                Group {
                 Section {
                     if viewModel.isExample { Text("Example · Nothing will be saved").font(MarbleTypography.sectionTitle) }
                     Text(reviewSummary)
@@ -940,7 +942,9 @@ struct WorkoutTextEntryView: View {
                                 .accessibilityIdentifier("TextEntry.SourceText")
                         } label: {
                             Text("Original text")
+                                .lineLimit(nil)
                                 .fixedSize(horizontal: false, vertical: true)
+                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                                 .accessibilityIdentifier("TextEntry.SourceDisclosure")
                         }
                     }
@@ -954,6 +958,8 @@ struct WorkoutTextEntryView: View {
                             .accessibilityIdentifier("TextEntry.Error")
                     }
                 }
+                }
+                .listRowBackground(Theme.backgroundColor(for: colorScheme))
             }
             .listStyle(.insetGrouped)
             // Keep the first review heading clear of the navigation scroll edge.
@@ -989,7 +995,7 @@ struct WorkoutTextEntryView: View {
         }
         .buttonStyle(MarbleActionButtonStyle(expandsHorizontally: true, prominence: .primary))
         .accessibilityLabel("Train from this note")
-        .accessibilityHint("Start now. Each set enters your journal when you confirm it.")
+        .accessibilityHint("Start now. Each set enters your log when you confirm it.")
         .accessibilityIdentifier("TextEntry.TrainFromNote")
     }
 
@@ -1092,7 +1098,7 @@ struct WorkoutTextEntryView: View {
                 }
                 if summary.skipped > 0 {
                     Text(summary.importedWorkouts == 0
-                         ? "Already in your journal."
+                         ? "Already in your log."
                          : "Skipped \(summary.skipped) already imported.")
                         .font(MarbleTypography.rowMeta)
                         .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))

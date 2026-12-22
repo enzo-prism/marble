@@ -627,6 +627,13 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
                    !original.listFrame.intersects(original.frame) {
                     return false
                 }
+                // Text wholly behind Add's pinned Log a set bar is not drawn, yet
+                // its contrast is reported. Scroll it clear, then measure it.
+                if issue.auditType == .contrast, element.elementType == .staticText,
+                   let original = issueVisibility[ObjectIdentifier(issue)], !original.hittable,
+                   textBehindAddBarPasses(element.identifier, frame: original.frame, auditName: name) {
+                    return false
+                }
                 // A dedicated XXXL test verifies this standard SwiftUI field is
                 // visible and usable; iOS 26.5 still reports theoretical clipping.
                 if element.identifier == "ExerciseEditor.Name" { return false }
@@ -685,6 +692,30 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
                 XCTFail(details)
             }
         }
+    }
+
+    /// True only for text fully below the top of the pinned bar that also
+    /// reaches 4.5:1 once it is scrolled into the clear.
+    private func textBehindAddBarPasses(_ identifier: String, frame: CGRect, auditName: String) -> Bool {
+        let bar = app.buttons["WorkoutEntry.LogSet"]
+        guard !identifier.isEmpty, bar.exists, frame.minY >= bar.frame.minY - 12 else { return false }
+        let text = app.staticTexts[identifier]
+        for _ in 0..<6 {
+            if text.exists, text.isHittable, text.frame.maxY < bar.frame.minY - 12 { break }
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+            start.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)),
+                        withVelocity: .slow, thenHoldForDuration: 0.1)
+        }
+        guard text.exists, text.isHittable, text.frame.maxY < bar.frame.minY - 12 else { return false }
+        let screenshot = XCUIScreen.main.screenshot()
+        let evidence = XCTAttachment(screenshot: screenshot)
+        evidence.name = "\(auditName)_ScrolledClear_\(identifier)"
+        evidence.lifetime = .keepAlways
+        add(evidence)
+        guard let image = UIImage(data: screenshot.pngRepresentation)?.cgImage, app.frame.width > 0 else { return false }
+        let scale = CGFloat(image.width) / app.frame.width
+        let rect = text.frame.applying(CGAffineTransform(scaleX: scale, y: scale))
+        return (measuredContrastRatio(in: image, rect: rect) ?? 0) >= 4.5
     }
 
     /// Keeps a review-screen contrast issue unless the rendered pixels show it

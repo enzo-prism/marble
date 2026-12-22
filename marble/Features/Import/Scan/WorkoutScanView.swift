@@ -161,7 +161,7 @@ struct WorkoutScanView: View {
 
             if viewModel.alreadyImported {
                 Section {
-                    Label("This scan is already in your journal. Importing again will skip it.", systemImage: "exclamationmark.triangle")
+                    Label("This scan is already in your log. Importing again will skip it.", systemImage: "exclamationmark.triangle")
                         .font(MarbleTypography.rowMeta)
                         .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
                         .accessibilityIdentifier("Scan.AlreadyImported")
