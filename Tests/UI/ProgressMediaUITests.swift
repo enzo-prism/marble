@@ -8,7 +8,8 @@ final class ProgressMediaUITests: MarbleUITestCase {
         )
         navigateToTab(.calendar)
         let sheet = app.descendants(matching: .any).matching(identifier: "Calendar.DaySheet.List").firstMatch
-        if !sheet.waitForExistence(timeout: 8) { selectCalendarDay("15") }
+        // At this size the month grid is below the fold, so use the test hook.
+        if !sheet.waitForExistence(timeout: 8) { forceTap(app.buttons["Calendar.TestOpenPopulated"]) }
         let list = waitForIdentifier("Calendar.DaySheet.List", timeout: 8)
         let button = app.buttons["Calendar.ProgressMedia.Add"]
         scrollToElement(button, in: list)
