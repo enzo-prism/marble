@@ -68,7 +68,7 @@ final class WatchWorkoutCoordinator: NSObject, WCSessionDelegate {
                         requestID: request.id, undo: request.action == .undoTarget, reps: request.reps, in: context)
                 } catch { return response(false, error.localizedDescription) }
             case .repeatSet:
-                guard GuidedWorkout.cue(for: session, in: context) == nil else {
+                guard GuidedWorkout.cue(for: session, in: context)?.finished != false else {
                     return response(false, "Open the planned set first.")
                 }
                 guard let source = session.orderedEntries.last, source.id == request.setID else {

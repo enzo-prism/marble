@@ -61,6 +61,21 @@ final class GuidedWorkoutTests: MarbleTestCase {
         XCTAssertEqual(session.entries.map(\.reps), [8])
     }
 
+    func testWatchCanRepeatOnceThePlanIsComplete() async throws {
+        let (context, session) = try setupSession()
+        for _ in 0..<4 {
+            let cue = try XCTUnwrap(GuidedWorkout.cue(for: session, in: context))
+            let result = await WatchWorkoutCoordinator.shared.handle(watchRequest(cue, session: session))
+            XCTAssertTrue(result.succeeded, result.message)
+        }
+        XCTAssertEqual(GuidedWorkout.cue(for: session, in: context)?.finished, true)
+        let extra = WatchWorkoutRequest(id: UUID(), action: .repeatSet, sessionID: session.id,
+                                        setID: session.orderedEntries.last?.id, createdAt: now)
+        let result = await WatchWorkoutCoordinator.shared.handle(extra)
+        XCTAssertTrue(result.succeeded, result.message)
+        XCTAssertEqual(session.entries.count, 5)
+    }
+
     func testWatchAndLiveActivityRaceCommitsOnceAndUndoInvalidatesPriorButtons() async throws {
         let (context, session) = try setupSession()
         let cue = try XCTUnwrap(GuidedWorkout.cue(for: session, in: context))

@@ -214,7 +214,7 @@ struct WatchWorkoutView: View {
                             Text(exercise).font(.caption).fixedSize(horizontal: false, vertical: true)
                         }
                         restControls(until: snapshot.restEndsAt)
-                        if snapshot.cue == nil, snapshot.lastSetID != nil {
+                        if snapshot.cue?.finished != false, snapshot.lastSetID != nil {
                             Button("Repeat Last Set") { connection.send(.repeatSet) }
                                 .accessibilityIdentifier("Watch.RepeatSet")
                         } else if snapshot.cue == nil {

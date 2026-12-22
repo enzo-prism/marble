@@ -50,7 +50,9 @@ struct WorkoutView: View {
                             session: activeSession,
                             hasPlan: hasPlan,
                             planFinished: planFinished,
-                            plannedSets: todayPlannedSets,
+                            // A guided plan is the workout. A second list to
+                            // log from would count the same set as extra work.
+                            plannedSets: hasPlan ? [] : todayPlannedSets,
                             targets: targetsByPlannedSet,
                             sprintPrescriptions: sprintPrescriptions,
                             sprintVariants: sprintVariants,
