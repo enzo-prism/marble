@@ -433,6 +433,13 @@ struct AddSetView: View {
                 .safeAreaInset(edge: .bottom) {
                     if !showsInlineSave && !isKeyboardVisible {
                         saveButtons
+                    } else if isKeyboardVisible {
+                        // The keyboard's floating Done button covers what sits
+                        // right above it. Keep the focused field clear of it.
+                        Color.clear
+                            .frame(height: 52)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
                     }
                 }
                 }

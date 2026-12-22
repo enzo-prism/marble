@@ -603,6 +603,7 @@ final class JournalFlowUITests: MarbleUITestCase {
             waitFor(timeField)
             timeField.tap()
             timeField.typeText("20")
+            dismissKeyboardIfPresent()
 
             let saveButton = revealAddSetSaveButton()
             forceTap(saveButton)
@@ -667,19 +668,19 @@ final class JournalFlowUITests: MarbleUITestCase {
     }
 
     func testPersonalRecordBadgeAppearsInJournalHistory() {
-        step("Launch populated journal") {
-            launchApp(fixtureMode: "populated")
+        // This history gets heavier week by week. A first-ever set earns no
+        // badge, so the small fixture has nothing to celebrate.
+        step("Launch a journal with progress") {
+            launchApp(fixtureMode: "screenshots", nowISO8601: "2026-07-15T18:00:00.000Z")
             navigateToTab(.journal)
         }
 
         step("A personal-record set is badged in the history") {
             let list = waitForIdentifier("Journal.List", timeout: 8)
-            let prPredicate = NSPredicate(format: "label CONTAINS[c] %@", "personal record")
-            let prRow = list.descendants(matching: .any).matching(prPredicate).firstMatch
-            if !prRow.waitForExistence(timeout: 4) {
-                let globalRow = app.descendants(matching: .any).matching(prPredicate).firstMatch
-                XCTAssertTrue(globalRow.waitForExistence(timeout: 4), "Expected at least one PR-badged set in the populated journal")
-            }
+            let prRow = list.descendants(matching: .any)
+                .matching(NSPredicate(format: "label CONTAINS[c] %@", "personal record")).firstMatch
+            scrollToElement(prRow, in: list)
+            XCTAssertTrue(prRow.waitForExistence(timeout: 4), "A set that beat an earlier one must be badged")
         }
     }
 

@@ -324,6 +324,18 @@ class MarbleUITestCase: XCTestCase {
             let previousFrame = element.frame
             let visibleFrame = unobscuredFrame(in: container.exists ? container : nil)
 
+            // A full swipe can jump past a row that is only just hidden, then
+            // jump back. Drag that last short distance instead.
+            let gap = element.frame.minY < visibleFrame.minY
+                ? visibleFrame.minY - element.frame.minY : visibleFrame.maxY - element.frame.maxY
+            if abs(gap) < visibleFrame.height * 0.4, container.isHittable {
+                let start = container.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: gap + (gap > 0 ? 24 : -24))),
+                            withVelocity: .slow, thenHoldForDuration: 0.1)
+                if isMeaningfullyVisible() { return }
+                if element.exists, abs(element.frame.minY - previousFrame.minY) >= 1 { continue }
+            }
+
             // A partially visible element already has a deterministic safe
             // coordinate. Do not reverse full-screen swipes trying to achieve
             // perfect containment; that can oscillate around fixed chrome.
@@ -551,7 +563,8 @@ class MarbleUITestCase: XCTestCase {
             // Rounded SwiftUI text-field bounds include a non-editable border.
             // The former 98% edge tap could hit that border and dismiss focus
             // immediately before typing (observed in the live PR weight flow).
-            element.coordinate(withNormalizedOffset: CGVector(dx: 0.90, dy: 0.5)).tap()
+            // The weight field also ends in its unit menu.
+            element.coordinate(withNormalizedOffset: CGVector(dx: 0.70, dy: 0.5)).tap()
             XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5),
                           "Editing an existing value must keep the keyboard open")
             let deleteString = String(repeating: XCUIKeyboardKey.delete.rawValue, count: value.count + 2)

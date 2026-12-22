@@ -28,6 +28,9 @@ struct WorkoutTextEntryView: View {
     @Query(WorkoutSessionQueries.active) private var activeSessions: [WorkoutSession]
     /// Exercises opened for editing in review; the rest read as one line.
     @State private var openExercises: Set<UUID> = []
+    /// A repeated note needs a new date, so the date leads the review. It stays
+    /// there after the date changes instead of jumping away mid-edit.
+    @State private var datesFirst = false
     @State private var clearedNote: (text: String, example: Bool)?
     @State private var showingDiscardDialog = false
     /// Whether the clipboard holds text worth offering a Paste button for.
@@ -329,7 +332,15 @@ struct WorkoutTextEntryView: View {
                 onImport: { viewModel.commitSelected(into: modelContext) }
             )
         case .review:
-            if viewModel.isWorkoutTable { planReview } else { reviewView }
+            if viewModel.isWorkoutTable {
+                planReview
+            } else {
+                reviewView
+                    .onChange(of: viewModel.alreadyImported, initial: true) { _, repeated in
+                        if repeated { datesFirst = true }
+                    }
+                    .onDisappear { datesFirst = false }
+            }
         case .imported: importedView
         }
         }
@@ -776,6 +787,18 @@ struct WorkoutTextEntryView: View {
         }
     }
 
+    private var dateSection: some View {
+        ImportDateSection(
+            idPrefix: "TextEntry",
+            performedAt: $viewModel.draft.performedAt,
+            notes: $viewModel.draft.notes,
+            durationSeconds: viewModel.draft.durationSeconds
+        )
+        .onChange(of: viewModel.draft.performedAt) { _, _ in
+            viewModel.refreshDuplicateState(in: modelContext)
+        }
+    }
+
     private var reviewView: some View {
         VStack(spacing: 0) {
             List {
@@ -814,6 +837,7 @@ struct WorkoutTextEntryView: View {
                         Toggle("Accept these changes", isOn: $viewModel.acceptedImportChanges)
                     }
                 }
+                if datesFirst { dateSection }
                 Section {
                     ForEach($viewModel.draft.exercises) { $exercise in
                         TextEntryExerciseSection(
@@ -902,15 +926,7 @@ struct WorkoutTextEntryView: View {
                     }
                 }
 
-                ImportDateSection(
-                    idPrefix: "TextEntry",
-                    performedAt: $viewModel.draft.performedAt,
-                    notes: $viewModel.draft.notes,
-                    durationSeconds: viewModel.draft.durationSeconds
-                )
-                .onChange(of: viewModel.draft.performedAt) { _, _ in
-                    viewModel.refreshDuplicateState(in: modelContext)
-                }
+                if !datesFirst { dateSection }
 
                 if !viewModel.reviewSourceText.isEmpty {
                     Section {
