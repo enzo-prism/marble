@@ -2,7 +2,9 @@
 
 ## Clearer logging and live workouts · 2.10 (110) · December 22, 2026
 
-Internal TestFlight candidate from [PR 68](https://github.com/enzo-prism/marble/pull/68). It also carries 2.9 (109), which was in TestFlight but not yet on main. No App Store submission and no change to the prod branch. The public app stays on 2.7.1 (92).
+[Build 110 in TestFlight](https://appstoreconnect.apple.com/apps/6757725234/testflight/ios/929be292-73f2-4296-bb12-fc468bdae76f) is valid and available to internal test group A. The en-US notes match the repository. Strict validation returned zero errors, warnings and blocking issues. The signed source is `6ec6b7c0221bde734e98f3375ca6b39c343dad70` on main. The IPA SHA-256 is `ff8315a6b8728de4716c7b4640da9fc008ce05bcdedfaa60c37276b928af124f`. The iPhone app, Watch app, widget and Share extension passed signature and version checks.
+
+This build comes from [PR 68](https://github.com/enzo-prism/marble/pull/68). It also brought 2.9 (109) to main, which was in TestFlight but had not been merged. No App Store submission and no change to the prod branch. The public app stays on 2.7.1 (92).
 
 Tapping a logged set now opens it for editing. Repeat is a separate button with Undo beside it. The weekly plan can hold targets such as 3 × 8, and a live workout counts progress against them. The logger has one button for each save. Log groups sets by workout and exercise. A record needs an earlier result to beat. Progress rows open an exercise’s history. Finishing shows time, sets, volume and records.
 
