@@ -629,9 +629,13 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
                 }
                 // Text wholly behind Add's pinned Log a set bar is not drawn, yet
                 // its contrast is reported. Scroll it clear, then measure it.
-                if issue.auditType == .contrast, element.elementType == .staticText,
+                // Compare the frame captured during the audit: an earlier check
+                // may have scrolled the page since.
+                if issue.auditType == .contrast,
+                   let identity = issueIdentities[ObjectIdentifier(issue)], identity.type == .staticText,
                    let original = issueVisibility[ObjectIdentifier(issue)], !original.hittable,
-                   textBehindAddBarPasses(element.identifier, frame: original.frame, auditName: name) {
+                   textBehindAddBarPasses(identifier: identity.identifier, label: identity.label,
+                                          frame: original.frame, auditName: name) {
                     return false
                 }
                 // A dedicated XXXL test verifies this standard SwiftUI field is
@@ -696,20 +700,28 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
 
     /// True only for text fully below the top of the pinned bar that also
     /// reaches 4.5:1 once it is scrolled into the clear.
-    private func textBehindAddBarPasses(_ identifier: String, frame: CGRect, auditName: String) -> Bool {
+    private func textBehindAddBarPasses(identifier: String, label: String, frame: CGRect, auditName: String) -> Bool {
         let bar = app.buttons["WorkoutEntry.LogSet"]
-        guard !identifier.isEmpty, bar.exists, frame.minY >= bar.frame.minY - 12 else { return false }
-        let text = app.staticTexts[identifier]
-        for _ in 0..<6 {
-            if text.exists, text.isHittable, text.frame.maxY < bar.frame.minY - 12 { break }
-            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
-            start.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)),
-                        withVelocity: .slow, thenHoldForDuration: 0.1)
+        guard bar.exists, frame.minY >= bar.frame.minY - 12 else { return false }
+        let matches = identifier.isEmpty
+            ? app.staticTexts.matching(NSPredicate(format: "label == %@", label))
+            : app.staticTexts.matching(identifier: identifier)
+        guard !(identifier.isEmpty && label.isEmpty), matches.count == 1 else { return false }
+        let text = matches.firstMatch
+        let top = app.navigationBars.firstMatch.frame.maxY + 8, bottom = bar.frame.minY - 12
+        func isClear() -> Bool {
+            text.exists && text.isHittable && text.frame.minY > top && text.frame.maxY < bottom
         }
-        guard text.exists, text.isHittable, text.frame.maxY < bar.frame.minY - 12 else { return false }
+        for _ in 0..<8 where !isClear() {
+            let goesDown = text.exists && text.frame.minY <= top
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: goesDown ? 0.4 : 0.6))
+            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: goesDown ? 0.55 : 0.4))
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.1)
+        }
+        guard isClear() else { return false }
         let screenshot = XCUIScreen.main.screenshot()
         let evidence = XCTAttachment(screenshot: screenshot)
-        evidence.name = "\(auditName)_ScrolledClear_\(identifier)"
+        evidence.name = "\(auditName)_ScrolledClear_\(identifier.isEmpty ? label : identifier)"
         evidence.lifetime = .keepAlways
         add(evidence)
         guard let image = UIImage(data: screenshot.pngRepresentation)?.cgImage, app.frame.width > 0 else { return false }
