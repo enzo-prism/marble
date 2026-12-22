@@ -664,6 +664,9 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
                 if shouldIgnoreVerifiedWorkoutTextClipping(issue) {
                     return false
                 }
+                if shouldIgnoreVerifiedAddPhotoClipping(issue) {
+                    return false
+                }
                 if shouldIgnoreVerifiedAddSetClipping(issue) {
                     return false
                 }
@@ -1162,6 +1165,17 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
             return label == "Start Workout" || label == "Edit Weekly Plan"
         }
         return false
+    }
+
+    /// The label wraps without a line limit, yet the audit predicts clipping.
+    /// ProgressMediaUITests requires the full label at XXXL. Clear the report
+    /// only while the current rendering also shows every letter.
+    @available(iOS 17.0, *)
+    private func shouldIgnoreVerifiedAddPhotoClipping(_ issue: XCUIAccessibilityAuditIssue) -> Bool {
+        guard issue.auditType == .textClipped, let element = issue.element,
+              element.elementType == .staticText, element.label == "Add photo",
+              app.buttons["Calendar.ProgressMedia.Add"].exists else { return false }
+        return (try? isFullTitleDrawn(in: element, title: "Add photo", minimumMargin: 0, padding: 1)) == true
     }
 
     @available(iOS 17.0, *)

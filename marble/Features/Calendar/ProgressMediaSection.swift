@@ -127,7 +127,7 @@ struct ProgressMediaSection: View {
             matching: .any(of: [.images, .videos]),
             preferredItemEncoding: .automatic
         ) {
-            Label(expandsHorizontally ? "Add progress photo" : "Add", systemImage: "camera")
+            Label(expandsHorizontally ? "Add photo" : "Add", systemImage: "camera")
                 .lineLimit(nil)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: expandsHorizontally ? .infinity : nil)
