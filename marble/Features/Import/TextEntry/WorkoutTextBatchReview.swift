@@ -100,7 +100,7 @@ struct WorkoutTextBatchReview: View {
         if viewModel.unresolvedSessionCount > 0 { return "Review All Workouts" }
         let workouts = viewModel.selectedSessionCount
         let sets = viewModel.selectedSetCount
-        guard workouts > 0 else { return "Add to Journal" }
+        guard workouts > 0 else { return "Add to Log" }
         return "Add \(workouts) workout\(workouts == 1 ? "" : "s") (\(sets) set\(sets == 1 ? "" : "s"))"
     }
 

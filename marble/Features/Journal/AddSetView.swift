@@ -118,6 +118,8 @@ struct AddSetView: View {
                     SprintSequenceSummaryView(variant: variant, outcomes: sequenceOutcomes)
                 } else {
                 List {
+                // Default rows turn grey in a dark sheet.
+                Group {
                     Section {
                         NavigationLink {
                             ExercisePickerView(selectedExercise: exerciseSelection)
@@ -422,7 +424,8 @@ struct AddSetView: View {
                         }
                     }
                 }
-
+                }
+                .listRowBackground(Theme.backgroundColor(for: colorScheme))
                 }
                 .listStyle(.plain)
                 .listRowSeparatorTint(Theme.subtleDividerColor(for: colorScheme))

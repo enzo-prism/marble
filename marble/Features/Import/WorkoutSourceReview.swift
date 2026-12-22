@@ -272,7 +272,7 @@ struct WorkoutSourceReview: View {
                 let counts = [
                     available.isEmpty ? nil : "\(available.count) new",
                     matches > 0 ? "\(matches) possible \(matches == 1 ? "match" : "matches")" : nil,
-                    inJournal > 0 ? "\(inJournal) in journal" : nil
+                    inJournal > 0 ? "\(inJournal) in Log" : nil
                 ]
                 Text(counts.compactMap { $0 }.joined(separator: " · "))
                     .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))

@@ -42,6 +42,8 @@ struct WorkoutView: View {
                     .ignoresSafeArea()
 
                 List {
+                // Default rows turn grey in a dark sheet.
+                Group {
                 if let activeSession {
                     TrainingPlanSection(session: activeSession) { hasPlan, planFinished in
                         ActiveWorkoutSection(
@@ -94,6 +96,8 @@ struct WorkoutView: View {
                         SectionHeaderView(title: "Recent Workouts")
                     }
                 }
+                }
+                .listRowBackground(Theme.backgroundColor(for: colorScheme))
             }
                 .listStyle(.plain)
                 .listRowSeparatorTint(Theme.subtleDividerColor(for: colorScheme))
@@ -574,6 +578,7 @@ private struct WeeklyPlanRow: View {
             .accessibilityElement(children: .combine)
             if progress?.isComplete == true {
                 Label("Done", systemImage: "checkmark.circle.fill")
+                    .labelIconToTitleSpacing(MarbleSpacing.xxs)
                     .font(MarbleTypography.rowTitle)
                     .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
                     .frame(minHeight: MarbleLayout.minimumTouchTarget)

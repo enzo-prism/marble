@@ -563,8 +563,9 @@ class MarbleUITestCase: XCTestCase {
             // Rounded SwiftUI text-field bounds include a non-editable border.
             // The former 98% edge tap could hit that border and dismiss focus
             // immediately before typing (observed in the live PR weight flow).
-            // The weight field also ends in its unit menu.
-            element.coordinate(withNormalizedOffset: CGVector(dx: 0.70, dy: 0.5)).tap()
+            // The logger's weight field also ends in its unit menu.
+            let edge = element.identifier == "AddSet.Weight" ? 0.70 : 0.90
+            element.coordinate(withNormalizedOffset: CGVector(dx: edge, dy: 0.5)).tap()
             XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5),
                           "Editing an existing value must keep the keyboard open")
             let deleteString = String(repeating: XCUIKeyboardKey.delete.rawValue, count: value.count + 2)

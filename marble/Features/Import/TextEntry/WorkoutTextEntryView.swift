@@ -864,6 +864,7 @@ struct WorkoutTextEntryView: View {
                         if let added = viewModel.draft.exercises.last { openExercises.insert(added.id) }
                     } label: {
                         Label("Add exercise", systemImage: "plus")
+                            .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
                             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                             .contentShape(Rectangle())
                     }
@@ -939,6 +940,7 @@ struct WorkoutTextEntryView: View {
                                 .accessibilityIdentifier("TextEntry.SourceText")
                         } label: {
                             Text("Original text")
+                                .fixedSize(horizontal: false, vertical: true)
                                 .accessibilityIdentifier("TextEntry.SourceDisclosure")
                         }
                     }
@@ -1032,9 +1034,8 @@ struct WorkoutTextEntryView: View {
         if viewModel.alreadyImported { return "Already in your log" }
         if !viewModel.unparsedLines.isEmpty { return "Review details" }
         let count = viewModel.draft.totalSetCount
-        let destination = presentation == .primaryTab ? "Log" : "Journal"
-        guard count > 0 else { return "Add to \(destination)" }
-        return "Add \(count) set\(count == 1 ? "" : "s") to \(destination)"
+        guard count > 0 else { return "Add to Log" }
+        return "Add \(count) set\(count == 1 ? "" : "s") to Log"
     }
 
     private var importedView: some View {
@@ -1274,7 +1275,7 @@ struct WorkoutTextEntryView: View {
         case .batchReview: return "Review Workouts"
         case .review:
             if viewModel.isDrillingInFromBatch { return viewModel.draft.title }
-            return presentation == .primaryTab ? "Review Workout" : "Paste or Type"
+            return "Review Workout"
         case .imported: return presentation == .primaryTab ? "Workout Added" : "Imported"
         default: return presentation == .primaryTab ? "Add" : "Paste or Type"
         }
@@ -1506,6 +1507,7 @@ private struct TextEntryExerciseSection: View {
             Button(action: onAddSet) {
                 Label("Add set", systemImage: "plus")
                     .font(MarbleTypography.button)
+                    .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     .contentShape(Rectangle())
             }
@@ -1557,9 +1559,10 @@ private struct TextEntryExerciseSection: View {
         Button { isOpen.toggle() } label: {
             HStack(spacing: MarbleSpacing.s) {
                 VStack(alignment: .leading, spacing: MarbleSpacing.xxxs) {
-                    Text(exercise.trimmedName.isEmpty ? "New exercise" : exercise.trimmedName)
+                    // The name field sits right below an open row.
+                    Text(isOpen ? "Edit exercise" : exercise.trimmedName.isEmpty ? "New exercise" : exercise.trimmedName)
                         .font(MarbleTypography.exerciseName)
-                    if !exercise.sets.isEmpty {
+                    if !isOpen, !exercise.sets.isEmpty {
                         Text(exercise.reviewPerformance)
                             .font(MarbleTypography.body.monospacedDigit())
                     }

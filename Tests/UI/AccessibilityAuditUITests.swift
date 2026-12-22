@@ -714,6 +714,8 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
         // actual pixels on every failure; a future low-contrast rendering fails.
         // The corresponding Details label measured 20.65:1 in audit-v3.
         (.button, "Trends.Details.Toggle", "Details"),
+        // Text-only too: Plans measured 20.7:1 in light and 14.5:1 in dark.
+        (.button, "Saved.Open", "Plans"),
         (.button, "NotificationEditor.Cancel", "Cancel"),
         (.button, "NotificationEditor.Save", "Save")
     ]

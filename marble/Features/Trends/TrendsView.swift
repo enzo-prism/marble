@@ -556,7 +556,7 @@ struct TrendsContentView: View {
                     Image(systemName: "chevron.backward")
                         .font(MarbleTypography.button)
                         .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
-                        .frame(minHeight: MarbleLayout.minimumTouchTarget)
+                        .frame(minWidth: MarbleLayout.minimumTouchTarget, minHeight: MarbleLayout.minimumTouchTarget)
                         .contentShape(Rectangle())
                 }
                 .controlSize(.large)
