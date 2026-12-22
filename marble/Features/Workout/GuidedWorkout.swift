@@ -37,12 +37,23 @@ enum GuidedWorkout {
             let name = String(entry.exercise.name.prefix(48))
             return entry.durationSeconds == nil ? name + " · " + SetRowView.performanceText(entry) : name
         }
-        let undoID = plan.lastConfirmedID.flatMap { id in session.entries.contains { $0.id == id } ? id : nil }
+        let undoID = undoableSetID(for: plan, in: session)
         return WorkoutCue(position: plan.cursor, total: plan.sourceSetIDs.count, skipped: original?.skipped.count ?? 0,
             exercise: target.map { String($0.exercise.name.prefix(64)) }, metrics: metrics,
             reps: target?.set.reps, last: lastText, targetID: id, revision: original?.revision,
             undoID: undoID, allowsQuickLog: target.map { original?.permitsQuickLog($0, at: plan.cursor) == true } ?? false,
             logged: session.entries.count)
+    }
+
+    /// Undo always takes back the newest set. Once an extra set follows the
+    /// confirmed one, undoing the plan would delete the wrong set.
+    private static func undoableSetID(for plan: WorkoutTrainingPlan, in session: WorkoutSession) -> UUID? {
+        guard let id = plan.lastConfirmedID,
+              let confirmed = session.entries.first(where: { $0.id == id }),
+              !session.entries.contains(where: {
+                  ($0.performedAt, $0.createdAt) > (confirmed.performedAt, confirmed.createdAt)
+              }) else { return nil }
+        return id
     }
 
     static func skip(_ plan: WorkoutTrainingPlan, session: WorkoutSession, targetID: UUID, in context: ModelContext) throws {
@@ -99,7 +110,7 @@ enum GuidedWorkout {
         guard let original = try WorkoutPrescription.find(sessionID, in: context),
               original.revision == revision else { throw Failure.changed }
         if undo {
-            guard plan.lastConfirmedID == targetID, session.entries.contains(where: { $0.id == targetID }),
+            guard undoableSetID(for: plan, in: session) == targetID,
                   plan.lastActionIndex == plan.cursor - 1 else { throw Failure.changed }
             try plan.undoLastAction(in: session, context: context)
             return
