@@ -243,7 +243,7 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
                     withVelocity: .slow, thenHoldForDuration: 0.3)
     }
 
-    private static let wrappingReviewLabels = ["Original text", reviewDateGuidance]
+    private static let wrappingReviewLabels = ["Original text", "Include Time", reviewDateGuidance]
 
     /// Scrolls the label fully into the review List, then reads its pixels.
     private func isReviewLabelFullyDrawn(_ label: String) throws -> Bool {
@@ -254,12 +254,15 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
             let viewport = workoutNotesAuditViewport(list)
             let distance: CGFloat
             if text.exists {
-                if viewport.contains(text.frame) {
-                    return try isFullTitleDrawn(in: text, title: label, minimumMargin: 0)
+                // OCR estimates bounds a few points outside a tight single-line
+                // frame. Read a little of the empty space around it as well.
+                let padding: CGFloat = label == Self.reviewDateGuidance ? 0 : 4
+                if viewport.contains(text.frame.insetBy(dx: -padding, dy: -padding)) {
+                    return try isFullTitleDrawn(in: text, title: label, minimumMargin: 0, padding: padding)
                 }
                 distance = min(max(viewport.midY - text.frame.midY, -viewport.height * 0.4), viewport.height * 0.4)
             } else {
-                // Both labels close the List. Look there first, then back up.
+                // These labels close the List. Look there first, then back up.
                 distance = viewport.height * (attempt < 16 ? -0.4 : 0.4)
             }
             dragReviewList(list, in: viewport, by: distance)
@@ -717,7 +720,7 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
                 }
                 // The audit predicts clipping for these wrapping labels. Clear it
                 // only when every letter is drawn now; the largest-text run
-                // requires the same of both labels.
+                // requires the same of each label.
                 if name.hasPrefix("WorkoutNotes_"), issue.auditType == .textClipped,
                    let label = issueIdentities[ObjectIdentifier(issue)]?.label,
                    Self.wrappingReviewLabels.contains(label),
@@ -824,6 +827,7 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
         (.button, "Saved.Open", "Plans"),
         // Text-only: 21:1 in light and dark at the largest text size.
         (.button, "TextEntry.Unparsed.KeepNote.0", "Keep in workout notes"),
+        (.button, "TextEntry.Unparsed.Retry.0", "Try again"),
         (.button, "NotificationEditor.Cancel", "Cancel"),
         (.button, "NotificationEditor.Save", "Save")
     ]
@@ -939,7 +943,7 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
             let hitTarget = reviewControl ?? element
             // Clear of the navigation bar and pinned button before measuring.
             if nameHasReviewPrefix(auditName),
-               identity.type == .staticText || identity.identifier == "TextEntry.Unparsed.KeepNote.0" {
+               identity.type == .staticText || ["TextEntry.Unparsed.KeepNote.0", "TextEntry.Unparsed.Retry.0"].contains(identity.identifier) {
                 let list = app.collectionViews.firstMatch
                 var lastY: CGFloat?
                 for attempt in 0..<20 {
