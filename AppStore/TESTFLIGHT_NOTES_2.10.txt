@@ -1,0 +1,11 @@
+Marble 2.10 (110) makes logging, live workouts and your history easier to follow.
+
+Start a workout from Add and log a set. Tap that set: it now opens for editing. Repeat logs another one, with Undo beside it. The rest countdown stays on screen while you scroll. Finish to see your time, sets, volume and records.
+
+In Plans, open the weekly plan and give an exercise a target, such as 3 sets of 8. Start that day's workout and check the count as you log.
+
+In the set logger, look for your last result under the exercise name. Type your reps or tap a recent number. One button saves each set, and Done closes the logger.
+
+In Log, your sets are grouped by workout and exercise. Tap an exercise to open its sets. In Progress, tap an exercise to see its history. A trophy now means you beat an earlier result.
+
+Please report sets saved or missing unexpectedly, wrong totals, anything hard to find, and text that is cut off at your text size. Include your iPhone model and iOS version.

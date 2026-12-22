@@ -1,6 +1,6 @@
 # Add Workout: text fidelity and review
 
-## Saved workouts · 2.8 (105)
+## Plans · called "Saved workouts" before 2.10
 
 Open the bookmark on Add to find a workout or copy the formatting prompt for ChatGPT or Codex. Paste the result in an empty editor, select a UTF-8 text file with File, or review shared text in Shared Workouts. The following example produces four targets.
 

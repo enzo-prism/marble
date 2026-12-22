@@ -1,6 +1,20 @@
 # Marble Testing
 
+## Design and workflow acceptance · build 110
+
+1. Start a workout and log two sets. Tap a logged set: it must open for editing and add nothing. Tap **Repeat**, check the new set and rest countdown, then **Undo**. Scroll a long workout and confirm the countdown stays visible.
+2. In Plans, open the weekly plan and give an exercise a target of 3 sets of 8 at a weight. Start that day's workout. The row should show the target and count each set. Finish and check duration, sets, volume, records and the comparison. Save it as a plan and share it.
+3. In the logger, check the last result under the exercise name, the unit in the weight field, typed reps and recent reps. Save twice without closing, then tap **Done**. Expect two sets.
+4. In Log, open a workout, an exercise and a single set. Find an old workout with the magnifier. In Calendar, check **Add progress photo**.
+5. Log an exercise for the first time and expect no trophy. Beat it and expect one. Tap an exercise in Progress, close it, then use each section link in Details.
+6. On a fresh install, expect one welcome screen, the unit question at the first weighted set, and the weekly goal question on the first finished workout only.
+7. Repeat steps 1 to 4 with VoiceOver, maximum text and dark mode.
+
+Automated coverage: `WorkoutFlowUITests`, `TrendsSmokeUITests`, `OnboardingFlowUITests`, `WeeklyPlanProgressTests`, `LogDaySectionTests`, `PersonalRecordsTests` and `TrainingFlowSnapshotTests`.
+
 ## Set logging acceptance · build 108
+
+Build 110 replaced the slider and the separate **Save** and **Log set** buttons. Use the build 110 checks for those controls.
 
 1. On an empty Add tab, tap **Log a set**. With a note in progress, confirm **Review Workout** is available and the toolbar **+** preserves the note.
 2. Choose Bench Press. Enter 135 lb and 10 reps. Tap **Log set** twice rapidly. Expect one saved set and a single confirmation. The receipt should read 135 lb × 10. Try changing the next set to 140 lb × 9. The receipt must still show the first set until you log the second.

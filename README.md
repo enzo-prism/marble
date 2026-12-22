@@ -6,17 +6,29 @@ Marble is a free, offline workout journal for iPhone and iPad by Lorenzo Quaid S
 
 **Public release** — On December 19, 2026, the US App Store listed version 2.7.1 for iOS and iPadOS 26 or later. The paired Apple Watch companion controls an iPhone workout. The [App Store listing](https://apps.apple.com/us/app/marble-fit/id6757725234) shows the version available today.
 
-## Marble 2.8 development notes
+## Marble 2.10 development notes
 
 The following build notes describe work on the main branch. Features in development may differ from the App Store download.
 
+### Training, logging and history · build 110
+
+**Live workout.** Tap a logged set to edit it. **Repeat** logs another one like it, with **Undo** beside the confirmation. The rest countdown stays pinned under the list. A weekly plan exercise can carry a target such as 3 × 8 at 185 lb, and its row counts the sets you have done. Finishing opens a summary with duration, sets, volume, records and a comparison with the last similar workout. Save it as a plan or share it from there.
+
+**Set logger.** The last result for an exercise sits under its name. Type reps or pick a recent count. The weight unit lives inside the weight field. One button saves the set and keeps the logger open; **Done** closes it.
+
+**Add.** One card offers the next step: resume, start today's plan, or start a workout. The note field is directly below. Samples appear until your first workout is saved. Reusable workouts are called **Plans** everywhere, and the weekly plan is one of them. Review opens with the exercises, then title, date and notes.
+
+**Log.** Sets are grouped by workout and exercise. Open an exercise for its individual sets, or tap the workout for its details. The magnifier finds past workouts.
+
+**Records and Progress.** The first time you log an exercise is a starting point, so a trophy now means you beat an earlier result. Tap an exercise in Progress for its history. Details has links to its sections and shows the weekly goal on one line.
+
+**First run.** One welcome screen. Marble asks for lb or kg at your first weighted set, and for a weekly goal after your first finished workout.
+
+Weekly plan targets add `PlannedSetTarget` in schema V11 and use backup format 5. Older backups still restore.
+
 ### Logging sets · build 108
 
-On an empty **Add** tab, tap **Log a set**. Start typing a workout instead and **Review Workout** returns. The toolbar **+** also opens the logger and leaves your draft intact.
-
-In the logger, **Save** records one set and closes. **Log set** records it and keeps the controls in place. Adjust the load by 5 lb or 2.5 kg with the step buttons, or tap the number to type any load. Adjust reps by one, including above the slider’s 20-rep range. **Log next set** reuses the measurements. Rate effort and add notes separately for each set. **Done** closes without logging again.
-
-The checkmark or trophy appears after a successful save. The count follows the current exercise while the logger stays open. **Undo** removes the most recent set shown there and ends its rest if that timer is still running. In a guided workout, the progress bar tracks your place in the plan. Only recorded sets count toward the logged total.
+Build 110 replaced the rep slider and the separate **Save** and **Log set** buttons described in earlier notes. A double tap still saves one set, and **Undo** removes the most recent set shown and its rest timer.
 
 ### Typography · build 104
 
@@ -133,8 +145,8 @@ Supplements are modes inside Log (not separate tabs). Deep links `marble://calen
   with one Details action by default and generous whitespace; weekly goal, highlights,
   training analytics, reports, body metrics, habits, supplements, milestones, and
   records remain organized one tap away.
-- **Workout history** — search completed sessions by workout or exercise and filter by
-  date from Log. Open a session to review its sets or repeat it as a fresh, editable draft;
+- **Workout history** — Log groups sets by workout and exercise. Use its magnifier to search
+  completed sessions by workout or exercise and filter by date. Open a session to review its sets or repeat it as a fresh, editable draft;
   repetition never logs anything without confirmation.
 - **Exercise library** — name a new movement to see three suggested emoji, then tap to choose its icon. A searchable, category-filterable home for creating, favoriting,
   and safely editing reusable exercises. Explicit tracking types keep standard setup short,
@@ -518,7 +530,7 @@ tracked in [`RELEASE_HANDOFF.md`](RELEASE_HANDOFF.md).
   with the widget extension lives in `marble/Shared/`; App Intents live in `marble/Intents/`.
 - **Models** (`marble/Models/`) are SwiftData `@Model` types plus a rich domain core in
   `Enums.swift` (the configurable per-exercise metric profiles).
-- **Versioned schema — currently V6.** `marble/Persistence/MarbleSchema.swift` declares V1,
+- **Versioned schema — currently V11.** `marble/Persistence/MarbleSchema.swift` declares V1,
   additive V2 workout-session storage, additive V3 sprint prescriptions, additive V4 per-rep
   sprint goal snapshots, additive V5 `BodyMetricEntry`, additive V6 `SprintVariant` +
   `SprintRepDetail`, and `MarbleMigrationPlan`. Every change so far has been additive, so
