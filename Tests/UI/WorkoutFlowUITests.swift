@@ -107,4 +107,50 @@ final class WorkoutFlowUITests: MarbleUITestCase {
         waitForIdentifier("Data.Export")
         waitForIdentifier("Data.Restore")
     }
+
+    /// A tap on a logged set used to save a duplicate. It opens the set now,
+    /// and only Repeat logs another, with Undo right there.
+    func testTappingALoggedSetEditsAndOnlyRepeatLogsAnother() {
+        launchApp(fixtureMode: "screenshots", extraEnvironment: ["MARBLE_ENABLE_REST_PILL": "1"])
+        navigateToTab(.addWorkout)
+        tapBottomAccessory(waitForIdentifier("SessionPill", timeout: 8))
+        waitForIdentifier("Workout.List", timeout: 8)
+
+        let sets = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'Workout.Set.'"))
+        waitFor(sets.firstMatch, timeout: 8)
+        scrollToElement(sets.firstMatch, in: app)
+        let before = sets.count
+        forceTap(sets.firstMatch)
+        let details = app.navigationBars["Set Details"]
+        waitFor(details, timeout: 8)
+        details.buttons.firstMatch.tap()
+        waitForIdentifier("Workout.List", timeout: 8)
+        XCTAssertEqual(sets.count, before, "Opening a set must not log one")
+
+        let repeatButton = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'Workout.Repeat.'")).firstMatch
+        scrollToElement(repeatButton, in: app)
+        forceTap(repeatButton)
+        let undo = waitForIdentifier("SetLog.Undo", timeout: 5)
+        XCTAssertEqual(sets.count, before + 1)
+        takeScreenshot("RepeatWithUndo")
+        forceTap(undo)
+        let restored = expectation(for: NSPredicate(format: "count == %d", before), evaluatedWith: sets)
+        wait(for: [restored], timeout: 5)
+    }
+
+    /// The goal is asked once, after the first finished workout.
+    func testFirstFinishedWorkoutAsksForAWeeklyGoal() {
+        launchApp(fixtureMode: "empty")
+        navigateToTab(.addWorkout)
+        forceTap(waitForIdentifier("Workout.Open"))
+        forceTap(waitForIdentifier("Workout.Start", timeout: 8))
+        forceTap(waitForIdentifier("Workout.Finish", timeout: 8))
+        confirmFinishWorkout()
+
+        let save = waitForIdentifier("Workout.WeeklyGoal.Save", timeout: 8)
+        scrollToElement(save, in: app)
+        takeScreenshot("FirstReceiptGoal")
+        forceTap(save)
+        waitForIdentifier("Workout.WeeklyGoal.Saved", timeout: 5)
+    }
 }

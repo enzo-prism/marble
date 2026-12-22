@@ -57,6 +57,7 @@ SNAPSHOT_GROUPS_FULL=(
   "MarbleSnapshotTests/PersistenceRecoverySnapshotTests/testTemporarilyUnavailable"
   "MarbleSnapshotTests/PersistenceRecoverySnapshotTests/testDamagedStore"
   "MarbleSnapshotTests/WorkoutHistorySnapshotTests"
+  "MarbleSnapshotTests/TrainingFlowSnapshotTests"
   # Widget families — the app's only surface outside itself. One group: these
   # render fixed-size cards, not full screens, so they are fast.
   "MarbleSnapshotTests/WeeklyGoalWidgetSnapshotTests"

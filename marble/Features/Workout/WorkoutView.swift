@@ -407,7 +407,7 @@ private struct ActiveWorkoutSection: View {
                     VStack(alignment: .leading, spacing: MarbleSpacing.xxs) {
                         Text(session.displayTitle)
                             .font(MarbleTypography.rowTitle)
-                        if TestHooks.isAppStoreScreenshotting || TestHooks.isUITesting {
+                        if TestHooks.isAppStoreScreenshotting || TestHooks.isUITesting || TestHooks.isXCTestProcess {
                             Text(DateHelper.formattedDuration(seconds: max(0, Int(AppEnvironment.now.timeIntervalSince(session.startedAt)))))
                                 .font(MarbleTypography.rowSubtitle.monospacedDigit())
                                 .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
