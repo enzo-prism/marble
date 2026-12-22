@@ -1,5 +1,19 @@
 # Marble Release Handoff
 
+## Clearer logging and live workouts · 2.10 (110) · December 22, 2026
+
+Internal TestFlight candidate from [PR 68](https://github.com/enzo-prism/marble/pull/68). It also carries 2.9 (109), which was in TestFlight but not yet on main. No App Store submission and no change to the prod branch. The public app stays on 2.7.1 (92).
+
+Tapping a logged set now opens it for editing. Repeat is a separate button with Undo beside it. The weekly plan can hold targets such as 3 × 8, and a live workout counts progress against them. The logger has one button for each save. Log groups sets by workout and exercise. A record needs an earlier result to beat. Progress rows open an exercise’s history. Finishing shows time, sets, volume and records.
+
+Schema V11 adds `PlannedSetTarget`. Backup format is 5, and older backups still restore. No shipped entity changed. Simulator upgrades from 109 and from the public build 92 kept every logged set, its workout and exercise links, and every planned set. Photos, supplement entries, sprint details, body metrics and imported workouts had no rows in that test data. Saved workouts and training plans were also empty in the upgrade from 109.
+
+The full unit run passed 1,152 of 1,162 tests with ten skipped and none failed. Later commits changed tests and docs only. The interface test classes touched by this work passed across several runs, most of them on earlier commits of this branch. All 380 changed or new reference screens were recorded and compared with the old ones. The main default-text accessibility audit passed.
+
+Moving the date below the exercises in note review changed where Apple’s audit scrolls. Its contrast check can stall there while the app is idle, so the test retries from a nearby position with every control still visible. Predicted clipping is cleared only after the full label is read from the screen. Stalled audits can leave `testmanagerd` busy in the simulator. Restart it before a rerun.
+
+Known limits: the Undo notice briefly covers part of Repeat. On iPhone SE at the largest text size, the pinned Log a set button covers part of the content behind it. The iPad reference screens at that size show a band across the toolbar that does not appear in the running app. Physical iPhone, Watch and VoiceOver checks are still needed before any public submission. Use [the phone checklist](TESTING.md).
+
 ## Set logging · 2.8 (108) · December 15, 2026
 
 Internal phone-test candidate based on 107. No change to the production branch, public submission, SwiftData schema or backup format. See [the phone checklist](TESTING.md) for the tactile and VoiceOver pass. Device feedback and any change in how many sets people log remain unmeasured.
