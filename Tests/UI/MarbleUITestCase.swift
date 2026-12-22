@@ -324,18 +324,6 @@ class MarbleUITestCase: XCTestCase {
             let previousFrame = element.frame
             let visibleFrame = unobscuredFrame(in: container.exists ? container : nil)
 
-            // A full swipe can jump past a row that is only just hidden, then
-            // jump back. Drag that last short distance instead.
-            let gap = element.frame.minY < visibleFrame.minY
-                ? visibleFrame.minY - element.frame.minY : visibleFrame.maxY - element.frame.maxY
-            if abs(gap) < visibleFrame.height * 0.4, container.isHittable {
-                let start = container.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-                start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: gap + (gap > 0 ? 24 : -24))),
-                            withVelocity: .slow, thenHoldForDuration: 0.1)
-                if isMeaningfullyVisible() { return }
-                if element.exists, abs(element.frame.minY - previousFrame.minY) >= 1 { continue }
-            }
-
             // A partially visible element already has a deterministic safe
             // coordinate. Do not reverse full-screen swipes trying to achieve
             // perfect containment; that can oscillate around fixed chrome.
@@ -371,6 +359,18 @@ class MarbleUITestCase: XCTestCase {
             if element.exists, abs(element.frame.minY - previousFrame.minY) < 1 {
                 return
             }
+        }
+    }
+
+    /// Reads down a long lazy list in short steps without momentum. At the
+    /// largest text sizes a full swipe can jump past a row, and scrolling back
+    /// lets the list unload it.
+    func scrollDownInSteps(to element: XCUIElement, maxSteps: Int = 20) {
+        for _ in 0..<maxSteps {
+            if element.exists, element.isHittable { return }
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.1)
         }
     }
 
