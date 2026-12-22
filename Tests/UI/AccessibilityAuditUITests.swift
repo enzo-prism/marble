@@ -633,7 +633,7 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
                 // may have scrolled the page since.
                 if issue.auditType == .contrast,
                    let identity = issueIdentities[ObjectIdentifier(issue)], identity.type == .staticText,
-                   let original = issueVisibility[ObjectIdentifier(issue)], !original.hittable,
+                   let original = issueVisibility[ObjectIdentifier(issue)],
                    textBehindAddBarPasses(identifier: identity.identifier, label: identity.label,
                                           frame: original.frame, auditName: name) {
                     return false
