@@ -39,6 +39,7 @@ struct ProgressMediaSection: View {
     var body: some View {
         Section {
             progressMediaControls
+                .listRowSeparator(.hidden)
                 .listRowBackground(Theme.backgroundColor(for: colorScheme))
                 .marbleRowInsets()
 

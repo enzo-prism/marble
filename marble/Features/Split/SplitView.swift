@@ -57,19 +57,25 @@ struct SplitView: View {
     }
 
     private var emptyState: some View {
-        VStack(spacing: MarbleSpacing.m) {
-            EmptyStateView(
-                title: "No weekly plan yet",
-                message: "Choose what to train each day. Today’s plan then waits for you on Add.",
-                systemImage: "calendar.badge.plus"
-            )
-            Button("Create Weekly Plan") {
-                SeedData.ensureSplitPlan(in: modelContext)
+        // Scrolls so the button stays reachable at the largest text sizes.
+        ScrollView {
+            VStack(spacing: MarbleSpacing.m) {
+                EmptyStateView(
+                    title: "No weekly plan yet",
+                    message: "Choose what to train each day. Today’s plan then waits for you on Add.",
+                    systemImage: "calendar.badge.plus"
+                )
+                Button("Create Plan") {
+                    SeedData.ensureSplitPlan(in: modelContext)
+                }
+                .buttonStyle(MarbleActionButtonStyle(prominence: .primary))
+                .accessibilityIdentifier("Split.Create")
             }
-            .buttonStyle(MarbleActionButtonStyle(prominence: .primary))
-            .accessibilityIdentifier("Split.Create")
+            .frame(maxWidth: .infinity)
+            .padding(.bottom, MarbleSpacing.xl)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .defaultScrollAnchor(.center, for: .alignment)
+        .scrollBounceBehavior(.basedOnSize)
         .background(Theme.backgroundColor(for: colorScheme))
         .accessibilityIdentifier("Split.EmptyState")
     }
@@ -106,7 +112,7 @@ private struct SplitDayRowView: View {
                 .accessibilityIdentifier("Split.DayTitle.\(day.weekday.displayName)")
 
             if plannedSetCount > 0 {
-                Text("\(plannedSetCount) planned sets")
+                Text("\(plannedSetCount) planned \(plannedSetCount == 1 ? "set" : "sets")")
                     .font(MarbleTypography.rowMeta)
                     .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
             }
@@ -127,7 +133,7 @@ private struct SplitDayRowView: View {
         let title = day.title.trimmingCharacters(in: .whitespacesAndNewlines)
         parts.append(title.isEmpty ? "Rest" : title)
         if plannedSetCount > 0 {
-            parts.append("\(plannedSetCount) planned sets")
+            parts.append("\(plannedSetCount) planned \(plannedSetCount == 1 ? "set" : "sets")")
         }
         if let notes = day.notes?.trimmingCharacters(in: .whitespacesAndNewlines), !notes.isEmpty {
             parts.append(notes)
