@@ -198,4 +198,46 @@ final class AppStoreScreenshotUITests: MarbleUITestCase {
         XCTAssertTrue(privacyCopy.label.contains("Siri, Apple Health, and sharing"))
         takeScreenshot("10-private-onboarding")
     }
+
+    /// The seven 2.10 store stories: note, plan review, live rest, logger, log, progress and details.
+    func test14PlanAndLiveWorkout() {
+        // The rest countdown needs the system clock.
+        launchApp(fixtureMode: "empty", nowISO8601: "", forceReduceTransparency: true,
+                  extraEnvironment: ["MARBLE_APP_STORE_SCREENSHOTS": "1",
+                                     "MARBLE_ENABLE_REST_PILL": "1",
+                                     "MARBLE_DRAFT_NAMESPACE": UUID().uuidString])
+        clearAndType(waitForIdentifier("TextEntry.Editor", timeout: 10), text: """
+        Marble: Leg day
+        Front squat | 3x8 | 135 lb | 90s | Elbows up
+        Romanian deadlift | 3x8 | 115 lb | 90s
+        Calf raise | 3x12 | 75 lb | 60s
+        """)
+        forceTap(waitForIdentifier("TextEntry.Keyboard.Done"))
+        takeScreenshot("14-plan-note")
+        forceTap(waitForIdentifier("TextEntry.Preview"))
+        _ = waitForIdentifier("Saved.Save", timeout: 10)
+        takeScreenshot("15-plan-review")
+        forceTap(waitForIdentifier("Saved.Save"))
+        forceTap(waitForIdentifier("Saved.Start", timeout: 10))
+        forceTap(waitForIdentifier("Training.Confirm", timeout: 12))
+        XCTAssertTrue(waitForIdentifier("Training.Progress").label.contains("1 set logged"))
+        takeScreenshot("16-live-rest")
+    }
+
+    func test15LoggerAfterASet() {
+        launchScreenshotApp()
+        navigateToTab(.journal)
+        openAddSet()
+        selectExercise(identifier: "BenchPress")
+        forceTap(revealAddSetSaveButton())
+        _ = waitForIdentifier("AddSet.Undo", timeout: 8)
+        takeScreenshot("17-logger-next-set")
+    }
+
+    func test16TrendsDetails() {
+        launchScreenshotApp(initialTab: "trends")
+        revealDetailedTrends()
+        _ = waitForIdentifier("Trends.Scroll", timeout: 10)
+        takeScreenshot("18-progress-details")
+    }
 }

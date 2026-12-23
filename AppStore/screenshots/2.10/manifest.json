@@ -1,0 +1,53 @@
+{
+  "version": "2.10",
+  "build": "110",
+  "locale": "en-US",
+  "devices": [
+    "iPhone 17 Pro Max, iOS 27.0",
+    "iPad Pro 13-inch (M5), iOS 27.0"
+  ],
+  "screenshots": [
+    {
+      "order": 1,
+      "rawName": "16-live-rest",
+      "headline": "Train from your notes",
+      "supportingText": "Check off each set and see what’s next."
+    },
+    {
+      "order": 2,
+      "rawName": "15-plan-review",
+      "headline": "Save a routine",
+      "supportingText": "Keep your plan ready for next week."
+    },
+    {
+      "order": 3,
+      "rawName": "17-logger-next-set",
+      "headline": "Log the next set",
+      "supportingText": "See your last result as you enter this one."
+    },
+    {
+      "order": 4,
+      "rawName": "14-plan-note",
+      "headline": "Start with a note",
+      "supportingText": "Paste your workout and check each set."
+    },
+    {
+      "order": 5,
+      "rawName": "05-strength-trends",
+      "headline": "See your best lifts",
+      "supportingText": "Find your records and when you set them."
+    },
+    {
+      "order": 6,
+      "rawName": "18-progress-details",
+      "headline": "Track your training",
+      "supportingText": "Compare volume, effort and consistency."
+    },
+    {
+      "order": 7,
+      "rawName": "01-journal",
+      "headline": "Look back at your log",
+      "supportingText": "Your sets, grouped by workout and exercise."
+    }
+  ]
+}
