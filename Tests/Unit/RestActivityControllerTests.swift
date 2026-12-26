@@ -30,6 +30,26 @@ final class RestActivityControllerTests: XCTestCase {
         controller.cancelRest()
     }
 
+    func testInAppExtensionPreservesStartAndRejectsStaleControls() throws {
+        let controller = RestActivityController(liveActivities: FakeRestLiveActivityClient())
+        let now = Date(timeIntervalSince1970: 4_000_000_000)
+        controller.startRest(exerciseName: "Squat", restSeconds: 60, now: now)
+        let initial = try XCTUnwrap(controller.activeRest)
+        XCTAssertFalse(controller.extendIfCurrent(initial, now: initial.endsAt))
+        XCTAssertTrue(controller.extendIfCurrent(initial, now: now))
+        XCTAssertFalse(controller.extendIfCurrent(initial, now: now))
+        controller.completeRest(endingAt: initial.endsAt)
+        let extended = try XCTUnwrap(controller.activeRest)
+        XCTAssertEqual(extended.endsAt, now.addingTimeInterval(90))
+        XCTAssertEqual(extended.fractionRemaining(at: now.addingTimeInterval(-1)), 1)
+        XCTAssertEqual(extended.fractionRemaining(at: now.addingTimeInterval(45)), 0.5)
+        XCTAssertEqual(extended.fractionRemaining(at: now.addingTimeInterval(91)), 0)
+        XCTAssertNil(ActiveRest(exerciseName: "Squat", endsAt: now).fractionRemaining(at: now))
+        controller.cancelRest()
+        XCTAssertFalse(controller.extendIfCurrent(initial, now: now))
+        XCTAssertNil(controller.activeRest)
+    }
+
     func testStartsOnlyWhenRestIsPositive() {
         XCTAssertTrue(RestActivityController.shouldStart(restSeconds: 90))
         XCTAssertTrue(RestActivityController.shouldStart(restSeconds: 1))
@@ -342,7 +362,7 @@ final class RestActivityControllerTests: XCTestCase {
         controller.completeRest(endingAt: firstEnd)
         await controller.waitForPendingLiveActivityOperation()
 
-        XCTAssertEqual(controller.activeRest, ActiveRest(exerciseName: "Squat", endsAt: secondEnd))
+        XCTAssertEqual(controller.activeRest, ActiveRest(exerciseName: "Squat", endsAt: secondEnd, startedAt: now))
         XCTAssertEqual(client.currentSnapshots.map(\.exerciseName), ["Squat"])
     }
 

@@ -190,6 +190,9 @@ struct WorkoutView: View {
             Text(count == 0 ? "No sets logged. Finishing ends this session without adding sets." :
                 "\(count) \(count == 1 ? "set stays" : "sets stay") in your log. Any remaining targets will be left out.")
         }
+        .onChange(of: errorMessage) { _, message in
+            if message != nil { MarbleHaptics.error() }
+        }
         .alert("Workout Error", isPresented: Binding(
             get: { errorMessage != nil },
             set: { if !$0 { errorMessage = nil } }
@@ -276,7 +279,7 @@ struct WorkoutView: View {
     }
 
     @discardableResult
-    private func startWorkout() -> WorkoutSession? {
+    private func startWorkout(feedback: Bool = true) -> WorkoutSession? {
         guard let session = WorkoutCommands.start(in: modelContext, title: suggestedTitle) else {
             errorMessage = "Marble couldn't start the workout."
             return nil
@@ -285,12 +288,12 @@ struct WorkoutView: View {
             await NativeWorkoutController.shared.start(for: session)
             await WorkoutActivityController.refresh()
         }
-        MarbleHaptics.success()
+        if feedback { MarbleHaptics.workoutStarted() }
         return session
     }
 
     private func completePlannedSet(_ plannedSet: PlannedSet) {
-        let session = activeSession ?? startWorkout()
+        let session = activeSession ?? startWorkout(feedback: false)
         guard let session else { return }
         let last = SetEntryQueries.mostRecentEntry(for: plannedSet.exercise.id, in: modelContext)
         if let target = targetsByPlannedSet[plannedSet.id], target.reps != nil || target.weight != nil {
@@ -331,6 +334,7 @@ struct WorkoutView: View {
     }
 
     private func openLogger(for exercise: Exercise, in session: WorkoutSession) {
+        MarbleHaptics.lightImpact()
         quickLog.open(
             prefillExerciseID: exercise.id,
             workoutSessionID: session.id,
@@ -339,6 +343,7 @@ struct WorkoutView: View {
     }
 
     private func openAddSet() {
+        MarbleHaptics.lightImpact()
         quickLog.open(
             workoutSessionID: activeSession?.id,
             context: QuickLogContext(title: "Workout", source: activeSession?.title ?? suggestedTitle)
@@ -481,14 +486,17 @@ private struct ActiveWorkoutSection: View {
                 let rows = progress
                 let finished = rows.values.reduce(0) { $0 + $1.done }
                 let total = rows.values.reduce(0) { $0 + $1.total }
-                Text("Today’s plan · \(finished) of \(total) sets done")
-                    .font(MarbleTypography.sectionTitle)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
-                    .accessibilityIdentifier("Workout.PlanProgress")
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(Theme.backgroundColor(for: colorScheme))
-                    .marbleRowInsets()
+                VStack(alignment: .leading, spacing: MarbleSpacing.xs) {
+                    Text("Today’s plan · \(finished) of \(total) sets done")
+                        .font(MarbleTypography.sectionTitle.monospacedDigit())
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityIdentifier("Workout.PlanProgress")
+                    SetProgressTrack(position: finished, total: total)
+                }
+                .listRowSeparator(.hidden)
+                .listRowBackground(Theme.backgroundColor(for: colorScheme))
+                .marbleRowInsets()
                 ForEach(plannedSets) { plannedSet in
                     WeeklyPlanRow(plannedSet: plannedSet, target: targets[plannedSet.id], progress: rows[plannedSet.id],
                                   sprintPrescriptions: sprintPrescriptions, sprintVariants: sprintVariants,

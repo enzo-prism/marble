@@ -164,14 +164,20 @@ struct SavedWorkoutsView: View {
                         do {
                             if active.isEmpty {
                                 let session = try item.start(in: context)
+                                MarbleHaptics.workoutStarted()
                                 Task {
                                     await NativeWorkoutController.shared.start(for: session)
                                     await WorkoutActivityController.refresh()
                                 }
+                            } else {
+                                MarbleHaptics.lightImpact()
                             }
                             openSession()
                             dismiss()
-                        } catch { failure = error.localizedDescription }
+                        } catch {
+                            MarbleHaptics.error()
+                            failure = error.localizedDescription
+                        }
                     } label: {
                         Label(active.isEmpty ? "Start workout" : "Resume active workout", systemImage: "play.fill")
                             .lineLimit(nil)

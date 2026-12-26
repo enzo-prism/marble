@@ -7,6 +7,9 @@ struct QuickLogCardView: View {
     var sprintGoal: SprintGoalSnapshot? = nil
     var sprintDetail: SprintRepDetail? = nil
     var bestCue: QuickLogBestCue? = nil
+    var feedback: SetLogFeedback?
+    private var confirming: Bool { feedback?.confirming == true }
+    private var justLogged: Bool { feedback?.latest?.id == entry.id }
     let onLogAgain: () -> Void
     let onEdit: () -> Void
 
@@ -33,12 +36,19 @@ struct QuickLogCardView: View {
         return VStack(alignment: .leading, spacing: MarbleSpacing.s) {
             HStack(alignment: .top, spacing: MarbleSpacing.s) {
                 VStack(alignment: .leading, spacing: MarbleSpacing.xxs) {
-                    Text(sprintGoal == nil ? "Ready to log" : "Ready to log again")
-                        .font(MarbleTypography.smallLabel)
-                        .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
-                        .textCase(.uppercase)
-                        .lineLimit(nil)
-                        .fixedSize(horizontal: false, vertical: true)
+                    if justLogged {
+                        Label("Set logged", systemImage: "checkmark.circle.fill")
+                            .font(MarbleTypography.smallLabel.weight(.semibold))
+                            .textCase(.uppercase)
+                            .labelIconToTitleSpacing(MarbleSpacing.xxxs)
+                    } else {
+                        Text(sprintGoal == nil ? "Ready to log" : "Ready to log again")
+                            .font(MarbleTypography.smallLabel)
+                            .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
+                            .textCase(.uppercase)
+                            .lineLimit(nil)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
 
                     Text(entry.exercise.name)
                         .font(MarbleTypography.exerciseName)
@@ -69,11 +79,31 @@ struct QuickLogCardView: View {
 
                 }
                 .accessibilityElement(children: .combine)
-                .accessibilityLabel(accessibilityLabel(for: entry, summary: summary, lastLogged: lastLogged))
+                .accessibilityLabel((justLogged ? "Set logged. " : "") + accessibilityLabel(for: entry, summary: summary, lastLogged: lastLogged))
+                .accessibilityIdentifier(justLogged ? "SetLog.Notice" : "Journal.QuickLog.Summary")
 
                 Spacer(minLength: MarbleSpacing.xs)
 
-                ExerciseIconView(exercise: entry.exercise, fontSize: 17, frameSize: 28)
+                // Keep Undo in reach through a rest extension. The primary
+                // actions stay in place and no notice covers the journal.
+                if justLogged, let feedback, feedback.canUndo {
+                    Button {
+                        feedback.undo()
+                    } label: {
+                        Text("Undo")
+                            .font(MarbleTypography.button)
+                            .padding(.horizontal, MarbleSpacing.s)
+                            .frame(minHeight: 34)
+                            .background(.primary.opacity(0.08), in: Capsule())
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(MarblePressStyle())
+                    .accessibilityLabel("Undo last set")
+                    .accessibilityIdentifier("SetLog.Undo")
+                } else {
+                    ExerciseIconView(exercise: entry.exercise, fontSize: 17, frameSize: 28)
+                }
             }
 
             if dynamicTypeSize.isAccessibilitySize {
@@ -122,9 +152,10 @@ struct QuickLogCardView: View {
         Button {
             onLogAgain()
         } label: {
-            actionLabel("Log Again", systemImage: "plus")
+            actionLabel(confirming ? "Logged" : "Log Again", systemImage: confirming ? "checkmark.circle.fill" : "plus")
         }
-        .buttonStyle(MarbleActionButtonStyle(expandsHorizontally: true, prominence: .primary))
+        .buttonStyle(MarbleActionButtonStyle(isEnabledOverride: true, expandsHorizontally: true, prominence: .primary))
+        .disabled(confirming)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Log Again")
         .accessibilityIdentifier("Journal.QuickLog.LogAgain")

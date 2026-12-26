@@ -8,6 +8,12 @@ import UserNotifications
 nonisolated struct ActiveRest: Equatable {
     let exerciseName: String
     let endsAt: Date
+    var startedAt: Date? = nil
+
+    func fractionRemaining(at date: Date) -> Double? {
+        guard let startedAt, startedAt < endsAt else { return nil }
+        return min(1, max(0, endsAt.timeIntervalSince(date) / endsAt.timeIntervalSince(startedAt)))
+    }
 }
 
 /// Process-independent description of a Marble rest Live Activity. ActivityKit owns the
@@ -267,7 +273,7 @@ final class RestActivityController {
         guard Self.shouldStart(restSeconds: restSeconds), Self.isRestSurfaceEnabled else { return false }
         sourceEntryID = nil
         let endsAt = Self.restEndDate(restSeconds: restSeconds, now: now)
-        beginRestSession(exerciseName: exerciseName, endsAt: endsAt)
+        beginRestSession(exerciseName: exerciseName, endsAt: endsAt, startedAt: now)
         // Scheduled outside the Live Activity path on purpose: the backgrounded-completion
         // alert must still fire when Live Activities are disabled and only the pill runs.
         restEndAlerts.scheduleAlert(exerciseName: exerciseName, endsAt: endsAt)
@@ -296,10 +302,18 @@ final class RestActivityController {
     /// Sets the in-app rest state (the tab-bar pill) and schedules its auto-clear.
     /// Separate from the Live Activity so unit tests can drive the state machine
     /// without touching the ActivityKit runtime.
-    func beginRestSession(exerciseName: String, endsAt: Date) {
+    func beginRestSession(exerciseName: String, endsAt: Date, startedAt: Date? = nil) {
         endTask?.cancel()
-        activeRest = ActiveRest(exerciseName: exerciseName, endsAt: endsAt)
+        activeRest = ActiveRest(exerciseName: exerciseName, endsAt: endsAt, startedAt: startedAt)
         scheduleAutoEnd(at: endsAt)
+    }
+
+    /// A stale in-app button must never adjust a replacement timer.
+    @discardableResult
+    func extendIfCurrent(_ rest: ActiveRest, now: Date = AppEnvironment.now) -> Bool {
+        guard activeRest == rest, rest.endsAt > now else { return false }
+        extend(by: 30, now: now)
+        return true
     }
 
     /// Adds `seconds` to the rest already counting down (the Live Activity's "+30s" button).
@@ -336,7 +350,7 @@ final class RestActivityController {
         // Extend from the *current* end, not from now, so repeated taps accumulate
         // (+30 then +30 = a full extra minute, not 30 seconds from the second tap).
         let endsAt = Self.extendedEnd(from: activeRest.endsAt, by: seconds, now: now)
-        beginRestSession(exerciseName: activeRest.exerciseName, endsAt: endsAt)
+        beginRestSession(exerciseName: activeRest.exerciseName, endsAt: endsAt, startedAt: activeRest.startedAt)
         // The pending completion alert tracks the extended deadline, otherwise it would fire
         // mid-rest at the original end. Re-adding the fixed identifier replaces it wholesale.
         restEndAlerts.scheduleAlert(exerciseName: activeRest.exerciseName, endsAt: endsAt)
@@ -491,6 +505,7 @@ final class RestActivityController {
         guard activeRest?.endsAt == endsAt else { return }
         activeRest = nil
         currentActivityID = nil
+        MarbleHaptics.restEnded(at: endsAt)
         // In-process completion means the app is running and (without a foreground-
         // presentation delegate) iOS would suppress the banner anyway; removing the pending
         // request keeps the notification center clean and can never double-alert.
@@ -512,7 +527,7 @@ final class RestActivityController {
             endsAt = max(activeRest.endsAt, snapshot.endsAt)
         }
         currentActivityID = snapshot.id
-        beginRestSession(exerciseName: snapshot.exerciseName, endsAt: endsAt)
+        beginRestSession(exerciseName: snapshot.exerciseName, endsAt: endsAt, startedAt: snapshot.startedAt)
     }
 
     private func endLiveActivities(_ activityIDs: [String]) {

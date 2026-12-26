@@ -13,7 +13,11 @@ struct LogModePicker: View {
         @Bindable var tabs = tabSelection
         let selection = Binding(
             get: { tabs.selected.isLogSection ? tabs.selected : tabs.lastLogTab },
-            set: { tabs.selectLogMode($0) }
+            set: { mode in
+                guard mode != tabs.selected else { return }
+                tabs.selectLogMode(mode)
+                MarbleHaptics.selection()
+            }
         )
 
         if dynamicTypeSize.isAccessibilitySize {

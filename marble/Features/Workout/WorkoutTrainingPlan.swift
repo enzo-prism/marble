@@ -119,12 +119,16 @@ struct TrainAgainButton: View {
         Button {
             do {
                 let session = try start()
+                MarbleHaptics.workoutStarted()
                 onOpen()
                 Task {
                     await NativeWorkoutController.shared.start(for: session)
                     await WorkoutActivityController.refresh()
                 }
-            } catch { message = error.localizedDescription }
+            } catch {
+                MarbleHaptics.error()
+                message = error.localizedDescription
+            }
         } label: {
             Text(title)
                 .lineLimit(nil)
@@ -144,6 +148,7 @@ struct TrainingPlanSection<Actions: View>: View {
     @State private var feedback = SetLogFeedback()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Query private var plans: [WorkoutTrainingPlan]
+    @Query private var prescriptions: [WorkoutPrescription]
     @Environment(\.modelContext) private var context
     @State private var failure: String?
 
@@ -152,6 +157,7 @@ struct TrainingPlanSection<Actions: View>: View {
         self.actions = actions
         let id = session.id
         _plans = Query(filter: #Predicate<WorkoutTrainingPlan> { $0.sessionID == id })
+        _prescriptions = Query(filter: #Predicate<WorkoutPrescription> { $0.sessionID == id })
     }
 
     var body: some View {
@@ -171,7 +177,9 @@ struct TrainingPlanSection<Actions: View>: View {
                 let count = session.entries.count
                 let pending = ids.indices.contains(plan.cursor)
                 let status = pending ? "Set \(plan.cursor + 1) of \(ids.count)" : "End of plan"
+                let skipped = Set(prescriptions.first?.skipped ?? [])
                 let logged = "\(count) \(count == 1 ? "set" : "sets") logged"
+                    + (skipped.isEmpty ? "" : " · \(skipped.count) skipped")
                 ViewThatFits(in: .horizontal) {
                     HStack {
                         Text(status).font(MarbleTypography.sectionTitle)
@@ -186,10 +194,10 @@ struct TrainingPlanSection<Actions: View>: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel("\(status), \(logged)")
                 .accessibilityIdentifier("Training.Progress")
-                ProgressView(value: Double(min(max(0, plan.cursor), ids.count)), total: Double(max(1, ids.count)))
-                    .tint(.primary)
-                    .animation(reduceMotion ? nil : .snappy(duration: 0.32), value: plan.cursor)
-                    .accessibilityHidden(true)
+                .monospacedDigit()
+                .contentTransition(.numericText())
+                .animation(reduceMotion ? nil : .snappy(duration: 0.22), value: plan.cursor)
+                SetProgressTrack(position: plan.cursor, total: ids.count, skipped: skipped)
                 if pending {
                     TrainingTargetRow(plan: plan, session: session, targetID: ids[plan.cursor], feedback: feedback)
                         .id(ids[plan.cursor])
@@ -218,7 +226,10 @@ struct TrainingPlanSection<Actions: View>: View {
                             try plan.undoLastAction(in: session, context: context)
                             feedback.clear()
                             MarbleHaptics.lightImpact()
-                        } catch { failure = error.localizedDescription }
+                        } catch {
+                            MarbleHaptics.error()
+                            failure = error.localizedDescription
+                        }
                     } label: {
                         Label(plan.lastConfirmedID == nil ? "Undo skipped set" : "Undo last confirmation",
                               systemImage: "arrow.uturn.backward")
@@ -355,7 +366,11 @@ private struct TrainingTargetRow: View {
             .padding(.top, MarbleSpacing.xs)
             Divider()
             if let previousReps = source.set.reps, !isEditing {
-                Stepper(value: Binding(get: { reps ?? previousReps }, set: { reps = $0 }), in: 0...100_000) {
+                Stepper(value: Binding(get: { reps ?? previousReps }, set: { value in
+                    guard value != (reps ?? previousReps) else { return }
+                    reps = value
+                    MarbleHaptics.selection()
+                }), in: 0...100_000) {
                     Text("Reps today · \(reps ?? previousReps)")
                         .font(MarbleTypography.sectionTitle.monospacedDigit())
                         .fixedSize(horizontal: false, vertical: true)
@@ -389,7 +404,9 @@ private struct TrainingTargetRow: View {
             Menu {
                 ForEach(0...10, id: \.self) { value in
                     Button {
+                        guard effort != value else { return }
                         effort = value
+                        MarbleHaptics.selection()
                     } label: {
                         let label = value == 0 ? "Unrated" : "RPE \(value)"
                         if effort == value { Label(label, systemImage: "checkmark") }
@@ -449,6 +466,7 @@ private struct TrainingTargetRow: View {
                     if isEditing { effort = 0 }
                     error = nil
                     isEditing.toggle()
+                    MarbleHaptics.selection()
                 } label: {
                     Text(isEditing ? "Reset edits" : "Edit this set").lineLimit(nil)
                 }
@@ -470,8 +488,14 @@ private struct TrainingTargetRow: View {
         Button {
             guard session.isActive, plan.sourceSetIDs.indices.contains(plan.cursor),
                   plan.sourceSetIDs[plan.cursor] == targetID else { return }
-            do { try GuidedWorkout.skip(plan, session: session, targetID: targetID, in: context) }
-            catch { self.error = error.localizedDescription }
+            do {
+                try GuidedWorkout.skip(plan, session: session, targetID: targetID, in: context)
+                feedback.clear()
+                MarbleHaptics.lightImpact()
+            } catch {
+                MarbleHaptics.error()
+                self.error = error.localizedDescription
+            }
         } label: {
             Text("Skip this set").lineLimit(nil)
         }
@@ -527,7 +551,10 @@ private struct TrainingTargetRow: View {
         do {
             let entry = try GuidedWorkout.confirm(plan, session: session, targetID: targetID, weight: actualWeight,
                 reps: actualReps, distance: actualDistance, seconds: seconds, effort: effort, in: context)
-            feedback.confirm(LoggedSet(entry))
-        } catch { self.error = error.localizedDescription }
+            feedback.confirm(LoggedSet(entry), finalTarget: plan.cursor == plan.sourceSetIDs.count)
+        } catch {
+            MarbleHaptics.error()
+            self.error = error.localizedDescription
+        }
     }
 }

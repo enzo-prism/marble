@@ -53,12 +53,19 @@ struct AddStartCard: View {
                 .font(MarbleTypography.sectionTitle)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("WorkoutEntry.NextTarget")
+            if cue.total > 0 {
+                let prescription = try? WorkoutPrescription.find(session.id, in: modelContext)
+                SetProgressTrack(position: cue.position, total: cue.total, skipped: Set(prescription?.skipped ?? []))
+            }
         } else if !session.entries.isEmpty {
             Text("\(session.entries.count) \(session.entries.count == 1 ? "set" : "sets") logged")
                 .font(MarbleTypography.rowSubtitle)
                 .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
         }
-        Button(action: onOpen) {
+        Button {
+            MarbleHaptics.lightImpact()
+            onOpen()
+        } label: {
             Label("Resume workout", systemImage: "play.fill")
                 .lineLimit(nil)
                 .fixedSize(horizontal: false, vertical: true)
@@ -101,11 +108,12 @@ struct AddStartCard: View {
 
     private func start() {
         guard let session = WorkoutCommands.start(in: modelContext) else {
+            MarbleHaptics.error()
             failed = true
             return
         }
         failed = false
-        MarbleHaptics.success()
+        MarbleHaptics.workoutStarted()
         onOpen()
         Task {
             await NativeWorkoutController.shared.start(for: session)

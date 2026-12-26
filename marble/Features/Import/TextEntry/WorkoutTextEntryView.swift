@@ -410,6 +410,7 @@ struct WorkoutTextEntryView: View {
                     } else if let note = clearedNote {
                         Button {
                             viewModel.startNewWorkout(with: note.text, example: note.example)
+                            MarbleHaptics.lightImpact()
                             clearedNote = nil
                         } label: {
                             Text(largeText ? "Undo" : "Undo clear")
@@ -438,6 +439,7 @@ struct WorkoutTextEntryView: View {
                                         Theme.subtleDividerColor(for: colorScheme), lineWidth: textFocused ? 2 : 1)
                         .allowsHitTesting(false)
                 }
+                .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: textFocused)
                 .onChange(of: viewModel.text) {
                     if !viewModel.text.isEmpty { clearedNote = nil }
                 }
@@ -478,6 +480,7 @@ struct WorkoutTextEntryView: View {
             if presentation == .primaryTab, !textFocused,
                viewModel.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 Button {
+                    MarbleHaptics.lightImpact()
                     quickLog.open()
                 } label: {
                     Label("Log a set", systemImage: "plus")
@@ -636,6 +639,7 @@ struct WorkoutTextEntryView: View {
         Button {
             textFocused = false
             viewModel.startNewWorkout(with: note, example: true)
+            MarbleHaptics.selection()
         } label: {
             HStack(spacing: MarbleSpacing.s) {
                 Image(systemName: symbol)
@@ -660,6 +664,7 @@ struct WorkoutTextEntryView: View {
 
     private var clearWorkoutButton: some View {
         Button {
+            MarbleHaptics.lightImpact()
             clearedNote = (viewModel.text, viewModel.isExample)
             viewModel.reset()
         } label: {
@@ -979,7 +984,11 @@ struct WorkoutTextEntryView: View {
 
     private func trainingAction(_ onShowWorkout: @escaping () -> Void) -> some View {
         Button {
-            guard let session = viewModel.startTraining(in: modelContext) else { return }
+            guard let session = viewModel.startTraining(in: modelContext) else {
+                MarbleHaptics.error()
+                return
+            }
+            MarbleHaptics.workoutStarted()
             onShowWorkout()
             Task {
                 await NativeWorkoutController.shared.start(for: session)

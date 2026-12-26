@@ -15,10 +15,7 @@ struct RestTimerPillView: View {
 
     var body: some View {
         HStack(spacing: MarbleSpacing.s) {
-            Image(systemName: "timer")
-                .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
-                .accessibilityHidden(true)
+            RestRing(rest: rest)
 
             if placement != .inline && !typeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: 0) {
@@ -36,11 +33,17 @@ struct RestTimerPillView: View {
             Spacer(minLength: MarbleSpacing.xs)
 
             countdown
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                .frame(maxWidth: 92, alignment: .trailing)
                 .font(MarbleTypography.rowTitle.monospacedDigit())
                 .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
                 .lineLimit(1)
 
-            Button(action: onEnd) {
+            if placement != .inline { ExtendRestButton(rest: rest) }
+            Button {
+                MarbleHaptics.lightImpact()
+                onEnd()
+            } label: {
                 Image(systemName: "xmark.circle.fill")
                     .font(.system(size: 20, weight: .semibold))
                     .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
@@ -86,8 +89,12 @@ struct SessionAccessoryView: View {
         HStack(spacing: MarbleSpacing.xs) {
             Button(action: onOpen) {
                 HStack(spacing: MarbleSpacing.s) {
-                    Image(systemName: rest == nil ? "figure.strengthtraining.traditional" : "timer")
-                        .font(.system(size: 17, weight: .semibold)).accessibilityHidden(true)
+                    if let rest {
+                        RestRing(rest: rest)
+                    } else {
+                        Image(systemName: "figure.strengthtraining.traditional")
+                            .font(.system(size: 17, weight: .semibold)).accessibilityHidden(true)
+                    }
                     if typeSize.isAccessibilitySize || placement == .inline {
                         Text("Resume").font(.body.weight(.semibold)).dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                     } else {
@@ -121,8 +128,12 @@ struct SessionAccessoryView: View {
             .accessibilityIdentifier("SessionPill")
             .accessibilityLabel(spoken)
             .accessibilityValue(rest.map { Text($0.endsAt, style: .timer) } ?? Text(session.startedAt, style: .timer))
-            if rest != nil, let onEnd {
-                Button(action: onEnd) {
+            if let rest, let onEnd {
+                if placement != .inline && !typeSize.isAccessibilitySize { ExtendRestButton(rest: rest) }
+                Button {
+                    MarbleHaptics.lightImpact()
+                    onEnd()
+                } label: {
                     Image(systemName: "xmark.circle.fill").frame(width: 44, height: 44)
                 }.accessibilityLabel("End Rest").accessibilityIdentifier("RestPill.End")
             }

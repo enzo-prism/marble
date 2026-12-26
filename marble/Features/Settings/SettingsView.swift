@@ -25,6 +25,7 @@ struct SettingsView: View {
     // Health state mirrors the import hub exactly: the service owns the truth,
     // these are just the view's copy of it.
     @State private var autoImportEnabled = HealthAutoImportService.shared.isEnabled
+    @AppStorage(MarbleHaptics.enabledKey) private var hapticsEnabled = true
     @AppStorage(NativeWorkoutController.enabledKey) private var liveWorkoutsEnabled = false
     @State private var healthExportEnabled = UserDefaults.standard.bool(forKey: HealthSessionExporter.enabledDefaultsKey)
     @State private var bodyMetricsEnabled = BodyMetricsAutoImportService.shared.isEnabled
@@ -173,6 +174,21 @@ struct SettingsView: View {
             }
             .marbleRowInsets()
             .listRowSeparator(.hidden)
+            .listRowBackground(Theme.backgroundColor(for: colorScheme))
+
+            Toggle(isOn: $hapticsEnabled) {
+                VStack(alignment: .leading, spacing: MarbleSpacing.xxs) {
+                    Text("Haptic feedback")
+                        .font(MarbleTypography.rowTitle)
+                    Text("Feel taps when you change a value, log a set or finish resting.")
+                        .font(MarbleTypography.caption)
+                        .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .tint(Theme.dividerColor(for: colorScheme))
+            .accessibilityIdentifier("Settings.Haptics")
+            .marbleRowInsets()
             .listRowBackground(Theme.backgroundColor(for: colorScheme))
 
             Button {

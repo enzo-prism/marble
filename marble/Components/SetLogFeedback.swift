@@ -26,11 +26,15 @@ final class SetLogFeedback {
 
     /// The same gate covers taps on alternate save controls and the next
     /// guided target. It doesn't lock the fields or depend on workout dates.
-    func confirm(_ set: LoggedSet, undo: (() -> Void)? = nil) {
+    func confirm(_ set: LoggedSet, finalTarget: Bool = false, undo: (() -> Void)? = nil) {
         undoAction = undo
         latest = set
         confirming = true
-        MarbleHaptics.loggedSet(personalRecord: set.personalRecord)
+        if set.personalRecord || finalTarget {
+            MarbleHaptics.success()
+        } else {
+            MarbleHaptics.loggedSet()
+        }
         AccessibilityNotification.Announcement(set.message).post()
         Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(600))
@@ -91,13 +95,19 @@ struct SetLogNotice: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("SetLog.Notice")
                 if feedback.canUndo {
-                    Button("Undo") { feedback.undo() }
-                        .font(MarbleTypography.button)
-                        .underline()
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(Rectangle())
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("SetLog.Undo")
+                    Button {
+                        feedback.undo()
+                    } label: {
+                        Text("Undo")
+                            .font(MarbleTypography.button)
+                            .padding(.horizontal, MarbleSpacing.s)
+                            .frame(minHeight: 34)
+                            .background(Theme.backgroundColor(for: colorScheme).opacity(0.16), in: Capsule())
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(MarblePressStyle())
+                    .accessibilityIdentifier("SetLog.Undo")
                 }
             }
             .padding(.horizontal, MarbleSpacing.m)

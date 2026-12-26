@@ -38,9 +38,13 @@ struct WorkoutReceipt: View {
         let facts = summary ?? WorkoutSummary.make(for: session, in: context)
         Section {
             VStack(alignment: .leading, spacing: MarbleSpacing.s) {
-                iconLine("Workout finished", systemImage: "checkmark.circle.fill")
-                    .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
-                    .font(MarbleTypography.sectionTitle).accessibilityAddTraits(.isHeader)
+                HStack(spacing: MarbleSpacing.xs) {
+                    SetLogMark(record: false)
+                    Text("Workout finished")
+                        .font(MarbleTypography.screenTitle)
+                        .accessibilityAddTraits(.isHeader)
+                }
+                .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
                 // Without a plan to compare with, the figures below say it.
                 if let line = prescription?.summary(for: session) ?? (count == 0 ? "No sets logged" : nil) {
                     Text(line)

@@ -6,6 +6,7 @@ struct AddSetToolbarButton: View {
 
     var body: some View {
         Button {
+            MarbleHaptics.lightImpact()
             quickLog.open()
         } label: {
             ScaledSymbol(systemName: "plus", size: 17, weight: .semibold)

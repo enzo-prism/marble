@@ -63,6 +63,7 @@ struct ContentView: View {
                 RestActivityController.shared.cancelRest()
             },
             onOpenSession: {
+                MarbleHaptics.lightImpact()
                 showingActiveWorkout = true
             }
         )
@@ -288,7 +289,11 @@ struct ContentView: View {
     private var tabBarSelection: Binding<AppTab> {
         Binding(
             get: { tabSelection.tabBarSelection },
-            set: { tabSelection.tabBarSelection = $0 }
+            set: { tab in
+                guard tab != tabSelection.tabBarSelection else { return }
+                tabSelection.tabBarSelection = tab
+                MarbleHaptics.selection()
+            }
         )
     }
 

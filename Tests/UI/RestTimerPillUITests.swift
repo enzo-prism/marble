@@ -7,6 +7,21 @@ import XCTest
 /// Launches with a *real* `now`: the pill's countdown and auto-end run on the
 /// wall clock, so the frozen test date would make every rest start expired.
 final class RestTimerPillUITests: MarbleUITestCase {
+    func testUndoRepeatedSetClearsItsExtendedRest() {
+        launchApp(nowISO8601: "", extraEnvironment: ["MARBLE_ENABLE_REST_PILL": "1"])
+        navigateToTab(.journal)
+        forceTap(waitForIdentifier("Journal.QuickLog.LogAgain"))
+        let notice = waitForIdentifier("SetLog.Notice")
+        XCTAssertTrue(notice.label.contains("Set logged"))
+        let extend = waitForIdentifier("RestPill.Extend")
+        takeScreenshot("RepeatedSet")
+        forceTap(extend)
+        forceTap(waitForIdentifier("SetLog.Undo"))
+        waitForDisappearance(notice, timeout: 4)
+        waitForDisappearance(extend, timeout: 4)
+        XCTAssertFalse(app.buttons["RestPill.End"].exists)
+    }
+
     func testRestPillAppearsOnLogAgainAndEndsOnTap() {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]

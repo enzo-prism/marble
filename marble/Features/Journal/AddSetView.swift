@@ -562,6 +562,9 @@ struct AddSetView: View {
                     expandSheetIfNeeded()
                 }
             }
+            .onChange(of: showSaveError || showUndoError) { _, failed in
+                if failed { MarbleHaptics.error() }
+            }
             .alert("Couldn’t undo this set", isPresented: $showUndoError) {
                 Button("OK", role: .cancel) {}
             }
@@ -799,12 +802,13 @@ struct AddSetView: View {
                 ForEach(recentReps, id: \.self) { value in
                     Button {
                         dismissKeyboard()
+                        guard reps != value else { return }
                         reps = value
                         MarbleHaptics.selection()
                     } label: {
-                        MarbleChipLabel(title: "\(value)", isSelected: reps == value, isDisabled: false, isExpanded: false)
+                        MetricChoice(title: "\(value)", selected: reps == value)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(MarblePressStyle())
                     .accessibilityLabel("\(value) reps")
                     .accessibilityAddTraits(reps == value ? .isSelected : [])
                     .accessibilityIdentifier("AddSet.RecentReps.\(value)")
@@ -850,7 +854,7 @@ struct AddSetView: View {
                 .background(.primary.opacity(0.07), in: Circle())
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(MarblePressStyle())
         .disabled(!enabled)
         .accessibilityLabel("\(action) \(metric.rawValue.lowercased()) by \(amount)")
         .accessibilityValue(metric == .weight ? (weight?.formatted() ?? "Empty") : (reps.map(String.init) ?? "Empty"))
@@ -880,24 +884,27 @@ struct AddSetView: View {
                 .accessibilityIdentifier("AddSet.Logged")
                 if let rest = RestActivityController.shared.rest(startedBy: saved.id) {
                     HStack(spacing: MarbleSpacing.xxs) {
-                        Image(systemName: "timer").accessibilityHidden(true)
+                        RestRing(rest: rest)
                         Text(timerInterval: min(Date.now, rest.endsAt)...rest.endsAt, countsDown: true)
                             .monospacedDigit()
                             .fixedSize()
                             .accessibilityLabel("Rest remaining")
                             .accessibilityIdentifier("AddSet.RestRemaining")
                     }
-                    .font(MarbleTypography.rowSubtitle)
+                    .font(MarbleTypography.rowTitle)
                 }
                 Button {
                     undoLastSet(saved.id)
                 } label: {
                     Text("Undo")
-                        .font(MarbleTypography.rowTitle)
-                        .frame(minWidth: 48, minHeight: 44)
+                        .font(MarbleTypography.button)
+                        .padding(.horizontal, MarbleSpacing.s)
+                        .frame(minHeight: 34)
+                        .background(.primary.opacity(0.08), in: Capsule())
+                        .frame(minHeight: 44)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(MarblePressStyle())
                 .accessibilityLabel("Undo last set")
                 .accessibilityIdentifier("AddSet.Undo")
             }
@@ -1026,6 +1033,7 @@ struct AddSetView: View {
         let valueText = Formatters.distance.string(from: NSNumber(value: preset)) ?? "\(preset)"
         let shape = Capsule(style: .continuous)
         return Button {
+            guard !isSelected else { return }
             distance = preset
             MarbleHaptics.selection()
         } label: {

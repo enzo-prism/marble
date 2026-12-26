@@ -37,7 +37,8 @@ struct JournalView: View {
     @State private var openRows: Set<String> = []
     @State private var toast: ToastData?
     @State private var pendingUndo: SetEntrySnapshot?
-    @State private var quickLogUndoID: UUID?
+    @State private var repeatFeedback = SetLogFeedback()
+    @State private var repeatedFromCard = false
     @State private var navPath: [UUID] = []
     @State private var showingImport = false
     @Namespace private var importZoomNamespace
@@ -66,7 +67,8 @@ struct JournalView: View {
                             sprintGoal: derived.sprintGoals[latest.id],
                             sprintDetail: derived.sprintDetails[latest.id],
                             bestCue: derived.quickLogBestCue,
-                            onLogAgain: { quickLogAgain() },
+                            feedback: repeatedFromCard ? repeatFeedback : nil,
+                            onLogAgain: { duplicate(latest, fromCard: true) },
                             onEdit: { openEdit() }
                         )
                         .listRowSeparator(.hidden)
@@ -161,8 +163,17 @@ struct JournalView: View {
                         .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
                 }
             }
+            .onDisappear { repeatFeedback.clear() }
+            .onChange(of: quickLog.isPresentingAddSet) { _, opening in
+                if opening { repeatFeedback.clear() }
+            }
+            .onChange(of: entries.first?.id) { _, latest in
+                if repeatedFromCard && repeatFeedback.latest?.id != latest { repeatFeedback.clear() }
+            }
             .overlay(alignment: .bottom) {
-                if let toast {
+                if !repeatedFromCard && repeatFeedback.latest != nil {
+                    SetLogNotice(feedback: repeatFeedback)
+                } else if let toast {
                     ToastView(
                         message: toast.message,
                         actionTitle: toast.actionTitle,
@@ -301,9 +312,10 @@ struct JournalView: View {
             toast = ToastData(message: "Couldn't delete set", actionTitle: nil, onAction: nil)
             return
         }
+        RestActivityController.shared.cancelRest(startedBy: entryID)
         MarbleHaptics.warning()
         pendingUndo = snapshot
-        quickLogUndoID = nil
+        repeatFeedback.clear()
         toast = ToastData(message: "Set deleted", actionTitle: "Undo") {
             undoDelete()
         }
@@ -318,35 +330,6 @@ struct JournalView: View {
         }
         MarbleHaptics.lightImpact()
         pendingUndo = nil
-        toast = nil
-    }
-
-    private func quickLogAgain() {
-        guard let latest = entries.first else { return }
-        guard let duplicate = SetLogging.repeatLatest(of: latest, into: nil, in: modelContext) else {
-            toast = ToastData(message: "Couldn't log set", actionTitle: nil, onAction: nil)
-            return
-        }
-        MarbleHaptics.success()
-        pendingUndo = nil
-        quickLogUndoID = duplicate.id
-        toast = ToastData(message: "Set logged again", actionTitle: "Undo") {
-            undoQuickLog()
-        }
-    }
-
-    private func undoQuickLog() {
-        guard let id = quickLogUndoID else { return }
-        let descriptor = FetchDescriptor<SetEntry>(predicate: #Predicate { $0.id == id })
-        if let entry = (try? modelContext.fetch(descriptor))?.first {
-            deleteSprintGoal(for: entry.id)
-            deleteSprintDetail(for: entry.id)
-            modelContext.delete(entry)
-            if modelContext.saveOrRollback() {
-                MarbleHaptics.lightImpact()
-            }
-        }
-        quickLogUndoID = nil
         toast = nil
     }
 
@@ -365,29 +348,27 @@ struct JournalView: View {
         }
     }
 
-    private func duplicate(_ entry: SetEntry) {
-        if SetLogging.repeatLatest(of: entry, into: nil, in: modelContext) != nil {
-            MarbleHaptics.success()
-        } else {
-            toast = ToastData(message: "Couldn't duplicate set", actionTitle: nil, onAction: nil)
+    private func duplicate(_ entry: SetEntry, fromCard: Bool = false) {
+        guard !repeatFeedback.confirming else { return }
+        let detail = derived.sprintDetails[entry.id]
+        guard let saved = SetLogging.repeatLatest(of: entry, into: nil, in: modelContext) else {
+            repeatFeedback.clear()
+            MarbleHaptics.error()
+            toast = ToastData(message: "Couldn't log set", actionTitle: nil, onAction: nil)
+            return
         }
-    }
-
-    private func deleteSprintDetail(for entryID: UUID) {
-        let descriptor = FetchDescriptor<SprintRepDetail>(
-            predicate: #Predicate { $0.setEntryID == entryID }
-        )
-        if let detail = try? modelContext.fetch(descriptor).first {
-            modelContext.delete(detail)
-        }
-    }
-
-    private func deleteSprintGoal(for entryID: UUID) {
-        let descriptor = FetchDescriptor<SprintGoalSnapshot>(
-            predicate: #Predicate { $0.setEntryID == entryID }
-        )
-        if let goal = try? modelContext.fetch(descriptor).first {
-            modelContext.delete(goal)
+        pendingUndo = nil
+        toast = nil
+        let id = saved.id
+        repeatedFromCard = fromCard
+        repeatFeedback.confirm(LoggedSet(saved, detail: detail)) { [modelContext, toast = $toast] in
+            if SetLogging.undo(id, in: nil, context: modelContext) {
+                MarbleHaptics.lightImpact()
+                AccessibilityNotification.Announcement("Set undone").post()
+            } else {
+                MarbleHaptics.error()
+                toast.wrappedValue = ToastData(message: "Couldn't undo set", actionTitle: nil, onAction: nil)
+            }
         }
     }
 }

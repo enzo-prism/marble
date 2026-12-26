@@ -240,6 +240,7 @@ struct ExercisePickerView: View {
         let summary = exercise.librarySummary(prescription: prescription)
         let sanitizedName = exercise.name.replacingOccurrences(of: " ", with: "")
         return Button {
+            if selectedExercise?.id != exercise.id { MarbleHaptics.selection() }
             selectedExercise = exercise
             dismiss()
         } label: {

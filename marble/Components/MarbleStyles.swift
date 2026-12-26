@@ -134,8 +134,10 @@ struct MarbleActionButtonStyle: ButtonStyle {
                 RoundedRectangle(cornerRadius: MarbleCornerRadius.medium, style: .continuous)
                     .stroke(borderColor(isEnabled: isEnabled), lineWidth: prominence == .primary ? 0 : 0.75)
             )
-            .scaleEffect(isPressed && !reduceMotion ? 0.985 : 1)
-            .animation(reduceMotion ? nil : .snappy(duration: 0.16), value: isPressed)
+            .scaleEffect(isPressed && !reduceMotion ? 0.975 : 1)
+            .animation(reduceMotion ? nil : isPressed
+                       ? .easeOut(duration: 0.08) : .spring(duration: 0.28, bounce: 0.22),
+                       value: isPressed)
     }
 
     private var minButtonHeight: CGFloat {
@@ -196,5 +198,45 @@ struct MarbleCardBackground: ViewModifier {
 extension View {
     func marbleCardBackground(cornerRadius: CGFloat = MarbleCornerRadius.large) -> some View {
         modifier(MarbleCardBackground(cornerRadius: cornerRadius))
+    }
+}
+
+/// Short travel on touch-down and a softer return. A cancelled drag only
+/// changes the appearance. Feedback belongs to the committed action.
+struct MarblePressStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .opacity(isEnabled ? (configuration.isPressed ? 0.68 : 1) : 0.5)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.92 : 1)
+            .animation(reduceMotion ? nil : configuration.isPressed
+                       ? .easeOut(duration: 0.08) : .spring(duration: 0.26, bounce: 0.25),
+                       value: configuration.isPressed)
+    }
+}
+
+/// The same selected state for reps, effort and rest. The unselected cells
+/// stay quiet so the chosen value reads at a glance in both appearances.
+struct MetricChoice: View {
+    let title: String
+    let selected: Bool
+    var expands = false
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let ink = Theme.primaryTextColor(for: scheme)
+        Text(title)
+            .font(MarbleTypography.chip.monospacedDigit())
+            .fixedSize()
+            .padding(.horizontal, expands ? 2 : MarbleSpacing.xs)
+            .frame(minWidth: 44, maxWidth: expands ? .infinity : nil, minHeight: 44)
+            .foregroundStyle(selected ? Theme.backgroundColor(for: scheme) : ink)
+            .background(selected ? ink : Theme.controlFillColor(for: scheme),
+                        in: .rect(cornerRadius: MarbleCornerRadius.medium))
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.14), value: selected)
+            .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }

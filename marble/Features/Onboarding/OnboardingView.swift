@@ -93,7 +93,7 @@ struct OnboardingView: View {
     private var startButton: some View {
         Button {
             OnboardingGate.markComplete()
-            MarbleHaptics.celebrate()
+            MarbleHaptics.success()
             onFinish()
         } label: {
             Text("Get Started")
