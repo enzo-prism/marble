@@ -1,5 +1,13 @@
 # Marble Release Handoff
 
+## Progress and set logging · 2.10 (112) · December 26, 2026
+
+[Build 112 in TestFlight](https://appstoreconnect.apple.com/apps/6757725234/testflight/ios/0ac61898-6be5-4d75-9965-535d21eacbf6) is valid and available to internal test group A. The en-US notes match the repository. Strict TestFlight validation returned zero errors, warnings or blocking issues. The signed build came from local commit `a7f2546bed0c2324fae3a49312d38c09fad17463` on `codex/marble-haptics`. The IPA SHA-256 is `356d3dff91dacf6f7b4d28975b8e7a2eb0234c3c8659c8e256ca9f0e2914ca7e`. The iPhone app, Watch app, widget and Share extension passed signature and version checks. The exported private workout actions passed authentication checks.
+
+This build retains the haptics from [build 111](https://appstoreconnect.apple.com/apps/6757725234/testflight/ios/d40d6432-b263-47b7-82ba-0165656382bc). Progress keeps automatically rotating quotes under the records and moves supporting detail off the overview. The logger keeps numbers and units together, adapts presets to the available width and gives long exercise names more room at large text sizes.
+
+Before the version bump, 1,155 unit tests passed with 10 skips and 19 selected snapshot tests passed. Focused UI and accessibility checks passed on the available iOS 27.2 runtime. The complete UI and audit suites were not run on the pinned runtime. Physical iPhone testing is pending. No external beta, App Store submission or production branch change.
+
 ## Clearer logging and live workouts · 2.10 (110) · December 22, 2026
 
 [Build 110 in TestFlight](https://appstoreconnect.apple.com/apps/6757725234/testflight/ios/929be292-73f2-4296-bb12-fc468bdae76f) is valid and available to internal test group A. The en-US notes match the repository. Strict validation returned zero errors, warnings and blocking issues. The signed source is `6ec6b7c0221bde734e98f3375ca6b39c343dad70` on main. The IPA SHA-256 is `ff8315a6b8728de4716c7b4640da9fc008ce05bcdedfaa60c37276b928af124f`. The iPhone app, Watch app, widget and Share extension passed signature and version checks.
