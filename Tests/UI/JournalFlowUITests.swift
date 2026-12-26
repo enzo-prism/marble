@@ -273,6 +273,40 @@ final class JournalFlowUITests: MarbleUITestCase {
         }
     }
 
+    func testRunUnitsPresetsAndDurationStaySeparate() {
+        launchApp(appearance: .dark, fixtureMode: "empty", extraEnvironment: ["MARBLE_INITIAL_TAB": "journal"])
+        openAddSet()
+        selectExercise(identifier: "Run")
+        let distance = waitForIdentifier("AddSet.Distance")
+        let unit = waitForIdentifier("AddSet.DistanceUnit")
+        XCTAssertGreaterThanOrEqual(unit.frame.minX - distance.frame.maxX, 8)
+        forceTap(unit)
+        let meters = app.buttons["Meters"].firstMatch
+        waitFor(meters)
+        forceTap(meters)
+        forceTap(waitForIdentifier("AddSet.DistancePreset.100"))
+        let presets = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "AddSet.DistancePreset."))
+        XCTAssertEqual(presets.count, 5)
+        for button in presets.allElementsBoundByIndex {
+            XCTAssertTrue(app.windows.firstMatch.frame.contains(button.frame))
+            XCTAssertGreaterThanOrEqual(button.frame.width, 44)
+        }
+        let hours = waitForIdentifier("DurationPicker.Hours")
+        forceTap(hours)
+        let hour = app.buttons["1h"].firstMatch
+        waitFor(hour)
+        forceTap(hour)
+        let minutes = waitForIdentifier("DurationPicker.Minutes")
+        let seconds = waitForIdentifier("DurationPicker.Seconds")
+        XCTAssertEqual(hours.value as? String, "1")
+        XCTAssertEqual(hours.frame.height, minutes.frame.height, accuracy: 1)
+        XCTAssertEqual(minutes.frame.height, seconds.frame.height, accuracy: 1)
+        XCTAssertFalse(minutes.frame.intersects(seconds.frame))
+        takeScreenshot("RunDistanceAndDuration")
+        forceTap(revealAddSetSaveButton())
+        waitForIdentifier("AddSet.Logged")
+    }
+
     func testAddDurationSetDoesNotCrash() {
         step("Launch and open Journal tab") {
             launchApp(fixtureMode: "empty")

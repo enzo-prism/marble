@@ -18,20 +18,18 @@ struct RestPicker: View {
                 .font(MarbleTypography.sectionTitle)
                 .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
 
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: MarbleSpacing.xs) {
-                    ForEach(presets, id: \.self) { seconds in
-                        Button {
-                            guard seconds != restSeconds else { return }
-                            restSeconds = seconds
-                            MarbleHaptics.selection()
-                        } label: {
-                            MetricChoice(title: label(for: seconds), selected: restSeconds == seconds)
-                        }
-                        .buttonStyle(MarblePressStyle())
-                        .accessibilityLabel("\(seconds) seconds")
-                        .accessibilityIdentifier("RestPicker.\(seconds)")
+            MetricGrid {
+                ForEach(presets, id: \.self) { seconds in
+                    Button {
+                        guard seconds != restSeconds else { return }
+                        restSeconds = seconds
+                        MarbleHaptics.selection()
+                    } label: {
+                        MetricChoice(title: label(for: seconds), selected: restSeconds == seconds, expands: true)
                     }
+                    .buttonStyle(MarblePressStyle())
+                    .accessibilityLabel("\(seconds) seconds")
+                    .accessibilityIdentifier("RestPicker.\(seconds)")
                 }
             }
 
@@ -40,6 +38,7 @@ struct RestPicker: View {
                 .monospacedDigit()
                 .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
         }
+        .accessibilityElement(children: .contain)
     }
 
     private func label(for seconds: Int) -> String {

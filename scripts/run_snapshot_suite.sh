@@ -20,6 +20,7 @@ SNAPSHOT_GROUPS_FULL=(
   "MarbleSnapshotTests/AddSetSnapshotTests/testAddSetRepsOnlyAddedLoadOff"
   "MarbleSnapshotTests/AddSetSnapshotTests/testAddSetRepsOnlyAddedLoadOn"
   "MarbleSnapshotTests/AddSetSnapshotTests/testAddSetDurationOnly"
+  "MarbleSnapshotTests/AddSetSnapshotTests/testAddSetDistanceAndLongDuration"
   "MarbleSnapshotTests/CalendarSnapshotTests/testCalendarMonthWithMarkers"
   "MarbleSnapshotTests/CalendarSnapshotTests/testCalendarDaySheetWithEntries"
   "MarbleSnapshotTests/CalendarSnapshotTests/testCalendarDaySheetEmpty"

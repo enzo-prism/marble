@@ -10,6 +10,7 @@ struct QuickLogCardView: View {
     var feedback: SetLogFeedback?
     private var confirming: Bool { feedback?.confirming == true }
     private var justLogged: Bool { feedback?.latest?.id == entry.id }
+    private var canUndo: Bool { justLogged && feedback?.canUndo == true }
     let onLogAgain: () -> Void
     let onEdit: () -> Void
 
@@ -34,6 +35,11 @@ struct QuickLogCardView: View {
         let lastLogged = lastLoggedLine(for: entry)
 
         return VStack(alignment: .leading, spacing: MarbleSpacing.s) {
+            // At accessibility sizes, give the entire width to the exercise
+            // name and keep Undo within reach above even a very long name.
+            if dynamicTypeSize.isAccessibilitySize {
+                undoButton
+            }
             HStack(alignment: .top, spacing: MarbleSpacing.s) {
                 VStack(alignment: .leading, spacing: MarbleSpacing.xxs) {
                     if justLogged {
@@ -41,7 +47,7 @@ struct QuickLogCardView: View {
                             .font(MarbleTypography.smallLabel.weight(.semibold))
                             .textCase(.uppercase)
                             .labelIconToTitleSpacing(MarbleSpacing.xxxs)
-                    } else {
+                    } else if !dynamicTypeSize.isAccessibilitySize {
                         Text(sprintGoal == nil ? "Ready to log" : "Ready to log again")
                             .font(MarbleTypography.smallLabel)
                             .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
@@ -53,17 +59,15 @@ struct QuickLogCardView: View {
                     Text(entry.exercise.name)
                         .font(MarbleTypography.exerciseName)
                         .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
-                        .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
 
                     if !prBadge.isEmpty {
                         PRBadgeLabel(badge: prBadge)
                     }
 
-                    Text(sprintGoal == nil ? summary : "Last rep · \(summary)")
+                    MetricSummaryText(sprintGoal == nil ? summary : "Last rep · \(summary)")
                         .font(MarbleTypography.setValue)
                         .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
-                        .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
 
                     if let bestCue {
@@ -82,27 +86,13 @@ struct QuickLogCardView: View {
                 .accessibilityLabel((justLogged ? "Set logged. " : "") + accessibilityLabel(for: entry, summary: summary, lastLogged: lastLogged))
                 .accessibilityIdentifier(justLogged ? "SetLog.Notice" : "Journal.QuickLog.Summary")
 
-                Spacer(minLength: MarbleSpacing.xs)
-
-                // Keep Undo in reach through a rest extension. The primary
-                // actions stay in place and no notice covers the journal.
-                if justLogged, let feedback, feedback.canUndo {
-                    Button {
-                        feedback.undo()
-                    } label: {
-                        Text("Undo")
-                            .font(MarbleTypography.button)
-                            .padding(.horizontal, MarbleSpacing.s)
-                            .frame(minHeight: 34)
-                            .background(.primary.opacity(0.08), in: Capsule())
-                            .frame(minHeight: 44)
-                            .contentShape(Rectangle())
+                if !dynamicTypeSize.isAccessibilitySize {
+                    Spacer(minLength: MarbleSpacing.xs)
+                    if canUndo {
+                        undoButton
+                    } else {
+                        ExerciseIconView(exercise: entry.exercise, fontSize: 17, frameSize: 28)
                     }
-                    .buttonStyle(MarblePressStyle())
-                    .accessibilityLabel("Undo last set")
-                    .accessibilityIdentifier("SetLog.Undo")
-                } else {
-                    ExerciseIconView(exercise: entry.exercise, fontSize: 17, frameSize: 28)
                 }
             }
 
@@ -117,6 +107,25 @@ struct QuickLogCardView: View {
                     editButton
                 }
             }
+        }
+    }
+
+    @ViewBuilder private var undoButton: some View {
+        if canUndo, let feedback {
+            Button {
+                feedback.undo()
+            } label: {
+                Text("Undo")
+                    .font(MarbleTypography.button)
+                    .padding(.horizontal, MarbleSpacing.s)
+                    .frame(minHeight: 34)
+                    .background(.primary.opacity(0.08), in: Capsule())
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(MarblePressStyle())
+            .accessibilityLabel("Undo last set")
+            .accessibilityIdentifier("SetLog.Undo")
         }
     }
 

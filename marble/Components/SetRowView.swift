@@ -82,7 +82,7 @@ struct SetRowView: View {
                         .environment(\.colorScheme, resolvedScheme)
                 }
 
-                Text(summaryLine)
+                MetricSummaryText(summaryLine)
                     .font(MarbleTypography.setValue)
                     .foregroundStyle(Theme.primaryTextColor(for: resolvedScheme))
 
@@ -95,7 +95,7 @@ struct SetRowView: View {
                     .environment(\.colorScheme, resolvedScheme)
                 }
 
-                Text(secondaryLine)
+                MetricSummaryText(secondaryLine)
                     .font(MarbleTypography.rowMeta)
                     .monospacedDigit()
                     .foregroundStyle(Theme.secondaryTextColor(for: resolvedScheme))

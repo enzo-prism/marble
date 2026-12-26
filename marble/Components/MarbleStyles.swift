@@ -231,7 +231,8 @@ struct MetricChoice: View {
         Text(title)
             .font(MarbleTypography.chip.monospacedDigit())
             .fixedSize()
-            .padding(.horizontal, expands ? 2 : MarbleSpacing.xs)
+            .padding(.horizontal, expands ? MarbleSpacing.xxxs : MarbleSpacing.xs)
+            .padding(.vertical, MarbleSpacing.xxs)
             .frame(minWidth: 44, maxWidth: expands ? .infinity : nil, minHeight: 44)
             .foregroundStyle(selected ? Theme.backgroundColor(for: scheme) : ink)
             .background(selected ? ink : Theme.controlFillColor(for: scheme),

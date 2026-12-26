@@ -12,6 +12,17 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
         let reviewTimingSwitchIdentifier: String?
     }
 
+    func testDistanceAndDurationAccessibility() throws {
+        for appearance in [MarbleAppearance.light, .dark] {
+            launchApp(appearance: appearance, fixtureMode: "empty", accessibilityAudit: true,
+                      extraEnvironment: ["MARBLE_INITIAL_TAB": "journal"])
+            openAddSet()
+            selectExercise(identifier: "Run")
+            waitForIdentifier("DurationPicker.Minutes")
+            try runAudit(name: "DistanceAndDuration_\(appearance.envValue)")
+        }
+    }
+
     func testProgressOverviewAccessibility() throws {
         for appearance in [MarbleAppearance.light, .dark] {
             launchApp(appearance: appearance, fixtureMode: "screenshots",
@@ -821,8 +832,6 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
         // Save 12.42:1.
         // These are text-only native toolbar buttons, without icons. Recheck
         // actual pixels on every failure; a future low-contrast rendering fails.
-        // The corresponding Details label measured 20.65:1 in audit-v3.
-        (.button, "Trends.Details.Toggle", "Details"),
         // Text-only too: Plans measured 20.7:1 in light and 14.5:1 in dark.
         (.button, "Saved.Open", "Plans"),
         // Text-only: 21:1 in light and dark at the largest text size.

@@ -122,6 +122,9 @@ final class TrendsSmokeUITests: MarbleUITestCase {
         let quote = app.buttons["Trends.Overview.Quote"]
         waitFor(quote, timeout: 8)
         XCTAssertLessThanOrEqual(top.frame.maxY, quote.frame.minY)
+        XCTAssertFalse(app.staticTexts["Trends.WeeklyGoal"].exists)
+        XCTAssertFalse(app.staticTexts["Top Exercises"].exists)
+        XCTAssertFalse(app.staticTexts["Personal best"].exists)
         let comparison = app.descendants(matching: .any).matching(identifier: "Trends.FirstSetComparison").firstMatch
         XCTAssertFalse(comparison.exists)
         let rows = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "Trends.TopExercise."))
@@ -153,9 +156,13 @@ final class TrendsSmokeUITests: MarbleUITestCase {
         launchApp(fixtureMode: "empty")
         navigateToTab(.trends)
         waitForIdentifier("Trends.TopExercises", timeout: 8)
-        XCTAssertTrue(app.staticTexts["Log a weighted set to see your personal records here."].exists)
+        let log = waitForIdentifier("Trends.Overview.LogSet")
+        XCTAssertTrue(log.isHittable)
         XCTAssertTrue(app.buttons["Trends.Overview.Quote"].isHittable)
         takeScreenshot("ProgressEmpty")
+        forceTap(log)
+        waitFor(app.navigationBars["Log Set"])
+        dismissSheet()
         forceTap(waitForIdentifier("Trends.Details.Toggle"))
         waitForIdentifier("Trends.EmptyState", timeout: 8)
     }

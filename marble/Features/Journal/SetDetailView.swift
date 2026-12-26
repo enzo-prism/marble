@@ -134,24 +134,8 @@ struct SetDetailView: View {
                     }
 
                     if shouldCaptureDistance {
-                        VStack(alignment: .leading, spacing: MarbleSpacing.xs) {
-                            HStack {
-                                OptionalNumberField(title: "Distance", formatter: Formatters.distance, value: distanceBinding, accessibilityIdentifier: "SetDetail.Distance")
-                                Picker("Unit", selection: distanceUnitBinding) {
-                                    ForEach(DistanceUnit.allCases) { unit in
-                                        Text(unit.symbol.uppercased()).tag(unit)
-                                    }
-                                }
-                                .pickerStyle(.menu)
-                                .tint(Theme.dividerColor(for: colorScheme))
-                                .accessibilityIdentifier("SetDetail.DistanceUnit")
-                            }
-
-                            Text("Track this effort in \(entry.distanceUnit.title.lowercased()).")
-                                .font(MarbleTypography.caption)
-                                .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
+                        DistanceInput(distance: distanceBinding, unit: distanceUnitBinding,
+                                      fieldID: "SetDetail.Distance", unitID: "SetDetail.DistanceUnit")
                     }
                 }
 
@@ -174,30 +158,12 @@ struct SetDetailView: View {
                         // Tenths-precision reps edit as decimal seconds; the
                         // binding mirrors the rounded value into the legacy
                         // whole-second column (`SprintTiming.wholeSeconds`).
-                        HStack {
-                            Text("Time")
-                                .font(MarbleTypography.rowTitle)
-                            Spacer()
-                            OptionalNumberField(
-                                title: "Seconds",
-                                formatter: Formatters.sprintSeconds,
-                                value: sprintSecondsBinding,
-                                accessibilityIdentifier: "SetDetail.Sprint.Time"
-                            )
-                            .frame(width: 96)
-                            Text("sec")
-                                .font(MarbleTypography.rowMeta)
-                                .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
-                        }
+                        SprintSecondsInput(title: "Time", seconds: sprintSecondsBinding,
+                                           identifier: "SetDetail.Sprint.Time")
                     } else if shouldCaptureDuration {
-                        HStack {
-                            Text("Duration")
-                                .font(MarbleTypography.rowTitle)
-                            Spacer()
-                            DurationPicker(durationSeconds: durationBinding)
-                        }
-                        .accessibilityElement(children: .contain)
-                        .accessibilityIdentifier("SetDetail.Duration")
+                        DurationPicker(durationSeconds: durationBinding)
+                            .accessibilityElement(children: .contain)
+                            .accessibilityIdentifier("SetDetail.Duration")
                     }
                 }
             } header: {

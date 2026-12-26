@@ -90,7 +90,7 @@ struct SetLogNotice: View {
         if let set = feedback.latest {
             HStack(spacing: MarbleSpacing.s) {
                 SetLogMark(record: set.personalRecord).id(set.id)
-                Text(set.message)
+                MetricSummaryText(set.message)
                     .font(MarbleTypography.rowTitle)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("SetLog.Notice")

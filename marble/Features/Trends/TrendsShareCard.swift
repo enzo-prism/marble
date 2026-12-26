@@ -14,6 +14,7 @@ import SwiftUI
 struct TrendsShareCardRow: Equatable {
     let exerciseID: UUID
     let exerciseName: String
+    let displayWeight: String
     let weight: String
     let date: String
     var bestSummary: String { "\(weight) · \(date)" }
@@ -55,9 +56,13 @@ enum TrendsShareCard {
             guard let entry = records.heaviestEntry,
                   let weight = entry.weight, weight.isFinite, weight > 0,
                   entry.performedAt.timeIntervalSinceReferenceDate.isFinite else { return nil }
+            let input = exercise.displayedWeightInput(from: weight) ?? weight
+            let number = Formatters.weight.string(from: NSNumber(value: input)) ?? "\(input)"
+            let suffix = exercise.resistanceTrackingStyle == .singleDumbbellPair ? " each" : ""
             return TrendsShareCardRow(
                 exerciseID: exercise.id,
                 exerciseName: exercise.name,
+                displayWeight: "\(number) \(entry.weightUnit.symbol)\(suffix)",
                 weight: exercise.formattedWeightSummary(weight, unit: entry.weightUnit),
                 date: bestDateLabel(for: entry.performedAt, now: now)
             )
@@ -74,49 +79,41 @@ enum TrendsShareCard {
     }
 }
 
-/// The overview shares a single heading for weights. At large text sizes,
-/// put the label back on each record so it stays with the value as it wraps.
+/// Keep the complete record and date in the spoken value and the exercise sheet.
 struct TrendsShareCardView: View {
     let rows: [TrendsShareCardRow]
-    var onSelect: ((UUID) -> Void)? = nil
-
+    let onSelect: (UUID) -> Void
+    @Environment(QuickLogCoordinator.self) private var quickLog
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    private var stacked: Bool { dynamicTypeSize >= .xxLarge }
-    private var secondary: Color { Theme.secondaryTextColor(for: colorScheme) }
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MarbleSpacing.s) {
-            HStack(alignment: .firstTextBaseline, spacing: MarbleSpacing.s) {
-                Text("Top Exercises")
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
-                if !rows.isEmpty && !stacked {
-                    Spacer(minLength: 0)
-                    Text("Personal best")
-                        .fixedSize(horizontal: false, vertical: true)
-                        .multilineTextAlignment(.trailing)
-                        .accessibilityHidden(true)
-                }
-            }
-            .font(.caption.weight(.medium))
-            .textCase(.uppercase)
-            .tracking(1.2)
-            .foregroundStyle(secondary)
-
+        VStack(spacing: 0) {
             if rows.isEmpty {
-                Text("Log a weighted set to see your personal records here.")
-                    .font(MarbleTypography.rowSubtitle)
-                    .foregroundStyle(secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                Button {
+                    MarbleHaptics.lightImpact()
+                    quickLog.open()
+                } label: {
+                    Label("Log a weighted set", systemImage: "plus")
+                        .font(MarbleTypography.button)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, MarbleSpacing.m)
+                        .padding(.vertical, MarbleSpacing.s)
+                        .frame(minHeight: MarbleLayout.minimumTouchTarget)
+                        .background(Theme.controlFillColor(for: colorScheme), in: .rect(cornerRadius: MarbleCornerRadius.large))
+                }
+                .buttonStyle(MarblePressStyle())
+                .accessibilityHint("Opens the set logger. Weighted sets appear in Progress.")
+                .accessibilityIdentifier("Trends.Overview.LogSet")
+                .padding(.top, MarbleSpacing.xxl)
             } else {
                 ForEach(Array(rows.enumerated()), id: \.element.exerciseID) { index, row in
-                    Button { onSelect?(row.exerciseID) } label: {
-                        record(row).contentShape(Rectangle())
+                    if index > 0 { Divider().accessibilityHidden(true) }
+                    Button { onSelect(row.exerciseID) } label: {
+                        record(row)
                     }
                     .buttonStyle(.plain)
                     .accessibilityElement(children: .ignore)
-                    .accessibilityAddTraits(.isButton)
                     .accessibilityLabel("\(index + 1). \(row.exerciseName)")
                     .accessibilityValue("Personal best \(row.weight), \(row.date)")
                     .accessibilityHint("Shows progress")
@@ -125,51 +122,33 @@ struct TrendsShareCardView: View {
             }
         }
         .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity)
         .padding(.horizontal, MarbleSpacing.xs)
-        .padding(.top, MarbleSpacing.l)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("Trends.TopExercises")
     }
 
     private func record(_ row: TrendsShareCardRow) -> some View {
-        let name = Text(row.exerciseName)
-            .font(MarbleTypography.exerciseName)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
-        return HStack(alignment: .center, spacing: MarbleSpacing.s) {
-            if stacked {
-                VStack(alignment: .leading, spacing: MarbleSpacing.xxxs) {
-                    name
-                    ViewThatFits(in: .horizontal) {
-                        Text("PB \(row.bestSummary)").fixedSize()
-                        VStack(alignment: .leading, spacing: MarbleSpacing.xxxs) {
-                            Text("PB \(row.weight)")
-                            Text(row.date)
-                        }
-                        .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .font(MarbleTypography.rowSubtitle)
-                    .foregroundStyle(secondary)
-                }
-            } else {
-                HStack(alignment: .firstTextBaseline, spacing: MarbleSpacing.s) {
-                    name
-                    VStack(alignment: .trailing, spacing: MarbleSpacing.xxxs) {
-                        Text(row.weight)
-                            .font(MarbleTypography.setValue)
-                        Text(row.date)
-                            .font(.caption)
-                            .foregroundStyle(secondary)
-                    }
-                    .fixedSize()
-                }
+        let layout = typeSize >= .xxLarge
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: MarbleSpacing.xxxs))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: MarbleSpacing.s))
+        return HStack(spacing: MarbleSpacing.s) {
+            layout {
+                Text(row.exerciseName)
+                    .font(.body.weight(.medium))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                MetricSummaryText(row.displayWeight)
+                    .font(.body.weight(.semibold).monospacedDigit())
+                    .fixedSize(horizontal: typeSize < .xxLarge, vertical: true)
             }
             Image(systemName: "chevron.right")
-                .font(MarbleTypography.rowSubtitle.weight(.semibold))
-                .foregroundStyle(secondary)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
                 .accessibilityHidden(true)
         }
+        .padding(.vertical, MarbleSpacing.m)
         .frame(minHeight: MarbleLayout.minimumTouchTarget)
+        .contentShape(Rectangle())
     }
 }

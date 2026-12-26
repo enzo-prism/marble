@@ -398,18 +398,8 @@ struct TrendsContentView: View {
                         } else {
                             let width = min(MarbleLayout.formMaxWidth, max(0, proxy.size.width - 2 * MarbleLayout.pagePadding))
                             VStack(spacing: MarbleSpacing.xxl + MarbleSpacing.xl) {
-                                VStack(alignment: .leading, spacing: MarbleSpacing.xs) {
-                                    if let weeklyGoalText {
-                                        Text(weeklyGoalText)
-                                            .font(MarbleTypography.rowSubtitle.monospacedDigit())
-                                            .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
-                                            .fixedSize(horizontal: false, vertical: true)
-                                            .padding(.horizontal, MarbleSpacing.xs)
-                                            .accessibilityIdentifier("Trends.WeeklyGoal")
-                                    }
-                                    TrendsShareCardView(rows: lifetimeTopExercises) { id in
-                                        progressExercise = exercises.first { $0.id == id }
-                                    }
+                                TrendsShareCardView(rows: lifetimeTopExercises) { id in
+                                    progressExercise = exercises.first { $0.id == id }
                                 }
                                 ProgressQuoteFooter(day: activeDay, availableWidth: width)
                             }
@@ -571,12 +561,12 @@ struct TrendsContentView: View {
         } else {
             ToolbarItem(placement: .topBarTrailing) {
                 Button(action: showDetails) {
-                    Text("Details")
-                        .font(MarbleTypography.rowTitle)
-                        .frame(minHeight: MarbleLayout.minimumTouchTarget)
+                    Image(systemName: "chart.bar.xaxis")
+                        .frame(minWidth: MarbleLayout.minimumTouchTarget, minHeight: MarbleLayout.minimumTouchTarget)
                         .contentShape(Rectangle())
                 }
                 .controlSize(.large)
+                .accessibilityLabel("Details")
                 .accessibilityHint("Shows goals, charts, records, body metrics, and supplements")
                 .accessibilityIdentifier("Trends.Details.Toggle")
             }
@@ -608,22 +598,6 @@ struct TrendsContentView: View {
                 }
             }
         }
-    }
-
-    /// One quiet line. The full goal, streak and stepper stay in Details.
-    private var weeklyGoalText: String? {
-        let weekStart = TrendsDateHelper.startOfWeek(for: AppEnvironment.now, calendar: .current)
-        // Newest first, so this stops at the week's first set however long the
-        // loaded history is.
-        let days = Set(entries.prefix { $0.performedAt >= weekStart }
-            .map { Calendar.current.startOfDay(for: $0.performedAt) }).count
-        guard !lifetimeTopExercises.isEmpty || !entries.isEmpty else { return nil }
-        guard SharedDefaults.suite.object(forKey: SharedDefaults.Key.weeklySessionTarget) != nil else {
-            return days == 1 ? "1 training day this week" : "\(days) training days this week"
-        }
-        return days >= weeklyTarget
-            ? "Weekly goal reached · \(days) training \(days == 1 ? "day" : "days")"
-            : "This week · \(days) of \(weeklyTarget) training days"
     }
 
     private func showDetails() {

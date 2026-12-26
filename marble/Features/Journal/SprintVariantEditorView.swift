@@ -52,53 +52,23 @@ struct SprintVariantEditorView: View {
 
     private var sprintDistanceSection: some View {
         VStack(alignment: .leading, spacing: MarbleSpacing.s) {
-            Text("Sprint distance")
-                .font(MarbleTypography.rowTitle)
-
-            HStack {
-                OptionalNumberField(
-                    title: "Distance",
-                    formatter: Formatters.distance,
-                    value: $draft.distance,
-                    accessibilityIdentifier: "ExerciseEditor.Sprint.\(index).Distance"
-                )
-
-                Picker("Unit", selection: $distanceUnit) {
-                    ForEach(DistanceUnit.allCases) { unit in
-                        Text(unit.symbol.uppercased()).tag(unit)
+            DistanceInput(distance: $draft.distance, unit: $distanceUnit,
+                          fieldID: "ExerciseEditor.Sprint.\(index).Distance",
+                          unitID: "ExerciseEditor.Sprint.\(index).DistanceUnit", title: "Sprint distance")
+            MetricGrid {
+                ForEach(distancePresets, id: \.self) { preset in
+                    let selected = draft.distance == preset && distanceUnit == .meters
+                    Button {
+                        guard !selected else { return }
+                        draft.distance = preset
+                        distanceUnit = .meters
+                        MarbleHaptics.selection()
+                    } label: {
+                        MetricChoice(title: "\(Int(preset))m", selected: selected, expands: true)
                     }
-                }
-                .pickerStyle(.menu)
-                .accessibilityIdentifier("ExerciseEditor.Sprint.\(index).DistanceUnit")
-            }
-
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: MarbleSpacing.xs) {
-                    ForEach(distancePresets, id: \.self) { preset in
-                        Button {
-                            draft.distance = preset
-                            distanceUnit = .meters
-                        } label: {
-                            Text("\(Int(preset))m")
-                                .font(MarbleTypography.rowMeta)
-                                .padding(.horizontal, MarbleSpacing.s)
-                                .frame(minHeight: 44)
-                                .background(
-                                    Capsule().fill(
-                                        draft.distance == preset && distanceUnit == .meters
-                                            ? Theme.primaryTextColor(for: colorScheme)
-                                            : Theme.chipFillColor(for: colorScheme)
-                                    )
-                                )
-                                .foregroundStyle(
-                                    draft.distance == preset && distanceUnit == .meters
-                                        ? Theme.backgroundColor(for: colorScheme)
-                                        : Theme.primaryTextColor(for: colorScheme)
-                                )
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("ExerciseEditor.Sprint.\(index).DistancePreset.\(Int(preset))")
-                    }
+                    .buttonStyle(MarblePressStyle())
+                    .accessibilityLabel("\(Int(preset)) meters")
+                    .accessibilityIdentifier("ExerciseEditor.Sprint.\(index).DistancePreset.\(Int(preset))")
                 }
             }
         }
@@ -132,33 +102,14 @@ struct SprintVariantEditorView: View {
 
             switch draft.targetMode {
             case .time:
-                targetTimeRow(title: "Goal", value: $draft.targetSeconds, identifier: "ExerciseEditor.Sprint.\(index).GoalTime")
+                SprintSecondsInput(title: "Goal", seconds: $draft.targetSeconds, identifier: "ExerciseEditor.Sprint.\(index).GoalTime")
                 Text("This means the goal time or faster. Tenths count — 14.8 beats 15.")
                     .font(MarbleTypography.caption)
                     .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
             case .range:
-                targetTimeRow(title: "Fast end", value: $draft.targetLowerSeconds, identifier: "ExerciseEditor.Sprint.\(index).RangeFast")
-                targetTimeRow(title: "Slow end", value: $draft.targetUpperSeconds, identifier: "ExerciseEditor.Sprint.\(index).RangeSlow")
+                SprintSecondsInput(title: "Fast end", seconds: $draft.targetLowerSeconds, identifier: "ExerciseEditor.Sprint.\(index).RangeFast")
+                SprintSecondsInput(title: "Slow end", seconds: $draft.targetUpperSeconds, identifier: "ExerciseEditor.Sprint.\(index).RangeSlow")
             }
         }
-    }
-
-    private func targetTimeRow(title: String, value: Binding<Double?>, identifier: String) -> some View {
-        HStack {
-            Text(title)
-                .font(MarbleTypography.rowSubtitle)
-            Spacer()
-            OptionalNumberField(
-                title: "Seconds",
-                formatter: Formatters.sprintSeconds,
-                value: value,
-                accessibilityIdentifier: identifier
-            )
-            .frame(width: 84)
-            Text("sec")
-                .font(MarbleTypography.rowMeta)
-                .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
-        }
-        .accessibilityElement(children: .contain)
     }
 }

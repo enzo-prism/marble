@@ -1,6 +1,6 @@
 import SwiftUI
 
-enum MarbleSpacing {
+nonisolated enum MarbleSpacing {
     static let xxxs: CGFloat = 4
     static let xxs: CGFloat = 6
     static let xs: CGFloat = 8

@@ -449,32 +449,15 @@ private struct ScanSetRow: View {
             }
 
             if metrics.usesDistance {
-                HStack {
-                    OptionalNumberField(
-                        title: "Distance",
-                        formatter: Formatters.distance,
-                        value: $set.distance,
-                        accessibilityIdentifier: "Scan.Set.Distance.\(set.id.uuidString)"
-                    )
-                    Picker("Unit", selection: $set.distanceUnit) {
-                        ForEach(DistanceUnit.allCases) { unit in
-                            Text(unit.symbol.uppercased()).tag(unit)
-                        }
-                    }
-                    .pickerStyle(.menu)
-                    .accessibilityIdentifier("Scan.Set.DistanceUnit.\(set.id.uuidString)")
-                }
+                DistanceInput(distance: $set.distance, unit: $set.distanceUnit,
+                              fieldID: "Scan.Set.Distance.\(set.id.uuidString)",
+                              unitID: "Scan.Set.DistanceUnit.\(set.id.uuidString)")
             }
 
             if metrics.usesDuration {
-                HStack {
-                    Text("Duration")
-                        .font(MarbleTypography.rowSubtitle)
-                        .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
-                    Spacer()
-                    DurationPicker(durationSeconds: $set.durationSeconds)
-                        .accessibilityIdentifier("Scan.Set.Duration.\(set.id.uuidString)")
-                }
+                DurationPicker(durationSeconds: $set.durationSeconds, identifierPrefix: "Scan.Set.Duration.\(set.id.uuidString)")
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("Scan.Set.Duration.\(set.id.uuidString)")
             }
 
             ImportSetAnnotationFields(idPrefix: "Scan", set: $set)

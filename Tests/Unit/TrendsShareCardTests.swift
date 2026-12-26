@@ -24,6 +24,23 @@ final class TrendsShareCardTests: MarbleTestCase {
         XCTAssertEqual(rows.count, 3)
     }
 
+    func testDumbbellOverviewUsesTheEnteredWeightAndKeepsTheSpokenTotal() throws {
+        let curl = exercise(named: "Curl")
+        curl.setResistanceTrackingStyle(.singleDumbbellPair)
+        let row = try XCTUnwrap(TrendsShareCard.topExercises(
+            from: [set(curl, daysFromNow: 0, weight: 65)], now: now
+        ).first)
+        XCTAssertEqual(row.displayWeight, "32.5 lb each")
+        XCTAssertEqual(row.weight, "32.5 lb each (65 lb total)")
+    }
+
+    func testCompactMeasurementsWrapBetweenValuesAndKeepUnitsTogether() {
+        XCTAssertEqual(MetricSummaryText.multiline("100 m · 1h 20m 17s · Jan 14"),
+                       "100\u{00a0}m\n1h 20m 17s\nJan 14")
+        XCTAssertEqual(MetricSummaryText.multiline("32.5 kg each · 7 reps"),
+                       "32.5\u{00a0}kg each\n7\u{00a0}reps")
+    }
+
     func testCapsAtFiveRows() {
         var entries: [SetEntry] = []
         for i in 0..<7 {

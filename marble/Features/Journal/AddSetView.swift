@@ -165,7 +165,7 @@ struct AddSetView: View {
                             if exercise.metrics.weight == .optional {
                                 Toggle(ExerciseMetricKind.weight.optionalToggleTitle, isOn: $addedLoad)
                                     .tint(Theme.dividerColor(for: colorScheme))
-                                    .padding(.vertical, MarbleSpacing.s)
+                                    .padding(.vertical, MarbleSpacing.xs)
                                     .accessibilityIdentifier("AddSet.AddedLoad")
                             }
 
@@ -192,7 +192,7 @@ struct AddSetView: View {
                                         .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
                                         .fixedSize(horizontal: false, vertical: true)
                                 }
-                                .padding(.vertical, MarbleSpacing.s)
+                                .padding(.vertical, MarbleSpacing.xs)
                             }
                         }
 
@@ -200,7 +200,7 @@ struct AddSetView: View {
                             if exercise.metrics.reps == .optional {
                                 Toggle(ExerciseMetricKind.reps.optionalToggleTitle, isOn: $logReps)
                                     .tint(Theme.dividerColor(for: colorScheme))
-                                    .padding(.vertical, MarbleSpacing.s)
+                                    .padding(.vertical, MarbleSpacing.xs)
                                     .accessibilityIdentifier("AddSet.LogReps")
                             }
 
@@ -216,7 +216,7 @@ struct AddSetView: View {
                                     }
                                     if !recentReps.isEmpty { recentRepsChips }
                                 }
-                                .padding(.vertical, MarbleSpacing.s)
+                                .padding(.vertical, MarbleSpacing.xs)
                             }
                         }
 
@@ -224,7 +224,7 @@ struct AddSetView: View {
                             if exercise.metrics.distance == .optional {
                                 Toggle(ExerciseMetricKind.distance.optionalToggleTitle, isOn: $logDistance)
                                     .tint(Theme.dividerColor(for: colorScheme))
-                                    .padding(.vertical, MarbleSpacing.s)
+                                    .padding(.vertical, MarbleSpacing.xs)
                                     .accessibilityIdentifier("AddSet.LogDistance")
                             }
 
@@ -237,35 +237,15 @@ struct AddSetView: View {
                                         .font(MarbleTypography.rowSubtitle.monospacedDigit())
                                         .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
                                 }
-                                .padding(.vertical, MarbleSpacing.s)
+                                .padding(.vertical, MarbleSpacing.xs)
                                 .accessibilityIdentifier("AddSet.Sprint.Distance")
                             } else if shouldCaptureDistance(for: exercise.metrics) {
                                 VStack(alignment: .leading, spacing: MarbleSpacing.xs) {
-                                    HStack {
-                                        OptionalNumberField(
-                                            title: "Distance",
-                                            formatter: Formatters.distance,
-                                            value: $distance,
-                                            accessibilityIdentifier: "AddSet.Distance"
-                                        )
-                                        Picker("Unit", selection: $distanceUnit) {
-                                            ForEach(DistanceUnit.allCases) { unit in
-                                                Text(unit.symbol.uppercased()).tag(unit)
-                                            }
-                                        }
-                                        .pickerStyle(.menu)
-                                        .tint(Theme.dividerColor(for: colorScheme))
-                                        .accessibilityIdentifier("AddSet.DistanceUnit")
-                                    }
-
+                                    DistanceInput(distance: $distance, unit: $distanceUnit,
+                                                  fieldID: "AddSet.Distance", unitID: "AddSet.DistanceUnit")
                                     distancePresetChips
-
-                                    Text("Track each effort in \(distanceUnit.title.lowercased()).")
-                                        .font(MarbleTypography.caption)
-                                        .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
-                                        .fixedSize(horizontal: false, vertical: true)
                                 }
-                                .padding(.vertical, MarbleSpacing.s)
+                                .padding(.vertical, MarbleSpacing.xs)
                             }
                         }
 
@@ -273,7 +253,7 @@ struct AddSetView: View {
                             if exercise.metrics.durationSeconds == .optional {
                                 Toggle(ExerciseMetricKind.duration.optionalToggleTitle, isOn: $logDuration)
                                     .tint(Theme.dividerColor(for: colorScheme))
-                                    .padding(.vertical, MarbleSpacing.s)
+                                    .padding(.vertical, MarbleSpacing.xs)
                                     .accessibilityIdentifier("AddSet.LogDuration")
                             }
 
@@ -283,46 +263,26 @@ struct AddSetView: View {
                                 // record a 15-second effort was the single
                                 // slowest step of the logging loop.
                                 VStack(alignment: .leading, spacing: MarbleSpacing.xs) {
-                                    HStack {
-                                        Text("Time")
-                                            .font(MarbleTypography.rowTitle)
-                                        Spacer()
-                                        OptionalNumberField(
-                                            title: "Seconds",
-                                            formatter: Formatters.sprintSeconds,
-                                            value: sprintSecondsBinding,
-                                            accessibilityIdentifier: "AddSet.Sprint.Time"
-                                        )
-                                        .frame(width: 96)
-                                        Text("sec")
-                                            .font(MarbleTypography.rowMeta)
-                                            .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
-                                    }
+                                    SprintSecondsInput(title: "Time", seconds: sprintSecondsBinding,
+                                                       identifier: "AddSet.Sprint.Time")
 
                                     if !TestHooks.isUITesting {
                                         SprintStopwatchView(tenths: $sprintTimeTenths)
                                     }
                                 }
-                                .padding(.vertical, MarbleSpacing.s)
+                                .padding(.vertical, MarbleSpacing.xs)
                             } else if shouldCaptureDuration(for: exercise.metrics) {
-                                HStack {
-                                    Text("Duration")
-                                        .font(MarbleTypography.rowTitle)
-                                    Spacer()
-                                    DurationPicker(durationSeconds: $durationSeconds)
-                                }
-                                .padding(.vertical, MarbleSpacing.s)
-                                .accessibilityElement(children: .contain)
-                                .accessibilityIdentifier("AddSet.Duration")
+                                DurationPicker(durationSeconds: $durationSeconds)
+                                    .padding(.vertical, MarbleSpacing.xs)
+                                    .accessibilityElement(children: .contain)
+                                    .accessibilityIdentifier("AddSet.Duration")
                             }
                         }
                         livePRBannerRow
-                    } header: {
-                        SectionHeaderView(title: "This set")
                     }
 
                     if (exercise.metrics.usesWeight || exercise.metrics.usesReps),
-                       let records = personalRecords {
+                       let records = personalRecords, records.hasAnyBest {
                         Section {
                             PersonalBestCardView(
                                 records: records,
@@ -344,19 +304,19 @@ struct AddSetView: View {
                                 RestPicker(restSeconds: $restAfterSeconds)
                                     .accessibilityIdentifier("AddSet.Sprint.Rest")
                             }
-                            .padding(.vertical, MarbleSpacing.s)
+                            .padding(.vertical, MarbleSpacing.xs)
                         } header: {
                             SectionHeaderView(title: "Effort & Recovery")
                         }
                     }
 
                     Section {
-                        TextField("Optional note", text: $notes, axis: .vertical)
+                        TextField("Notes", text: $notes, prompt: Text("Optional note")
+                            .foregroundColor(Theme.secondaryTextColor(for: colorScheme)), axis: .vertical)
                             .marbleFieldStyle()
+                            .accessibilityLabel("Notes")
                             .accessibilityIdentifier("AddSet.Notes")
-                            .padding(.vertical, MarbleSpacing.s)
-                    } header: {
-                        SectionHeaderView(title: "Notes (optional)")
+                            .padding(.vertical, MarbleSpacing.xs)
                     }
 
                     Section {
@@ -397,14 +357,14 @@ struct AddSetView: View {
                                 }
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.vertical, MarbleSpacing.s)
+                            .padding(.vertical, MarbleSpacing.xs)
                         } label: {
                             VStack(alignment: .leading, spacing: MarbleSpacing.xxxs) {
-                                Text("Details (optional)")
+                                Text("Details")
                                     .font(MarbleTypography.sectionTitle)
                                     .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
 
-                                Text("Set your effort, rest time, and adjust when you performed the set.")
+                                Text(exercise.isSprint ? "Date and time" : "Effort, rest, date and time")
                                     .font(MarbleTypography.rowSubtitle)
                                     .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
                                     .fixedSize(horizontal: false, vertical: true)
@@ -722,12 +682,13 @@ struct AddSetView: View {
     }
 
     @ViewBuilder private var lastTimeRow: some View {
-        Text(lastTimeText ?? "First time logging this exercise")
+        MetricSummaryText(lastTimeText ?? "First set for this exercise")
             .font(lastTimeText == nil ? MarbleTypography.rowSubtitle : MarbleTypography.rowTitle)
             .monospacedDigit()
             .foregroundStyle(lastTimeText == nil ? Theme.secondaryTextColor(for: colorScheme) : Theme.primaryTextColor(for: colorScheme))
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .listRowInsets(EdgeInsets(top: 0, leading: MarbleSpacing.m, bottom: MarbleSpacing.xs, trailing: MarbleSpacing.m))
             .accessibilityIdentifier("AddSet.LastTime")
     }
 
@@ -741,13 +702,13 @@ struct AddSetView: View {
     }
 
     private func metricRow<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
+        let layout = dynamicTypeSize >= .xxLarge
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: MarbleSpacing.xs)) : AnyLayout(HStackLayout(spacing: MarbleSpacing.xs))
         return layout {
             Text(title)
                 .font(MarbleTypography.rowTitle)
                 .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
-                .frame(width: dynamicTypeSize.isAccessibilitySize ? nil : 64, alignment: .leading)
+                .frame(width: dynamicTypeSize >= .xxLarge ? nil : 64, alignment: .leading)
                 .accessibilityHidden(true)
             HStack(spacing: MarbleSpacing.xs) { content() }
         }
@@ -797,24 +758,21 @@ struct AddSetView: View {
     }
 
     private var recentRepsChips: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: MarbleSpacing.xs) {
-                ForEach(recentReps, id: \.self) { value in
-                    Button {
-                        dismissKeyboard()
-                        guard reps != value else { return }
-                        reps = value
-                        MarbleHaptics.selection()
-                    } label: {
-                        MetricChoice(title: "\(value)", selected: reps == value)
-                    }
-                    .buttonStyle(MarblePressStyle())
-                    .accessibilityLabel("\(value) reps")
-                    .accessibilityAddTraits(reps == value ? .isSelected : [])
-                    .accessibilityIdentifier("AddSet.RecentReps.\(value)")
+        MetricGrid {
+            ForEach(recentReps, id: \.self) { value in
+                Button {
+                    dismissKeyboard()
+                    guard reps != value else { return }
+                    reps = value
+                    MarbleHaptics.selection()
+                } label: {
+                    MetricChoice(title: "\(value)", selected: reps == value, expands: true)
                 }
+                .buttonStyle(MarblePressStyle())
+                .accessibilityLabel("\(value) reps")
+                .accessibilityAddTraits(reps == value ? .isSelected : [])
+                .accessibilityIdentifier("AddSet.RecentReps.\(value)")
             }
-            .padding(.vertical, 1)
         }
     }
 
@@ -850,6 +808,7 @@ struct AddSetView: View {
         } label: {
             Image(systemName: increase ? "plus" : "minus")
                 .font(.body.weight(.semibold))
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .frame(width: 44, height: 44)
                 .background(.primary.opacity(0.07), in: Circle())
                 .contentShape(Rectangle())
@@ -863,8 +822,8 @@ struct AddSetView: View {
 
     @ViewBuilder private var receipt: some View {
         if let saved = feedback.latest {
-            let layout = dynamicTypeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout(spacing: MarbleSpacing.s))
+            let layout = dynamicTypeSize >= .xxLarge
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: MarbleSpacing.xs)) : AnyLayout(HStackLayout(spacing: MarbleSpacing.s))
             layout {
                 HStack(spacing: MarbleSpacing.s) {
                     SetLogMark(record: saved.personalRecord).id(saved.id)
@@ -873,7 +832,7 @@ struct AddSetView: View {
                             .font(MarbleTypography.rowTitle.monospacedDigit())
                             .contentTransition(.numericText())
                             .animation(reduceMotion ? nil : .snappy(duration: 0.22), value: loggedCount)
-                        Text(saved.performance)
+                        MetricSummaryText(saved.performance)
                             .font(MarbleTypography.rowSubtitle)
                             .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
                     }
@@ -1017,106 +976,52 @@ struct AddSetView: View {
     }
 
     private var distancePresetChips: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: MarbleSpacing.xs) {
-                ForEach(Self.distancePresets(for: distanceUnit), id: \.self) { preset in
-                    distancePresetChip(for: preset)
+        MetricGrid {
+            ForEach(Self.distancePresets(for: distanceUnit), id: \.self) { preset in
+                let selected = distance == preset
+                let number = Formatters.distance.string(from: NSNumber(value: preset)) ?? "\(preset)"
+                Button {
+                    dismissKeyboard()
+                    guard !selected else { return }
+                    distance = preset
+                    MarbleHaptics.selection()
+                } label: {
+                    MetricChoice(title: number, selected: selected, expands: true)
                 }
+                .buttonStyle(MarblePressStyle())
+                .accessibilityLabel("\(number) \(distanceUnit.title)")
+                .accessibilityIdentifier("AddSet.DistancePreset.\(number)")
             }
-            .padding(.vertical, 1)
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("AddSet.DistancePresets")
     }
 
-    private func distancePresetChip(for preset: Double) -> some View {
-        let isSelected = distance == preset
-        let valueText = Formatters.distance.string(from: NSNumber(value: preset)) ?? "\(preset)"
-        let shape = Capsule(style: .continuous)
-        return Button {
-            guard !isSelected else { return }
-            distance = preset
-            MarbleHaptics.selection()
-        } label: {
-            Text("\(valueText) \(distanceUnit.symbol)")
-                .font(MarbleTypography.chip)
-                .monospacedDigit()
-                .foregroundStyle(
-                    isSelected
-                        ? Theme.backgroundColor(for: colorScheme)
-                        : Theme.primaryTextColor(for: colorScheme)
-                )
-                .padding(.horizontal, MarbleSpacing.s)
-                .frame(minHeight: MarbleLayout.chipMinHeight)
-                .background(
-                    shape.fill(
-                        isSelected
-                            ? Theme.primaryTextColor(for: colorScheme)
-                            : Theme.chipFillColor(for: colorScheme)
-                    )
-                )
-                .overlay(
-                    shape.stroke(Theme.dividerColor(for: colorScheme), lineWidth: isSelected ? 0 : 1)
-                )
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("\(valueText) \(distanceUnit.title)")
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityIdentifier("AddSet.DistancePreset.\(valueText)")
-    }
-
     private var exercisePickerRow: some View {
-        Group {
-            if dynamicTypeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: MarbleSpacing.s) {
-                    exercisePickerSummary
-                    exercisePickerActionLabel
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            } else {
-                HStack(alignment: .center, spacing: MarbleLayout.rowSpacing) {
-                    exercisePickerSummary
-
-                    Spacer(minLength: MarbleSpacing.s)
-
-                    exercisePickerActionLabel
-                }
-            }
-        }
-        .padding(.vertical, MarbleSpacing.xs)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(exercisePickerAccessibilityLabel)
-        .accessibilityValue(selectedExerciseSnapshot == nil ? "Select" : "Change")
-    }
-
-    private var exercisePickerSummary: some View {
-        VStack(alignment: .leading, spacing: MarbleSpacing.xxxs) {
-            Text("Exercise")
-                .font(MarbleTypography.rowSubtitle.weight(.semibold))
-                .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
-
+        HStack(spacing: MarbleSpacing.xs) {
             if let exercise = selectedExerciseSnapshot {
-                HStack(alignment: .top, spacing: MarbleSpacing.xs) {
-                    ExerciseIconView(icon: exercise.displayIcon, fontSize: 17, frameSize: 24)
-                    Text(exercise.name)
-                        .font(MarbleTypography.exerciseName)
-                        .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
-                        .lineLimit(nil)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(minHeight: 28, alignment: .leading)
-                        .accessibilityHidden(true)
+                ExerciseIconView(icon: exercise.displayIcon, fontSize: 17, frameSize: 24)
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                Text(exercise.name)
+                    .font(MarbleTypography.exerciseName)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if !dynamicTypeSize.isAccessibilitySize {
+                    Text("Change")
+                        .font(MarbleTypography.rowSubtitle)
+                        .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
+                        .fixedSize()
                 }
             } else {
                 Text("Select an exercise")
                     .font(MarbleTypography.rowTitle)
-                    .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
-    }
-
-    private var exercisePickerActionLabel: some View {
-        Text(selectedExerciseSnapshot == nil ? "Select" : "Change")
-            .font(MarbleTypography.rowSubtitle)
-            .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
+        .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
+        .frame(minHeight: MarbleLayout.minimumTouchTarget)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(exercisePickerAccessibilityLabel)
     }
 
     private var exercisePickerAccessibilityLabel: String {

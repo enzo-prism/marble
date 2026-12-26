@@ -46,5 +46,6 @@ struct RPEPicker: View {
             .buttonStyle(.plain)
             .accessibilityIdentifier("RPEPicker.Toggle")
         }
+        .accessibilityElement(children: .contain)
     }
 }

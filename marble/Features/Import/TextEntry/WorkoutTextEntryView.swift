@@ -1644,32 +1644,15 @@ private struct TextEntrySetRow: View {
             }
 
             if metrics.usesDistance {
-                HStack {
-                    OptionalNumberField(
-                        title: "Distance",
-                        formatter: Formatters.distance,
-                        value: $set.distance,
-                        accessibilityIdentifier: "TextEntry.Set.Distance.\(set.id.uuidString)"
-                    )
-                    Picker("Unit", selection: $set.distanceUnit) {
-                        ForEach(DistanceUnit.allCases) { unit in
-                            Text(unit.symbol.uppercased()).tag(unit)
-                        }
-                    }
-                    .pickerStyle(.menu)
-                    .accessibilityIdentifier("TextEntry.Set.DistanceUnit.\(set.id.uuidString)")
-                }
+                DistanceInput(distance: $set.distance, unit: $set.distanceUnit,
+                              fieldID: "TextEntry.Set.Distance.\(set.id.uuidString)",
+                              unitID: "TextEntry.Set.DistanceUnit.\(set.id.uuidString)")
             }
 
             if metrics.usesDuration {
-                HStack {
-                    Text("Duration")
-                        .font(MarbleTypography.rowSubtitle)
-                        .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
-                    Spacer()
-                    DurationPicker(durationSeconds: $set.durationSeconds)
-                        .accessibilityIdentifier("TextEntry.Set.Duration.\(set.id.uuidString)")
-                }
+                DurationPicker(durationSeconds: $set.durationSeconds, identifierPrefix: "TextEntry.Set.Duration.\(set.id.uuidString)")
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("TextEntry.Set.Duration.\(set.id.uuidString)")
             }
 
             ImportSetAnnotationFields(idPrefix: "TextEntry", set: $set)

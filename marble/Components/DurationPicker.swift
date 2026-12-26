@@ -4,52 +4,39 @@ struct DurationPicker: View {
     @Binding var durationSeconds: Int?
     let identifierPrefix: String
 
-    @Environment(\.colorScheme) private var colorScheme
-
-    private let hourRange = Array(0...12)
-    private let minuteRange = Array(0...59)
-    private let secondRange = Array(0...59)
-
     init(durationSeconds: Binding<Int?>, identifierPrefix: String = "DurationPicker") {
         _durationSeconds = durationSeconds
         self.identifierPrefix = identifierPrefix
     }
 
     var body: some View {
-        HStack(spacing: MarbleSpacing.s) {
-            Picker("Hours", selection: hoursBinding) {
-                ForEach(hourRange, id: \.self) { hour in
-                    Text("\(hour)h").tag(hour)
-                }
+        VStack(alignment: .leading, spacing: MarbleSpacing.xs) {
+            Text("Duration")
+                .font(MarbleTypography.rowTitle)
+                .accessibilityHidden(true)
+            MetricGrid(keepTogether: true) {
+                component("Hours", suffix: "h", values: 0...12, selection: hoursBinding)
+                component("Minutes", suffix: "m", values: 0...59, selection: minutesBinding)
+                component("Seconds", suffix: "s", values: 0...59, selection: secondsBinding)
             }
-            .pickerStyle(.menu)
-            .labelsHidden()
-            .tint(Theme.primaryTextColor(for: colorScheme))
-            .accessibilityLabel("Hours")
-            .accessibilityIdentifier("\(identifierPrefix).Hours")
-
-            Picker("Minutes", selection: minutesBinding) {
-                ForEach(minuteRange, id: \.self) { minute in
-                    Text("\(minute)m").tag(minute)
-                }
-            }
-            .pickerStyle(.menu)
-            .labelsHidden()
-            .tint(Theme.primaryTextColor(for: colorScheme))
-            .accessibilityLabel("Minutes")
-            .accessibilityIdentifier("\(identifierPrefix).Minutes")
-
-            Picker("Seconds", selection: secondsBinding) {
-                ForEach(secondRange, id: \.self) { second in
-                    Text("\(second)s").tag(second)
-                }
-            }
-            .pickerStyle(.menu)
-            .labelsHidden()
-            .tint(Theme.primaryTextColor(for: colorScheme))
-            .accessibilityLabel("Seconds")
-            .accessibilityIdentifier("\(identifierPrefix).Seconds")
         }
+    }
+
+    private func component(_ name: String, suffix: String, values: ClosedRange<Int>, selection: Binding<Int>) -> some View {
+        Menu {
+            Picker(name, selection: selection) {
+                ForEach(values, id: \.self) { value in
+                    Text("\(value)\(suffix)").tag(value)
+                }
+            }
+            .pickerStyle(.inline)
+        } label: {
+            MetricMenuLabel(value: "\(selection.wrappedValue)\(suffix)", expands: true)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(name))
+        .accessibilityValue(Text("\(selection.wrappedValue)"))
+        .accessibilityIdentifier("\(identifierPrefix).\(name)")
     }
 
     private var hoursBinding: Binding<Int> {

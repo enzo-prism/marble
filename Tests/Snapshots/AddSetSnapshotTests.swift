@@ -56,6 +56,21 @@ final class AddSetSnapshotTests: SnapshotTestCase {
         assertSnapshot(view, named: "AddSet_RepsOnly_AddedLoadOn")
     }
 
+    func testAddSetDistanceAndLongDuration() throws {
+        let container = SnapshotFixtures.makeContainer()
+        let context = ModelContext(container)
+        let exercise = Exercise(name: "Workout", category: .run, metrics: .distanceAndDurationRequired,
+                                defaultRestSeconds: 0)
+        context.insert(exercise)
+        context.insert(SetEntry(exercise: exercise, performedAt: SnapshotFixtures.now.addingTimeInterval(-86_400),
+                                distance: 100, durationSeconds: 4817, restAfterSeconds: 0))
+        try context.save()
+        let view = AddSetView(initialPerformedAt: SnapshotFixtures.now, initialExercise: exercise)
+            .modelContainer(container)
+            .environment(QuickLogCoordinator())
+        assertSnapshot(view, named: "AddSet_DistanceAndLongDuration")
+    }
+
     func testAddSetDurationOnly() {
         let container = SnapshotFixtures.makeContainer()
         let context = ModelContext(container)
