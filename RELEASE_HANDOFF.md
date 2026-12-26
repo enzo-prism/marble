@@ -1,5 +1,13 @@
 # Marble Release Handoff
 
+## Personal best dates · 2.10 (113) · December 26, 2026
+
+[Build 113 in TestFlight](https://appstoreconnect.apple.com/apps/6757725234/testflight/ios/69b586c8-7f34-4bba-b03f-27eb152545f1) is valid and available to internal test group A. The en-US notes match the repository. Strict TestFlight validation reported zero errors, warnings or blocking issues. The release archive came from [commit f93cfbd](https://github.com/enzo-prism/marble/commit/f93cfbd867eb51c03aff59a8f08aed377c3c3e6a). The IPA SHA-256 is `104494bbda27247104aeeeba25f4d3896ec7dc0fe436986136da1a38571c5003`. The app, Watch app, widget and Share extension passed signature and version checks. The exported private workout actions passed authentication checks.
+
+Progress shows the date beneath each best weight and adds the year for older records. The date comes from the same set as the weight. At equal weights, more reps win and the most recent set breaks a remaining tie. The overview keeps its rotating quote and the exercise history links.
+
+The unit run passed 1,156 tests with 10 skips and zero failures. Both Progress overview snapshot cases passed. All six focused interface checks passed on iOS 27.2, including the light and dark accessibility audits. The pinned iOS 27.0 runtime was unavailable locally for the full interface and accessibility suites. Physical iPhone testing is pending. This internal update leaves the public app and production branch unchanged.
+
 ## Progress and set logging · 2.10 (112) · December 26, 2026
 
 [Build 112 in TestFlight](https://appstoreconnect.apple.com/apps/6757725234/testflight/ios/0ac61898-6be5-4d75-9965-535d21eacbf6) is valid and available to internal test group A. The en-US notes match the repository. Strict TestFlight validation returned zero errors, warnings or blocking issues. The signed build came from local commit `a7f2546bed0c2324fae3a49312d38c09fad17463` on `codex/marble-haptics`. The IPA SHA-256 is `356d3dff91dacf6f7b4d28975b8e7a2eb0234c3c8659c8e256ca9f0e2914ca7e`. The iPhone app, Watch app, widget and Share extension passed signature and version checks. The exported private workout actions passed authentication checks.
