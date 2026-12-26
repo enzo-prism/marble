@@ -1,9 +1,7 @@
-Marble 2.10 (111) adds haptic feedback to workout logging.
+Marble 2.10 (112) simplifies Progress and improves set logging.
 
-On your iPhone, start a workout and adjust reps, effort and rest. Feel for a light tap when a value changes and a firmer tap when you log a set. Try finishing a guided plan or setting a personal record.
+Open Progress and watch the quote below your records change after 12 seconds. Tap it or swipe in either direction. Tap a record for its history or the chart icon for details.
 
-In Log, tap Log Again, add 30 seconds to the rest timer and try Undo. The repeated set and its timer should disappear together. Let another timer run out with Marble open to feel the rest alert.
+Log a run in meters. Try the 100 m and 1,500 m presets, then set a duration of 1h 20m 17s. Check that every number stays with its unit and the buttons are easy to reach.
 
-Check that skipped sets look different from completed sets. Turn Haptic feedback off and back on under Settings → Training to compare.
-
-Please report taps that feel too strong, too faint, missing or doubled. Include the action and your iPhone model.
+Try larger text and a long exercise name. In Log, tap Log Again, feel the confirmation and try Undo. Please report any clipped text, cramped controls or missing or doubled taps with your iPhone model and text size.
