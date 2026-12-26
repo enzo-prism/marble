@@ -36,6 +36,10 @@ final class TrendsSnapshotTests: SnapshotTestCase {
         let container = SnapshotFixtures.makeContainer()
         let context = ModelContext(container)
         SnapshotFixtures.seedPopulated(in: context)
+        // A previous-year record must stay readable next to recent dates.
+        SnapshotFixtures.addSet(in: context, exerciseName: "Deadlift",
+                                performedAt: SnapshotFixtures.now.addingTimeInterval(-30 * 86_400),
+                                weight: 315, reps: 3)
 
         let view = TrendsView()
             .modelContainer(container)

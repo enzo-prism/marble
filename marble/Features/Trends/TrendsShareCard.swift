@@ -7,14 +7,14 @@ import SwiftUI
 ///
 /// PB definition (documented per contract): `PersonalRecords.records(for:entries:)`
 /// `.heaviestEntry` — the max-weight set, unit-normalized. Weight and
-/// performed-date come from that same set; the date uses
-/// `DateHelper.dayLabel`, matching the rest of Trends ("Today",
-/// "Yesterday", …), plus the year when the best is from an earlier year.
+/// date come from that same set. Show the calendar date under the weight.
+/// VoiceOver retains the familiar Trends day labels, including "Today".
 /// Only exercises with a usable weight PR and date qualify.
 struct TrendsShareCardRow: Equatable {
     let exerciseID: UUID
     let exerciseName: String
     let displayWeight: String
+    let displayDate: String
     let weight: String
     let date: String
     var bestSummary: String { "\(weight) · \(date)" }
@@ -59,23 +59,20 @@ enum TrendsShareCard {
             let input = exercise.displayedWeightInput(from: weight) ?? weight
             let number = Formatters.weight.string(from: NSNumber(value: input)) ?? "\(input)"
             let suffix = exercise.resistanceTrackingStyle == .singleDumbbellPair ? " each" : ""
+            let thisYear = Calendar.current.isDate(entry.performedAt, equalTo: now, toGranularity: .year)
+            let stamp = Date.FormatStyle.dateTime.month(.abbreviated).day()
+            let displayDate = entry.performedAt.formatted(thisYear ? stamp : stamp.year())
             return TrendsShareCardRow(
                 exerciseID: exercise.id,
                 exerciseName: exercise.name,
                 displayWeight: "\(number) \(entry.weightUnit.symbol)\(suffix)",
+                displayDate: displayDate,
                 weight: exercise.formattedWeightSummary(weight, unit: entry.weightUnit),
-                date: bestDateLabel(for: entry.performedAt, now: now)
+                date: thisYear
+                    ? DateHelper.dayLabel(for: entry.performedAt, now: now)
+                    : Formatters.dayWithYear.string(from: entry.performedAt)
             )
         }.prefix(max(0, limit)))
-    }
-
-    /// Lifetime bests can be years old, and "Mon, Mar 3" would read as this
-    /// year, so earlier years show the year instead of the weekday.
-    private static func bestDateLabel(for date: Date, now: Date, calendar: Calendar = .current) -> String {
-        if calendar.isDate(date, equalTo: now, toGranularity: .year) {
-            return DateHelper.dayLabel(for: date, now: now, calendar: calendar)
-        }
-        return Formatters.dayWithYear.string(from: date)
     }
 }
 
@@ -129,25 +126,31 @@ struct TrendsShareCardView: View {
     }
 
     private func record(_ row: TrendsShareCardRow) -> some View {
-        let layout = typeSize >= .xxLarge
+        let stacked = typeSize >= .xxLarge
+        let layout = stacked
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: MarbleSpacing.xxxs))
-            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: MarbleSpacing.s))
+            : AnyLayout(HStackLayout(spacing: MarbleSpacing.s))
         return HStack(spacing: MarbleSpacing.s) {
             layout {
                 Text(row.exerciseName)
                     .font(.body.weight(.medium))
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                MetricSummaryText(row.displayWeight)
-                    .font(.body.weight(.semibold).monospacedDigit())
-                    .fixedSize(horizontal: typeSize < .xxLarge, vertical: true)
+                VStack(alignment: stacked ? .leading : .trailing, spacing: MarbleSpacing.xxxs) {
+                    MetricSummaryText(row.displayWeight)
+                        .font(.body.weight(.semibold).monospacedDigit())
+                    Text(row.displayDate)
+                        .font(.footnote.monospacedDigit())
+                        .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
+                }
+                .fixedSize(horizontal: !stacked, vertical: true)
             }
             Image(systemName: "chevron.right")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
                 .accessibilityHidden(true)
         }
-        .padding(.vertical, MarbleSpacing.m)
+        .padding(.vertical, stacked ? MarbleSpacing.m : MarbleSpacing.s)
         .frame(minHeight: MarbleLayout.minimumTouchTarget)
         .contentShape(Rectangle())
     }

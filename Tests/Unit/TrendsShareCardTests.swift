@@ -140,6 +140,17 @@ final class TrendsShareCardTests: MarbleTestCase {
             set(bench, daysFromNow: 0, weight: 100)
         ], now: now)
         XCTAssertEqual(rows.first?.bestSummary, "200 lb · Yesterday")
+        XCTAssertEqual(rows.first?.displayDate, date(daysFromNow: -1).formatted(.dateTime.month(.abbreviated).day()))
+    }
+
+    func testStampMatchesTheWinningSetWhenTheSameWeightIsRepeated() throws {
+        let squat = exercise(named: "Squat")
+        let record = set(squat, daysFromNow: -3, weight: 225, reps: 5)
+        let earlier = set(squat, daysFromNow: -5, weight: 225, reps: 5)
+        let latest = set(squat, daysFromNow: 0, weight: 225, reps: 3)
+        let row = try XCTUnwrap(TrendsShareCard.topExercises(from: [latest, earlier, record], now: now).first)
+        XCTAssertEqual(row.displayDate, record.performedAt.formatted(.dateTime.month(.abbreviated).day()))
+        XCTAssertEqual(row.displayWeight, "225 lb")
     }
 
     func testLifetimeTopExercisesRankAndBestFromHistoryOutsideEveryBoundedRange() throws {
@@ -181,6 +192,8 @@ final class TrendsShareCardTests: MarbleTestCase {
             now: now
         )
         XCTAssertEqual(rows.first?.bestSummary, "200 lb · Dec 31, 2024")
+        XCTAssertEqual(rows.first?.displayDate,
+                       date(year: 2024, month: 12, day: 31).formatted(.dateTime.month(.abbreviated).day().year()))
     }
 
     // MARK: - Helpers
