@@ -1,7 +1,5 @@
-Marble 2.10 (112) simplifies Progress and improves set logging.
+Marble 2.10 (113) shows the date of each personal best on Progress.
 
-Open Progress and watch the quote below your records change after 12 seconds. Tap it or swipe in either direction. Tap a record for its history or the chart icon for details.
+Check the date under a best weight against the set in your exercise history. Older records include the year. Try an exercise you trained recently with a lighter weight to confirm the date still belongs to your best set.
 
-Log a run in meters. Try the 100 m and 1,500 m presets, then set a duration of 1h 20m 17s. Check that every number stays with its unit and the buttons are easy to reach.
-
-Try larger text and a long exercise name. In Log, tap Log Again, feel the confirmation and try Undo. Please report any clipped text, cramped controls or missing or doubled taps with your iPhone model and text size.
+Try a long exercise name and larger text. The weight and date should stay together. The quote below the list still rotates automatically and supports taps and swipes.
