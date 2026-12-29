@@ -84,6 +84,53 @@ final class TrendsShareCardTests: MarbleTestCase {
         XCTAssertFalse(best?.contains("×") == true, "PB shows weight + date only, got: \(best ?? "nil")")
     }
 
+    func testRecordBadgeExpiresAtLocalMidnightEvenWhenTodayTiesTheBest() throws {
+        let bench = exercise(named: "Bench")
+        let baseline = set(bench, daysFromNow: -2, weight: 135)
+        let record = set(bench, daysFromNow: -1, weight: 65, unit: .kg)
+        let midnight = Calendar.current.startOfDay(for: now)
+        record.performedAt = midnight.addingTimeInterval(-1)
+        let history = [record, baseline]
+        let yesterday = try XCTUnwrap(TrendsShareCard.topExercises(from: history, now: record.performedAt).first)
+        XCTAssertEqual(yesterday.recordsToday, .weight)
+        XCTAssertEqual(TrendsShareCard.topExercises(from: history, now: midnight).first?.recordsToday, [])
+
+        let tie = set(bench, daysFromNow: 0, weight: 65, unit: .kg)
+        let row = try XCTUnwrap(TrendsShareCard.topExercises(from: history + [tie], now: now).first)
+        XCTAssertEqual(row.date, "Today")
+        XCTAssertTrue(row.recordsToday.isEmpty)
+        XCTAssertEqual(row.spokenValue, "Personal best 65 kg, Today")
+    }
+
+    func testRepRecordCelebratesTheExerciseAndKeepsItsOlderHeaviestSet() throws {
+        let bench = exercise(named: "Bench")
+        let curl = exercise(named: "Curl")
+        let entries = [
+            set(bench, daysFromNow: -3, weight: 200, reps: 3),
+            set(bench, daysFromNow: -2, weight: 150, reps: 5),
+            set(bench, daysFromNow: 0, weight: 150, reps: 6),
+            set(curl, daysFromNow: 0)
+        ]
+        let rows = TrendsShareCard.topExercises(from: entries, now: now)
+        let row = try XCTUnwrap(rows.first)
+        XCTAssertEqual(row.recordsToday, .reps)
+        XCTAssertEqual(row.displayWeight, "200 lb")
+        XCTAssertNotEqual(row.date, "Today")
+        XCTAssertTrue(row.spokenValue.contains("Personal record: reps today"))
+        XCTAssertEqual(rows.last?.recordsToday, [], "A first set is only a baseline")
+    }
+
+    func testSameDayRecordsCombineEvenWhenTheLastSetOnlyTies() throws {
+        let bench = exercise(named: "Bench")
+        let history = [135, 155, 155, 155].enumerated().map { index, weight in
+            let entry = set(bench, daysFromNow: 0, weight: Double(weight), reps: index < 2 ? 5 : 6)
+            entry.performedAt = now.addingTimeInterval(Double(index - 3) * 60)
+            return entry
+        }
+        let row = try XCTUnwrap(TrendsShareCard.topExercises(from: history.reversed(), now: now).first)
+        XCTAssertEqual(row.recordsToday, [.weight, .reps])
+    }
+
     func testWeightlessExerciseHasNoBest() {
         let run = Exercise(name: "Run", category: .run, metrics: .distanceAndDurationRequired, defaultRestSeconds: 0)
         let entry = SetEntry(exercise: run, performedAt: date(daysFromNow: -1), distance: 1000, durationSeconds: 300, restAfterSeconds: 0)

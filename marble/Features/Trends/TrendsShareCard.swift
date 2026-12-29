@@ -17,6 +17,11 @@ struct TrendsShareCardRow: Equatable {
     let displayDate: String
     let weight: String
     let date: String
+    let recordsToday: PersonalRecordBadge
+    var spokenValue: String {
+        let best = "Personal best \(weight), \(date)"
+        return recordsToday.isEmpty ? best : "\(recordsToday.accessibilityDescription) today. \(best)"
+    }
     var bestSummary: String { "\(weight) · \(date)" }
 }
 
@@ -43,6 +48,7 @@ enum TrendsShareCard {
         limit: Int = maxRows,
         now: Date = AppEnvironment.now
     ) -> [TrendsShareCardRow] {
+        let calendar = Calendar.current
         let grouped = Dictionary(grouping: entries) { $0.exercise.id }
         let ranked = grouped.values.sorted { lhs, rhs in
             if lhs.count != rhs.count { return lhs.count > rhs.count }
@@ -59,7 +65,17 @@ enum TrendsShareCard {
             let input = exercise.displayedWeightInput(from: weight) ?? weight
             let number = Formatters.weight.string(from: NSNumber(value: input)) ?? "\(input)"
             let suffix = exercise.resistanceTrackingStyle == .singleDumbbellPair ? " each" : ""
-            let thisYear = Calendar.current.isDate(entry.performedAt, equalTo: now, toGranularity: .year)
+            // A tie can move the best date, and a rep PR can be at a lighter load.
+            // Only replay the journal's PR rules for exercises trained today.
+            let today = group.filter { calendar.isDate($0.performedAt, inSameDayAs: now) }
+            var recordsToday: PersonalRecordBadge = []
+            if !today.isEmpty {
+                let badges = PersonalRecords.badges(for: group)
+                for set in today {
+                    if let badge = badges[set.id] { recordsToday.formUnion(badge) }
+                }
+            }
+            let thisYear = calendar.isDate(entry.performedAt, equalTo: now, toGranularity: .year)
             let stamp = Date.FormatStyle.dateTime.month(.abbreviated).day()
             let displayDate = entry.performedAt.formatted(thisYear ? stamp : stamp.year())
             return TrendsShareCardRow(
@@ -70,7 +86,8 @@ enum TrendsShareCard {
                 weight: exercise.formattedWeightSummary(weight, unit: entry.weightUnit),
                 date: thisYear
                     ? DateHelper.dayLabel(for: entry.performedAt, now: now)
-                    : Formatters.dayWithYear.string(from: entry.performedAt)
+                    : Formatters.dayWithYear.string(from: entry.performedAt),
+                recordsToday: recordsToday
             )
         }.prefix(max(0, limit)))
     }
@@ -112,7 +129,7 @@ struct TrendsShareCardView: View {
                     .buttonStyle(.plain)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("\(index + 1). \(row.exerciseName)")
-                    .accessibilityValue("Personal best \(row.weight), \(row.date)")
+                    .accessibilityValue(row.spokenValue)
                     .accessibilityHint("Shows progress")
                     .accessibilityIdentifier("Trends.TopExercise.\(index + 1)")
                 }
@@ -125,6 +142,38 @@ struct TrendsShareCardView: View {
         .accessibilityIdentifier("Trends.TopExercises")
     }
 
+    @ViewBuilder
+    private func exerciseTitle(_ row: TrendsShareCardRow) -> some View {
+        let name = Text(row.exerciseName).font(.body.weight(.medium))
+        if row.recordsToday.isEmpty {
+            name
+        } else {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: MarbleSpacing.xs) {
+                    name
+                    recordBadge
+                }
+                VStack(alignment: .leading, spacing: MarbleSpacing.xxxs) {
+                    name
+                    recordBadge
+                }
+            }
+        }
+    }
+
+    private var recordBadge: some View {
+        HStack(spacing: MarbleSpacing.xxxs) {
+            Image(systemName: "party.popper.fill")
+                .symbolRenderingMode(.monochrome)
+            Text("PR")
+        }
+        .font(.caption2.weight(.semibold))
+        .fixedSize()
+        .padding(.horizontal, MarbleSpacing.xxs)
+        .padding(.vertical, 3)
+        .background(Theme.controlFillColor(for: colorScheme), in: Capsule())
+    }
+
     private func record(_ row: TrendsShareCardRow) -> some View {
         let stacked = typeSize >= .xxLarge
         let layout = stacked
@@ -132,8 +181,7 @@ struct TrendsShareCardView: View {
             : AnyLayout(HStackLayout(spacing: MarbleSpacing.s))
         return HStack(spacing: MarbleSpacing.s) {
             layout {
-                Text(row.exerciseName)
-                    .font(.body.weight(.medium))
+                exerciseTitle(row)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: stacked ? .leading : .trailing, spacing: MarbleSpacing.xxxs) {

@@ -36,6 +36,10 @@ final class TrendsSnapshotTests: SnapshotTestCase {
         let container = SnapshotFixtures.makeContainer()
         let context = ModelContext(container)
         SnapshotFixtures.seedPopulated(in: context)
+        // Today's bench improves on this baseline. Squat and Dips stay unbadged.
+        SnapshotFixtures.addSet(in: context, exerciseName: "Bench Press",
+                                performedAt: SnapshotFixtures.now.addingTimeInterval(-86_400),
+                                weight: 175, reps: 5)
         // A previous-year record must stay readable next to recent dates.
         SnapshotFixtures.addSet(in: context, exerciseName: "Deadlift",
                                 performedAt: SnapshotFixtures.now.addingTimeInterval(-30 * 86_400),
