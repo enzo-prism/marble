@@ -1,5 +1,5 @@
-Marble 2.10 (113) shows the date of each personal best on Progress.
+Marble 2.10 (114) celebrates personal records on Progress.
 
-Check the date under a best weight against the set in your exercise history. Older records include the year. Try an exercise you trained recently with a lighter weight to confirm the date still belongs to your best set.
+Beat a previous weight or rep count for one of your top exercises. Look for a small confetti PR label beside its name. A first set or an exact tie should leave the row unchanged.
 
-Try a long exercise name and larger text. The weight and date should stay together. The quote below the list still rotates automatically and supports taps and swipes.
+Try a rep record at a lighter weight. The date and weight should still describe your heaviest set. The PR label clears the next day.
