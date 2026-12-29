@@ -1,5 +1,13 @@
 # Marble Release Handoff
 
+## Today’s PRs on Progress · 2.10 (114) · December 28, 2026
+
+[Build 114 in TestFlight](https://appstoreconnect.apple.com/apps/6757725234/testflight/ios/706619d2-c090-48d1-bc73-a2b9f42e36c2) is valid and in internal testing with test group A. The en-US notes match the repository. Strict validation reported zero errors and warnings. The signed archive came from [commit 64c9247](https://github.com/enzo-prism/marble/commit/64c9247dfc06afff5721ff49bec5373aa8ba0606) on main. The IPA SHA-256 is `dc0b0077b357bc4808407fa50bd8b75e149517d2c5e30b27477412298aba220e`. The iPhone app, Watch app, widget and Share extension passed signature and version checks. The exported private workout actions passed authentication checks.
+
+The Progress overview marks an exercise with a small confetti PR badge for the local day when it earns a weight or rep record in the journal. The weight and date still describe the heaviest set. First sets and ties earn no badge.
+
+Local checks passed on iOS 27.2 with 1,159 unit tests passing and 10 skipped, both overview snapshot cases, and six focused UI checks including light and dark accessibility audits. The UI checks used Xcode 27.3. The release archive used Xcode 27.0. The pinned iOS 27.0 runtime was unavailable for the full audit suite. Physical iPhone testing is pending. This internal build leaves the public release unchanged.
+
 ## Personal best dates · 2.10 (113) · December 26, 2026
 
 [Build 113 in TestFlight](https://appstoreconnect.apple.com/apps/6757725234/testflight/ios/69b586c8-7f34-4bba-b03f-27eb152545f1) is valid and available to internal test group A. The en-US notes match the repository. Strict TestFlight validation reported zero errors, warnings or blocking issues. The release archive came from [commit f93cfbd](https://github.com/enzo-prism/marble/commit/f93cfbd867eb51c03aff59a8f08aed377c3c3e6a). The IPA SHA-256 is `104494bbda27247104aeeeba25f4d3896ec7dc0fe436986136da1a38571c5003`. The app, Watch app, widget and Share extension passed signature and version checks. The exported private workout actions passed authentication checks.
