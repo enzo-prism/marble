@@ -60,6 +60,16 @@ struct DataManagementView: View {
                     Text("Backups contain exercises, sets, supplements, workout sessions, saved plans, weigh-ins, and your weekly plan. Progress photos and videos stay on this device.")
                 }
 
+                Section {
+                    NavigationLink {
+                        WorkoutAnalysisView()
+                    } label: {
+                        Label("Analyze with ChatGPT", systemImage: "chart.xyaxis.line")
+                    }.accessibilityIdentifier("Data.Analysis")
+                } footer: {
+                    Text("Review and share selected sets without sending your backup.")
+                }
+
                 if let statusMessage {
                     Section {
                         Label(statusMessage, systemImage: "checkmark.circle.fill")

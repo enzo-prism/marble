@@ -1,7 +1,7 @@
 import Foundation
 import UIKit
 
-nonisolated enum ExerciseCategory: String, Codable, CaseIterable, Identifiable {
+nonisolated enum ExerciseCategory: String, Codable, CaseIterable, Identifiable, Sendable {
     case chest
     case back
     case shoulders

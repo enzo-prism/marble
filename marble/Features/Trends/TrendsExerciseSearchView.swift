@@ -4,6 +4,7 @@ struct TrendsExerciseSearchView: View {
     let exercises: [Exercise]
     let entries: [SetEntry]
     @Binding var selectedExerciseID: UUID?
+    var allowsAllExercises = true
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
@@ -11,8 +12,8 @@ struct TrendsExerciseSearchView: View {
 
     var body: some View {
         List {
-            Section {
-                allExercisesRow
+            if allowsAllExercises {
+                Section { allExercisesRow }
             }
 
             if trimmedSearchText.isEmpty, !recentExercises.isEmpty {
@@ -31,7 +32,7 @@ struct TrendsExerciseSearchView: View {
                         Text("No exercises match that search.")
                             .font(MarbleTypography.rowTitle)
                             .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
-                        Text("Clear the search or choose All Exercises to see the full trend view.")
+                        Text(allowsAllExercises ? "Clear the search or choose All Exercises to see the full trend view." : "Clear the search or try a different exercise name.")
                             .font(MarbleTypography.rowSubtitle)
                             .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
                     }
@@ -59,7 +60,7 @@ struct TrendsExerciseSearchView: View {
         .scrollContentBackground(.hidden)
         .background(Theme.backgroundColor(for: colorScheme))
         .accessibilityIdentifier("Trends.ExerciseSearch.List")
-        .navigationTitle("Filter Exercise")
+        .navigationTitle(allowsAllExercises ? "Filter Exercise" : "Choose Exercise")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarGlassBackground()
         .searchable(

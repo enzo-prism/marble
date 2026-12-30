@@ -1,6 +1,6 @@
 # Siri AI developer preview
 
-Verified against Apple's documentation on November 11, 2026. Marble's public
+Updated December 29, 2026. Marble's public
 configuration builds with stable Xcode 27.0 and deploys to iOS 26. Preview custom
 tools require Xcode/iOS 27.3 and supported Apple Intelligence hardware.
 
@@ -27,13 +27,57 @@ A workout-long ActivityKit card represents the real journal workout. Optional
 HealthKit tracking owns genuine live sensor collection. `LongRunningIntent` is for
 active computational work with progress; it is not a workout lifecycle mechanism.
 
+## Ask Marble
+
+Open Progress → Details → Ask Marble (waveform). The first answer uses a
+recent weighted set and its actual rep count. With no history it opens the
+weekly goal. Select a different question from the heading. The reader uses
+the journal directly, including standalone and imported sets, and returns
+a structured Training Answer. No new HealthKit or remote service is needed.
+
+“Check my rep record in Marble” is the tenth built-in shortcut. One variable
+per phrase lets people supply an exercise or a count and answer a follow-up.
+For a favorite, “What is my five rep bench press record in Marble?” uses one
+combined preset. Up to eight distinct favorite lifts get six presets each.
+A preset stores the filter and exercise ID. Every run reads the current result.
+Actual phrasing and routing still require real device testing.
+
+For other phrases, save a named shortcut using a Marble action. For example,
+choose Check Last Exercise, select Bench Press and name the shortcut “Last
+bench.” The Check Exercise Best action covers heaviest, most reps, reps at a
+weight, usual range and estimated max. Other actions cover strength trend,
+weekly goal, last training day by category, monthly summary, volume comparisons,
+next planned set and sprint records.
+
+- Exact, inclusive, minimum and per-count queries are distinct. For a custom
+  exact count set equal limits. Each rep count lists up to twelve rows.
+- Weights compare in kilograms. Answers preserve the winning unit and per-hand
+  convention. Ties prefer more reps and then the latest occurrence. First
+  achieved locates the earliest equivalent result in the selected window.
+- Logged singles and estimates are separate. Only estimates have the 12-rep
+  formula cap. A lookup can find a first set even before it earns a badge.
+- Last time excludes an active workout. The all-time record can include a
+  saved set in that workout. Comparisons use an equally long preceding window.
+- These actions require authentication. Results omit journal notes, body
+  measurements and Health samples. Opening a source uses its stable ID and
+  shows an unavailable message if the entry has been removed.
+
 ## Reproducible development configuration
 
 `build_preview.rb` creates an ignored `.MarbleSiriPreview.xcodeproj` alongside the
 normal project. It enables preview annotations only in Debug, adds exactly one
 skills bundle to the app resources, validates Apple's restricted skill format,
-and requires build-log evidence of skill compilation. It refuses Xcode/SDKs older
+and checks for the compiled Metadata.appintents/Skills.skillsc file. It runs
+Apple’s metadata analyzer on the resulting app. It refuses Xcode/SDKs older
 than 27.3 and does not archive, upload or submit a public binary.
+
+For an unsigned compile and metadata check, with Xcode 27.3 selected and
+the Gemfile installed, run the following. No simulator is booted.
+
+```sh
+BUNDLE_GEMFILE=SiriAIPreview/Gemfile bundle exec ruby SiriAIPreview/build_preview.rb \
+  simulator /absolute/path/to/preview-derived-data
+```
 
 With a supported Xcode selected and a physical iOS 27.3+ device:
 
@@ -56,10 +100,15 @@ copy of SKILL.md files is not evidence that Apple compiled or indexed app skills
 ## Acceptance
 
 `conversations.json` specifies the conversational corpus and exact data assertions.
-It is scenario data, not a completed SiriEvaluations run. The installed Xcode 27.0
-has no SiriEvaluations framework and the connected iPhone runs iOS 27.2, so preview
-compilation, Integration Advisor, generable draft/card APIs, and scripted Siri
-conversations remain unverified. Do not infer acceptance from normal compilation.
+The unsigned 27.3 preview build and compiled skills have been verified.
+The manifest is scenario data. The device-only test
+`AppIntentSystemPathUITests/testSiriRepRecordFollowUp` uses SiriEvaluations
+to check the exact record, a follow-up range, the chosen action and bundle,
+and an unchanged set count. It requires both `MARBLE_SYSTEM_INTENTS=1` and
+`MARBLE_SIRI_EVALUATIONS=1` in the UI runner, an isolated development-signed
+Marble Validation installation and an eligible physical device on iOS 27.3+.
+Never enable it against a personal journal. A compile check cannot establish
+whether a device will route the phrase or produce the expected reply.
 
 Before enabling the preview for internal distribution:
 

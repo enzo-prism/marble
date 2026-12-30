@@ -1,3 +1,4 @@
+import AppIntents
 import SwiftUI
 import Charts
 import TipKit
@@ -574,6 +575,8 @@ private struct PREventRowView: View {
 
 struct RepRecordsSectionView: View {
     let records: [LifterCoaching.RepRecord]
+    @AppStorage("Marble.ShowRepRecordSiriTip") private var showTip = true
+    @State private var selected: LifterCoaching.RepRecord?
 
     @Environment(\.colorScheme) private var colorScheme
 
@@ -589,39 +592,59 @@ struct RepRecordsSectionView: View {
 
             LazyVGrid(columns: columns, spacing: MarbleSpacing.xs) {
                 ForEach(records) { record in
-                    VStack(alignment: .leading, spacing: MarbleSpacing.xxs) {
-                        Text(record.reps == 1 ? "1 rep" : "\(record.reps) reps")
-                            .font(MarbleTypography.smallLabel.weight(.bold))
-                            .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(Capsule().fill(TrendsPalette.wash(accent, scheme: colorScheme)))
-                        Text(record.weightText)
-                            .font(TrendsFont.metricSmall)
-                            .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
-                            .monospacedDigit()
-                            .lineLimit(nil)
-                            .fixedSize(horizontal: false, vertical: true)
+                    Button { selected = record } label: {
+                        recordCell(record, accent: accent)
                     }
-                    .padding(MarbleSpacing.s)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(
-                        RoundedRectangle(cornerRadius: TrendsLayout.innerRadius, style: .continuous)
-                            .fill(Theme.backgroundColor(for: colorScheme).opacity(colorScheme == .dark ? 0.55 : 0.85))
-                    )
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("Best at \(record.reps) reps, \(record.weightText)")
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("Trends.Record.\(record.reps)")
                 }
             }
-
-            Text("Your heaviest set at each rep count — quiet records worth beating on lighter days.")
+            Text("Your heaviest set at each rep count. Tap a record to see the logged set.")
                 .font(MarbleTypography.caption)
                 .foregroundStyle(Theme.secondaryTextColor(for: colorScheme))
                 .fixedSize(horizontal: false, vertical: true)
+            if showTip {
+                SiriTipView(intent: AskMarbleIntent(), isVisible: $showTip)
+                    .accessibilityIdentifier("Trends.SiriTip")
+            }
         }
         .trendsCard()
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("Trends.RepRecords")
+        .sheet(item: $selected) { record in
+            NavigationStack {
+                TrainingSetView(id: record.entryID)
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Done") { selected = nil }.accessibilityIdentifier("TrainingSet.Done")
+                        }
+                    }
+            }
+            .presentationDetents([.medium, .large])
+        }
+    }
+
+    private func recordCell(_ record: LifterCoaching.RepRecord, accent: Color) -> some View {
+        VStack(alignment: .leading, spacing: MarbleSpacing.xxs) {
+            Text(record.reps == 1 ? "1 rep" : "\(record.reps) reps")
+                .font(MarbleTypography.smallLabel.weight(.bold))
+                .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
+                .padding(.horizontal, 6)
+                .padding(.vertical, 2)
+                .background(Capsule().fill(TrendsPalette.wash(accent, scheme: colorScheme)))
+            Text(record.weightText)
+                .font(TrendsFont.metricSmall)
+                .foregroundStyle(Theme.primaryTextColor(for: colorScheme))
+                .monospacedDigit()
+                .lineLimit(nil)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(MarbleSpacing.s)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: TrendsLayout.innerRadius, style: .continuous)
+                .fill(Theme.backgroundColor(for: colorScheme).opacity(colorScheme == .dark ? 0.55 : 0.85))
+        )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Best at \(record.reps) reps, \(record.weightText)")
     }
 }
 

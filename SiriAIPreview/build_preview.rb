@@ -5,6 +5,7 @@ require 'fileutils'
 require 'json'
 require 'open3'
 require 'xcodeproj'
+require_relative '../scripts/verify_intent_authentication'
 root = File.expand_path('..', __dir__)
 Dir.chdir(root)
 version, status = Open3.capture2('xcodebuild', '-version')
@@ -13,9 +14,11 @@ match = version.match(/Xcode (\d+)\.(\d+)/)
 abort 'Siri preview requires Xcode 27.3 or newer. The normal release configuration is unchanged.' unless match && ([match[1].to_i, match[2].to_i] <=> [27, 3]) >= 0
 sdk, status = Open3.capture2('xcrun', '--sdk', 'iphoneos', '--show-sdk-version')
 abort 'Select an iOS 27.3+ SDK before building preview tools.' unless status.success? && Gem::Version.new(sdk.strip) >= Gem::Version.new('27.3')
-abort 'Usage: build_preview.rb DEVICE_UDID DERIVED_DATA_PATH [xcodebuild signing settings...]' if ARGV.length < 2
+abort 'Usage: build_preview.rb DEVICE_UDID|simulator DERIVED_DATA_PATH [xcodebuild signing settings...]' if ARGV.length < 2
 udid, derived, *settings = ARGV
-abort 'Preview requires a physical device UDID.' unless udid.match?(/\A[0-9A-Fa-f-]+\z/)
+simulator = udid == 'simulator'
+abort 'The compile-only simulator check accepts no signing overrides.' if simulator && !settings.empty?
+abort 'Preview requires a physical device UDID or simulator.' unless simulator || udid.match?(/\A[0-9A-Fa-f-]+\z/)
 abort 'Derived data must be an absolute path.' unless derived.start_with?('/')
 
 # Validate Apple's restricted app-skill format before asking Xcode to compile it.
@@ -52,6 +55,7 @@ ref.last_known_file_type = nil
 app.resources_build_phase.add_file_reference(ref)
 app.build_configurations.each do |config|
   next unless config.name == 'Debug'
+  config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '27.3'
   flags = config.build_settings['SWIFT_ACTIVE_COMPILATION_CONDITIONS'] || '$(inherited) DEBUG'
   config.build_settings['SWIFT_ACTIVE_COMPILATION_CONDITIONS'] = "#{flags} SIRI_AI_PREVIEW"
 end
@@ -59,14 +63,27 @@ project.save
 
 log = File.join(derived, 'siri-preview-build.log')
 FileUtils.mkdir_p(derived)
+destination = simulator ? 'generic/platform=iOS Simulator' : "platform=iOS,id=#{udid}"
+settings = ['CODE_SIGNING_ALLOWED=NO', 'ARCHS=arm64'] if simulator
 command = ['xcodebuild', 'build', '-project', generated, '-scheme', 'marble', '-configuration', 'Debug',
-  '-destination', "platform=iOS,id=#{udid}", '-derivedDataPath', derived, *settings]
+  '-destination', destination, '-derivedDataPath', derived, *settings]
 File.open(log, 'w') do |output|
   pid = Process.spawn(*command, out: output, err: [:child, :out])
   Process.wait(pid)
   abort "Preview build failed. Inspect #{log}" unless $?.success?
 end
-compiled = File.read(log).match?(/(?:CompileSkills|CompileAppSkills|Compile.*Skills\.skillsbundle)/)
-abort "Build did not prove skill compilation. Inspect Xcode's resource type and #{log}; raw copied Markdown is not acceptance." unless compiled
-puts "Development preview built. Build log: #{log}"
-puts 'Run Siri Integration Advisor and the conversation scenarios on a supported iOS 27.3+ device. This script does not upload or submit a public build.'
+platform = simulator ? 'iphonesimulator' : 'iphoneos'
+bundle = File.join(derived, 'Build', 'Products', "Debug-#{platform}", 'marble.app')
+compiled = File.join(bundle, 'Metadata.appintents', 'Skills.skillsc')
+abort "Missing compiled skills. Inspect #{log}" unless File.exist?(compiled)
+abort 'Unexpected uncompiled app skills.' unless Dir.glob(File.join(bundle, '**', 'SKILL.md')).empty?
+metadata = JSON.parse(File.read(File.join(bundle, 'Metadata.appintents', 'extract.actionsdata')))
+MarbleIntentAuthentication.verify(metadata)
+MarbleIntentAuthentication::TRAINING_QUERIES.each do |name|
+  action = metadata.fetch('actions').fetch(name)
+  abort "Missing Siri tool for #{name}" unless action.fetch('systemProtocols').include?('com.apple.link.systemProtocol.ToolIntent')
+  abort "Missing structured answer for #{name}" unless action.dig('outputType', 'entity', 'wrapper', 'typeName') == 'TrainingAnswer'
+end
+abort 'Could not analyze preview metadata.' unless system('xcrun', 'sirimetadataanalyzer', bundle, '--skip-embedded-apps', '--format', 'text')
+puts "Compiled preview skills at #{compiled}"
+puts 'Run conversation scenarios on a supported iOS 27.3+ device. This script does not install, upload or submit a build.'

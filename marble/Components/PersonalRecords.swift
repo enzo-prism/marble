@@ -379,18 +379,18 @@ enum PersonalRecords {
 
     // MARK: - Ordering helpers
 
-    nonisolated private static func isChronologicallyBefore(_ lhs: SetEntry, _ rhs: SetEntry) -> Bool {
+    nonisolated static func isChronologicallyBefore(_ lhs: SetEntry, _ rhs: SetEntry) -> Bool {
         if lhs.performedAt != rhs.performedAt { return lhs.performedAt < rhs.performedAt }
         if lhs.createdAt != rhs.createdAt { return lhs.createdAt < rhs.createdAt }
         return lhs.id.uuidString < rhs.id.uuidString
     }
 
-    nonisolated private static func heaviestIsLessThan(_ lhs: SetEntry, _ rhs: SetEntry) -> Bool {
+    nonisolated static func heaviestIsLessThan(_ lhs: SetEntry, _ rhs: SetEntry) -> Bool {
         let lk = kilograms(lhs.weight ?? 0, unit: lhs.weightUnit)
         let rk = kilograms(rhs.weight ?? 0, unit: rhs.weightUnit)
         if abs(lk - rk) > weightEpsilon { return lk < rk }
         if (lhs.reps ?? 0) != (rhs.reps ?? 0) { return (lhs.reps ?? 0) < (rhs.reps ?? 0) }
-        return lhs.performedAt < rhs.performedAt
+        return isChronologicallyBefore(lhs, rhs)
     }
 
     nonisolated private static func mostRepsIsLessThan(_ lhs: SetEntry, _ rhs: SetEntry) -> Bool {
@@ -400,7 +400,7 @@ enum PersonalRecords {
         let lk = kilograms(lhs.weight ?? 0, unit: lhs.weightUnit)
         let rk = kilograms(rhs.weight ?? 0, unit: rhs.weightUnit)
         if abs(lk - rk) > weightEpsilon { return lk < rk }
-        return lhs.performedAt < rhs.performedAt
+        return isChronologicallyBefore(lhs, rhs)
     }
 
     private static func dominantWeightUnit(in entries: [SetEntry]) -> WeightUnit? {

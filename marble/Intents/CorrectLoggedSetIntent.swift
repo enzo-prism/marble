@@ -9,14 +9,14 @@ struct CorrectLoggedSetIntent: AppIntent {
     static let description = IntentDescription("Corrects the specific confirmed set supplied as input. Never selects an unrelated latest set. Unspecified values stay unchanged.")
     static var authenticationPolicy: IntentAuthenticationPolicy { .requiresAuthentication }
     @Parameter(title: "Set", description: "The confirmed set to correct, such as the result of Log a Set.") var set: LoggedSetEntity
-    @Parameter(title: "Reps") var reps: Int?
+    @Parameter(title: "Reps", description: "Corrected number of repetitions performed.") var reps: Int?
     @Parameter(title: "Weight", description: "For a dumbbell pair, the weight of one dumbbell.") var weight: Double?
-    @Parameter(title: "Weight Unit") var unit: WeightUnitAppEnum?
-    @Parameter(title: "Distance") var distance: Double?
-    @Parameter(title: "Distance Unit") var distanceUnit: DistanceUnitAppEnum?
+    @Parameter(title: "Weight Unit", description: "Unit for the corrected load.") var unit: WeightUnitAppEnum?
+    @Parameter(title: "Distance", description: "Corrected distance covered.") var distance: Double?
+    @Parameter(title: "Distance Unit", description: "Unit for the corrected distance.") var distanceUnit: DistanceUnitAppEnum?
     @Parameter(title: "Duration in Seconds", description: "The corrected measured duration, including tenths.") var durationSeconds: Double?
-    @Parameter(title: "Effort") var effort: Int?
-    @Parameter(title: "Notes") var notes: String?
+    @Parameter(title: "Effort", description: "Corrected perceived exertion on the Marble effort scale.") var effort: Int?
+    @Parameter(title: "Notes", description: "Only the replacement note explicitly supplied by the user.") var notes: String?
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<LoggedSetEntity> & ProvidesDialog {

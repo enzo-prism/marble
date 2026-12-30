@@ -183,7 +183,7 @@ nonisolated struct ExerciseMatcher: Sendable {
         "ext": ["extension"], "exts": ["extension"]
     ]
 
-    private static func normalizedTokens(_ name: String) -> [String] {
+    static func normalizedTokens(_ name: String) -> [String] {
         let cleaned = String(name.lowercased().map { ($0.isLetter || $0.isNumber) ? $0 : " " })
         return cleaned.split(separator: " ")
             .map(String.init)

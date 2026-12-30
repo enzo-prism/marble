@@ -1,3 +1,4 @@
+import AppIntents
 import SwiftUI
 import SwiftData
 import UIKit
@@ -126,6 +127,12 @@ struct ContentView: View {
         .onReceive(NotificationCenter.default.publisher(for: .marbleOpenTextImport)) { _ in
             tabSelection.selected = .addWorkout
         }
+        .onAppIntentExecution(ShowTrainingSetIntent.self) { intent in
+            guard let id = UUID(uuidString: intent.setID) else { return }
+            showingActiveWorkout = false
+            quickLog.isPresentingAddSet = false
+            systemDestination = SystemDestination(id: id, kind: "set")
+        }
         .onOpenURL { url in
             // Widget deep links (`marble://trends`, `marble://quicklog`).
             // Widget URLs are delivered straight to the owning app, so the
@@ -210,7 +217,17 @@ struct ContentView: View {
         }
         .sheet(item: $systemDestination) { destination in
             Group {
-                if destination.kind == "exercise", let exercise = fetchExercise(id: destination.id) {
+                if destination.kind == "set" {
+                    NavigationStack {
+                        TrainingSetView(id: destination.id)
+                            .toolbar {
+                                ToolbarItem(placement: .confirmationAction) {
+                                    Button("Done") { systemDestination = nil }
+                                        .accessibilityIdentifier("TrainingSet.Done")
+                                }
+                            }
+                    }
+                } else if destination.kind == "exercise", let exercise = fetchExercise(id: destination.id) {
                     ExerciseProgressView(exercise: exercise)
                 } else {
                     NavigationStack {

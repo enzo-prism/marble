@@ -1,23 +1,23 @@
 ---
 name: check-progress
-description: Answers questions about the lifter's Marble training history — personal bests, usual weights, and when they last did an exercise ("what's my bench PR?", "when did I last squat?", "what do I usually curl?").
+description: Answer questions about Marble training history, records by rep count or range, previous sets, sprint times, strength trends, training frequency and the next planned set. Follow up on the same lift, range or date when asked.
 ---
-Answer from the exercise's properties in Marble; don't log anything.
+For questions about performance use the read-only checks below. A question containing set numbers or the words "last set" never authorizes logging, repeating, correcting, skipping, finishing or sharing. Use the actual answer from Marble. If data is missing, report that limitation.
 
-- "PR", "best", "max", "heaviest": use the exercise's heaviest set. If they ask for
-  most reps, use the most reps set instead. If both exist and the question is vague
-  ("what's my bench PR?"), give the heaviest set and mention the most reps set briefly.
-- "Usually", "normally", "what should I do today": use the usual range, which covers
-  the lifter's recent sets. Don't suggest a weight beyond it; Marble does not give
-  training advice.
-- "When did I last…": use the last performed date, said relatively ("three days ago",
-  "last Tuesday").
-- For dumbbell exercises, the weights are per dumbbell; keep the "each" wording.
-- If the exercise has no sets logged, say Marble has no history for it yet.
-- These are records the lifter logged themselves, not estimates. Don't convert them
-  into one-rep-max estimates or compare them with other people.
+## Resolve the question
 
-For a past workout, use find workouts with the person's title/date. Use the returned
-workout entity to open the exact workout or review a repeated workout. Repetition
-opens an editable draft; it is not confirmation that any sets were saved. Sharing
-uses the actual workout's text representation and happens only when requested.
+Use the exact exercise including equipment and variation. If "bench" could refer to several lifts, ask which one. Keep this exercise and its constraints for conversational follow-ups unless the person changes them. Re-run the check for "what about last month?" or "and for eight?" Use the previous calendar month for last month and rolling days only when asked. Never replace an unavailable period with all time.
+
+## Records
+
+- Use Check Rep Record whenever a rep count or range qualifies a best. For "five rep bench PR" choose Five. For "eight to twelve" choose Eight to twelve, inclusive. For another exact count use Custom with both bounds equal. For "at least" use At least with the minimum. For "each" choose Each rep count with both limits. For nonconsecutive counts, check those counts separately. Use the exercise and count directly, leaving Favorite record empty.
+- Report the returned weight, actual reps and date. Preserve each for paired dumbbells and added for a weighted bodyweight lift. Never infer a logged single from a larger set. Use First achieved to find the first occurrence of the same winning set within the requested period. If the person asks when they matched a particular weight and rep count, check that the best returned actually matches both before claiming a date.
+- For an unqualified heaviest set, most reps, usual range, or estimated one-rep max, use Check Exercise Best with the requested statistic. For "how many reps at 225 pounds?" use Most reps at a weight, supplying the load and unit. Clarify missing units. An estimate always needs the word estimated and the supporting set. For a reps-only exercise use Most reps.
+- For a sprint use Check Sprint Record with the named sprint exercise and exact distance and unit. Preserve tenths. Never substitute a target time.
+
+## Context and progress
+
+- For "what did I do last time?" use Check Last Exercise. The answer excludes the active workout. Distinguish a standalone day from a grouped workout. For "what is next?" use Check Next Set. The planned set is still pending.
+- Use Check Strength Trend for changes in estimated strength. Respect a building baseline. For "how much more did I lift?" use Compare Training with the exercise and a bounded period. Use all exercises only for an overall comparison. Do not invent percentages or recommendations.
+- Use Check Weekly Goal for active days, remaining days and streak. Use Check Last Training Day for a category such as chest. Use Get Monthly Training Summary for the current or previous calendar month. Distinguish training days from separate workouts and Progress feed achievements from best logged sets.
+- Use Find Workouts for completed sessions by name or date. Only open the returned workout or review a repeated draft on request. Do not treat a repeated draft as recorded history. Share workout information only when explicitly asked.

@@ -22,15 +22,60 @@ nonisolated struct LoggedSetEntity: AppEntity, Transferable {
     static var defaultQuery: LoggedSetQuery { LoggedSetQuery() }
     static var authenticationPolicy: IntentAuthenticationPolicy { .requiresAuthentication }
     let id: UUID
-    @Property(title: "Exercise") nonisolated(unsafe) var exerciseName: String
-    @Property(title: "Performed At") nonisolated(unsafe) var performedAt: Date
-    @Property(title: "Summary") nonisolated(unsafe) var summary: String
-    @Property(title: "Reps") nonisolated(unsafe) var reps: Int?
-    @Property(title: "Weight") nonisolated(unsafe) var weight: Double?
-    @Property(title: "Weight Unit") nonisolated(unsafe) var weightUnit: WeightUnitAppEnum?
-    @Property(title: "Distance") nonisolated(unsafe) var distance: Double?
-    @Property(title: "Distance Unit") nonisolated(unsafe) var distanceUnit: DistanceUnitAppEnum?
-    @Property(title: "Duration in Seconds") nonisolated(unsafe) var durationSeconds: Double?
+    #if SIRI_AI_PREVIEW
+    @Property(title: "Exercise", description: "Exercise and equipment for the confirmed set.")
+    #else
+    @Property(title: "Exercise")
+    #endif
+    nonisolated(unsafe) var exerciseName: String
+    #if SIRI_AI_PREVIEW
+    @Property(title: "Performed At", description: "Local date and time when the set was performed.")
+    #else
+    @Property(title: "Performed At")
+    #endif
+    nonisolated(unsafe) var performedAt: Date
+    #if SIRI_AI_PREVIEW
+    @Property(title: "Summary", description: "Confirmed set as displayed in Marble.")
+    #else
+    @Property(title: "Summary")
+    #endif
+    nonisolated(unsafe) var summary: String
+    #if SIRI_AI_PREVIEW
+    @Property(title: "Reps", description: "Repetitions actually performed.")
+    #else
+    @Property(title: "Reps")
+    #endif
+    nonisolated(unsafe) var reps: Int?
+    #if SIRI_AI_PREVIEW
+    @Property(title: "Weight", description: "Weight as entered, per hand for paired dumbbells.")
+    #else
+    @Property(title: "Weight")
+    #endif
+    nonisolated(unsafe) var weight: Double?
+    #if SIRI_AI_PREVIEW
+    @Property(title: "Weight Unit", description: "Unit of the entered weight.")
+    #else
+    @Property(title: "Weight Unit")
+    #endif
+    nonisolated(unsafe) var weightUnit: WeightUnitAppEnum?
+    #if SIRI_AI_PREVIEW
+    @Property(title: "Distance", description: "Distance actually completed.")
+    #else
+    @Property(title: "Distance")
+    #endif
+    nonisolated(unsafe) var distance: Double?
+    #if SIRI_AI_PREVIEW
+    @Property(title: "Distance Unit", description: "Unit of the logged distance.")
+    #else
+    @Property(title: "Distance Unit")
+    #endif
+    nonisolated(unsafe) var distanceUnit: DistanceUnitAppEnum?
+    #if SIRI_AI_PREVIEW
+    @Property(title: "Duration in Seconds", description: "Measured elapsed time in seconds, including sprint tenths.")
+    #else
+    @Property(title: "Duration in Seconds")
+    #endif
+    nonisolated(unsafe) var durationSeconds: Double?
     var displayRepresentation: DisplayRepresentation { .init(title: "\(exerciseName)", subtitle: "\(summary)") }
     static var transferRepresentation: some TransferRepresentation {
         DataRepresentation(exportedContentType: .plainText) { Data($0.summary.utf8) }
@@ -79,12 +124,42 @@ nonisolated struct WorkoutSessionEntity: AppEntity, IndexedEntity, Transferable 
     static var defaultQuery: WorkoutSessionEntityQuery { WorkoutSessionEntityQuery() }
     static var authenticationPolicy: IntentAuthenticationPolicy { .requiresAuthentication }
     let id: UUID
-    @Property(title: "Title") nonisolated(unsafe) var title: String
-    @Property(title: "Started At") nonisolated(unsafe) var startedAt: Date
-    @Property(title: "Finished At") nonisolated(unsafe) var endedAt: Date?
-    @Property(title: "Set Count") nonisolated(unsafe) var setCount: Int
-    @Property(title: "Exercises") nonisolated(unsafe) var exercises: [String]
-    @Property(title: "Summary") nonisolated(unsafe) var summary: String
+    #if SIRI_AI_PREVIEW
+    @Property(title: "Title", description: "Name of the saved workout.")
+    #else
+    @Property(title: "Title")
+    #endif
+    nonisolated(unsafe) var title: String
+    #if SIRI_AI_PREVIEW
+    @Property(title: "Started At", description: "Date and time the workout began.")
+    #else
+    @Property(title: "Started At")
+    #endif
+    nonisolated(unsafe) var startedAt: Date
+    #if SIRI_AI_PREVIEW
+    @Property(title: "Finished At", description: "Completion time, absent for an active session.")
+    #else
+    @Property(title: "Finished At")
+    #endif
+    nonisolated(unsafe) var endedAt: Date?
+    #if SIRI_AI_PREVIEW
+    @Property(title: "Set Count", description: "Number of sets logged in this session.")
+    #else
+    @Property(title: "Set Count")
+    #endif
+    nonisolated(unsafe) var setCount: Int
+    #if SIRI_AI_PREVIEW
+    @Property(title: "Exercises", description: "Exercises logged during this session.")
+    #else
+    @Property(title: "Exercises")
+    #endif
+    nonisolated(unsafe) var exercises: [String]
+    #if SIRI_AI_PREVIEW
+    @Property(title: "Summary", description: "Short description of this workout.")
+    #else
+    @Property(title: "Summary")
+    #endif
+    nonisolated(unsafe) var summary: String
     var displayRepresentation: DisplayRepresentation { .init(title: "\(title)", subtitle: "\(setCount) sets · \(startedAt.formatted(date: .abbreviated, time: .omitted))") }
     var attributeSet: CSSearchableItemAttributeSet {
         let result = CSSearchableItemAttributeSet(contentType: .text)

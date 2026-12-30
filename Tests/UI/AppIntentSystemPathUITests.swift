@@ -1,6 +1,9 @@
 #if canImport(AppIntentsTesting)
 import AppIntentsTesting
 import XCTest
+#if canImport(SiriEvaluations) && !targetEnvironment(simulator)
+import SiriEvaluations
+#endif
 
 /// Runs in the UI-test process and invokes the installed app through Apple's
 /// App Intents stack. No @testable import or shared model container.
@@ -62,6 +65,71 @@ final class AppIntentSystemPathUITests: MarbleUITestCase {
         XCTAssertTrue(queried.contains { $0.identifier.instanceIdentifier == workout.identifier.instanceIdentifier },
             "Expected \(workout.identifier); received \(queried.map(\.identifier))")
     }
+
+    func testSystemReadOnlyRecordReturnsSourceAndLeavesSessionUnchanged() async throws {
+        launchApp(fixtureMode: "empty")
+        let fixture = try await prepare()
+        let id = try XCTUnwrap(fixture["bench"].flatMap(UUID.init(uuidString:)))
+        let exercises = try await definitions.entities["ExerciseEntity"].entities(identifiers: [id])
+        let lift = try XCTUnwrap(exercises.first)
+        _ = try await definitions.intents["StartWorkoutIntent"].makeIntent().run()
+        let logged = try await definitions.intents["LogSetIntent"].makeIntent(
+            exercise: lift, reps: 5, weight: 185.0, unit: "lb"
+        ).run()
+        let row: AnyAppEntity = try logged.value
+        let found = try await definitions.intents["CheckRepRecordIntent"].makeIntent(
+            exercise: lift, choice: "five", period: "all", first: false
+        ).run()
+        let answer: AnyTransientAppEntity = try found.value
+        let words: String = try answer.spoken
+        let source: String = try answer.setID
+        XCTAssertTrue(words.contains("185"))
+        XCTAssertEqual(source.lowercased(), String(describing: row.identifier.instanceIdentifier).lowercased())
+        _ = try await definitions.intents["ShowTrainingSetIntent"].makeIntent(setID: source).run()
+        waitForIdentifier("TrainingSet.Row", timeout: 8)
+        let finished = try await definitions.intents["FinishWorkoutIntent"].makeIntent().run()
+        let session: AnyAppEntity = try finished.value
+        let count: Int = try session.setCount
+        XCTAssertEqual(count, 1)
+    }
+
+    #if canImport(SiriEvaluations) && !targetEnvironment(simulator)
+    @available(iOS 27.3, *)
+    func testSiriRepRecordFollowUp() async throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["MARBLE_SIRI_EVALUATIONS"] == "1")
+        try XCTSkipUnless(Self.targetBundleIdentifier == "Prism.marble.validation")
+        launchApp(fixtureMode: "empty")
+        let fixture = try await prepare()
+        let id = try XCTUnwrap(fixture["bench"].flatMap(UUID.init(uuidString:)))
+        let exercises = try await definitions.entities["ExerciseEntity"].entities(identifiers: [id])
+        let lift = try XCTUnwrap(exercises.first)
+        _ = try await definitions.intents["StartWorkoutIntent"].makeIntent().run()
+        for (reps, pounds) in [(2, 245.0), (5, 225.0), (8, 205.0), (12, 195.0)] {
+            _ = try await definitions.intents["LogSetIntent"].makeIntent(
+                exercise: lift, reps: reps, weight: pounds, unit: "lb"
+            ).run()
+        }
+
+        // Keep the isolated app in the foreground for contextual invocation.
+        app.activate()
+        let scenario = SiriScenario {
+            UserTurn("What is my five rep bench press record in this app?")
+            UserTurn("What about eight to twelve reps?")
+        }
+        let turns = try await SiriService.run(scenario: scenario).siriTranscript.turns
+        XCTAssertEqual(turns.count, 2)
+        for (turn, weight) in zip(turns, ["225", "205"]) {
+            let calls = turn.intentInvocations.map(\.value).filter { $0.outcome == .succeeded }
+            XCTAssertEqual(calls.map(\.intent.bundleIdentifier), [Self.targetBundleIdentifier])
+            XCTAssertEqual(calls.map(\.intent.identifier), ["CheckRepRecordIntent"])
+            XCTAssertTrue(turn.response.value.contains(weight), "Expected the actual record in the reply.")
+        }
+        let finished = try await definitions.intents["FinishWorkoutIntent"].makeIntent().run()
+        let session: AnyAppEntity = try finished.value
+        let count: Int = try session.setCount
+        XCTAssertEqual(count, 4)
+    }
+    #endif
 
     func testSystemTimedSetKeepsTenths() async throws {
         launchApp(fixtureMode: "empty")

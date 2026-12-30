@@ -23,6 +23,17 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
         }
     }
 
+    func testAskMarbleAccessibility() throws {
+        for appearance in [MarbleAppearance.light, .dark] {
+            launchApp(appearance: appearance, fixtureMode: "populated", accessibilityAudit: true)
+            navigateToTab(.trends)
+            revealDetailedTrends()
+            app.buttons["Trends.Ask"].tap()
+            waitForIdentifier("TrainingAnswer.Result", timeout: 8)
+            try runAudit(name: "AskMarble_\(appearance.envValue)")
+        }
+    }
+
     func testProgressOverviewAccessibility() throws {
         for appearance in [MarbleAppearance.light, .dark] {
             launchApp(appearance: appearance, fixtureMode: "screenshots",

@@ -118,6 +118,7 @@ struct TrendsContentView: View {
     @State private var selectedWeekStart: Date?
     @State private var selectedSupplementDay: Date?
     @State private var sheetDestination: TrendsSheetDestination?
+    @State private var showingQuestions = false
     @State private var isPresentingExerciseSearch = false
     @State private var isScrubbingChart = false
     @State private var monthlyReportForSheet: MonthlyReport?
@@ -475,6 +476,11 @@ struct TrendsContentView: View {
                 .presentationDragIndicator(.visible)
                 .sheetGlassBackground()
         }
+        .sheet(isPresented: $showingQuestions) {
+            AskMarbleSheet(exerciseID: selectedExerciseID)
+                .presentationDragIndicator(.visible)
+                .sheetGlassBackground()
+        }
         .sheet(isPresented: $isPresentingExerciseSearch) {
             NavigationStack {
                 TrendsExerciseSearchView(
@@ -555,6 +561,15 @@ struct TrendsContentView: View {
                 .accessibilityIdentifier("Trends.Details.Overview")
             }
 
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { showingQuestions = true } label: {
+                    Image(systemName: "waveform")
+                        .frame(minWidth: 44, minHeight: 44)
+                }
+                .accessibilityIdentifier("Trends.Ask")
+                .accessibilityLabel("Ask Marble")
+                .accessibilityHint("Check records, past sets and Siri shortcuts")
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 exerciseSearchButton
             }

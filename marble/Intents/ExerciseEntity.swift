@@ -26,8 +26,18 @@ nonisolated struct ExerciseEntity: AppEntity, IndexedEntity {
     /// Matches `Exercise.id` exactly, so the entity survives round-trips through
     /// saved Shortcuts and the Spotlight index.
     let id: UUID
-    @Property(title: "Name") nonisolated(unsafe) var name: String
-    @Property(title: "Category") nonisolated(unsafe) var categoryName: String
+    #if SIRI_AI_PREVIEW
+    @Property(title: "Name", description: "Exact name including equipment or variation.")
+    #else
+    @Property(title: "Name")
+    #endif
+    nonisolated(unsafe) var name: String
+    #if SIRI_AI_PREVIEW
+    @Property(title: "Category", description: "Category assigned in the exercise library.")
+    #else
+    @Property(title: "Category")
+    #endif
+    nonisolated(unsafe) var categoryName: String
 
     // ── Properties Siri can read ────────────────────────────────────────────
     // These are what let Siri answer "what's my bench PR?" or "when did I last
@@ -133,7 +143,7 @@ extension ExerciseEntity {
             totalSets: records.totalSets,
             heaviestSet: records.heaviestEntry.flatMap { Self.heaviestSummary($0, exercise: exercise) },
             mostRepsSet: records.mostRepsEntry.flatMap { Self.mostRepsSummary($0, exercise: exercise) },
-            usualRange: Self.usualRangeSummary(records)
+            usualRange: Self.usualRangeSummary(records, each: exercise.resistanceTrackingStyle == .singleDumbbellPair)
         )
     }
 
@@ -178,10 +188,10 @@ extension ExerciseEntity {
     /// Display-space range (per dumbbell for pairs), exactly what the logging
     /// screen's "usual range" shows.
     @MainActor
-    private static func usualRangeSummary(_ records: ExercisePersonalRecords) -> String? {
+    private static func usualRangeSummary(_ records: ExercisePersonalRecords, each: Bool) -> String? {
         var parts: [String] = []
         if let range = records.usualWeightRange, let unit = records.usualWeightUnit {
-            parts.append("\(formatted(range.lowerBound))–\(formatted(range.upperBound)) \(unit.symbol)")
+            parts.append("\(formatted(range.lowerBound))–\(formatted(range.upperBound)) \(unit.symbol)" + (each ? " each" : ""))
         }
         if let reps = records.usualRepsRange {
             parts.append("\(reps.lowerBound)–\(reps.upperBound) reps")
@@ -230,8 +240,18 @@ nonisolated struct ExerciseQuery: EntityStringQuery {
         let needle = string.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !needle.isEmpty else { return [] }
 
-        let matches = try Self.allExercises().filter {
+        let library = try Self.allExercises()
+        var matches = library.filter {
             $0.name.range(of: needle, options: [.caseInsensitive, .diacriticInsensitive]) != nil
+        }
+
+        // Use only exact normalized aliases for automatic resolution. A likely
+        // spelling match must never redirect a voice log to another exercise.
+        if matches.isEmpty {
+            let matcher = ExerciseMatcher(candidates: library.map { .init(id: $0.id, name: $0.name) })
+            let aliases = Set(matcher.topMatches(for: needle, limit: library.count)
+                .filter { $0.confidence == .exact }.map { $0.candidate.id })
+            matches = library.filter { aliases.contains($0.id) }
         }
 
         // Prefix matches first ("bench" → "Bench Press" before "Close-Grip Bench"),
@@ -293,7 +313,7 @@ nonisolated struct ExerciseQuery: EntityStringQuery {
     private static func allExercises() throws -> [Exercise] {
         let context = try AppIntentsSupport.resolvedContainer().mainContext
         let descriptor = FetchDescriptor<Exercise>(sortBy: [SortDescriptor(\.name)])
-        return (try? context.fetch(descriptor)) ?? []
+        return try context.fetch(descriptor)
     }
 
     /// Newest `performedAt` per exercise, in one pass over a descending fetch.
@@ -361,10 +381,11 @@ enum ExerciseSpotlightIndex {
 
         guard let context = try? AppIntentsSupport.resolvedContainer().mainContext else { return }
         let descriptor = FetchDescriptor<Exercise>(sortBy: [SortDescriptor(\.name)])
-        guard let exercises = try? context.fetch(descriptor), !exercises.isEmpty else { return }
+        guard let exercises = try? context.fetch(descriptor) else { return }
         let entities = ExerciseEntity.entities(for: exercises, in: context)
 
         await indexEntities(entities)
+        refreshPhrases(entities)
     }
 
     private nonisolated static func indexEntities(_ entities: [ExerciseEntity]) async {
@@ -393,6 +414,21 @@ enum ExerciseSpotlightIndex {
     static func refreshAfterLibraryChange() async {
         guard !TestHooks.isUITesting, AppIntentsSupport.container != nil else { return }
         await reindexAll()
+    }
+
+    // Re-register only when the suggested exercise set or a spoken name changes.
+    private static var phraseSignature: [String] = []
+    private static func refreshPhrases(_ entities: [ExerciseEntity]) {
+        let ranked = entities.sorted {
+            if $0.isFavorite != $1.isFavorite { return $0.isFavorite }
+            if $0.lastPerformedAt != $1.lastPerformedAt { return ($0.lastPerformedAt ?? .distantPast) > ($1.lastPerformedAt ?? .distantPast) }
+            if $0.name == $1.name { return $0.id.uuidString < $1.id.uuidString }
+            return $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
+        }
+        let signature = (Array(ranked.prefix(ExerciseQuery.suggestionLimit)) + entities.filter(\.isFavorite))
+            .map { $0.id.uuidString + $0.name }
+        guard signature != phraseSignature else { return }
+        phraseSignature = signature
         MarbleShortcuts.updateAppShortcutParameters()
     }
 
@@ -420,6 +456,7 @@ enum ExerciseSpotlightIndex {
         guard !TestHooks.isUITesting, !TestHooks.isXCTestProcess, AppIntentsSupport.container != nil else { return }
         pendingSaveRefresh?.cancel()
         if let entities = try? await ExerciseQuery().entities(for: identifiers) { await indexEntities(entities) }
+        MarbleShortcuts.updateAppShortcutParameters()
     }
 
     /// Drops one deleted exercise from the index, immediately.

@@ -4,11 +4,18 @@
 require 'json'
 
 module MarbleIntentAuthentication
-  REQUIRED_ACTIONS = %w[
+  TRAINING_QUERIES = %w[
+    CheckRepRecordIntent LastExerciseIntent StrengthTrendIntent WeeklyProgressIntent NextSetIntent
+    LastCategoryIntent MonthlyTrainingIntent TrainingComparisonIntent SprintRecordIntent ExerciseBestIntent
+    RankExercisesIntent TrainingTotalsIntent
+  ].freeze
+
+  REQUIRED_ACTIONS = (TRAINING_QUERIES + %w[
+    ShowTrainingSetIntent TrainingSnippet AskMarbleIntent PrepareWorkoutAnalysisIntent
     LogSetIntent LogLastSetAgainIntent CorrectLoggedSetIntent FindWorkoutsIntent
     StartWorkoutIntent FinishWorkoutIntent OpenWorkoutSessionIntent OpenExerciseIntent
     ReviewRepeatedWorkoutIntent ReviewWorkoutTextIntent ReviewWorkoutFileIntent StartRestIntent
-  ].freeze
+  ]).freeze
 
   def self.verify(metadata)
     actions = metadata.fetch('actions')

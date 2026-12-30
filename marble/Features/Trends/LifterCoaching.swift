@@ -293,6 +293,7 @@ enum LifterCoaching {
     /// Best weight ever lifted at each rep count 1–12 — Hevy's "set records"
     /// pattern: records live in a quiet table and never fire celebrations.
     struct RepRecord: Identifiable, Equatable {
+        let entryID: UUID
         let reps: Int
         let kilograms: Double
         /// Weight formatted in the unit the record was set in.
@@ -302,35 +303,31 @@ enum LifterCoaching {
         var id: Int { reps }
     }
 
-    static let repRecordCap = LifterAnalytics.oneRepMaxRepCap
+    // The compact Progress table stops at twelve. Actual high-rep sets remain
+    // searchable. The estimation formula has a separate reliability cutoff.
+    static let repRecordCap = 12
+
+    static func repWinners(history: [SetEntry], exercise: Exercise, range: ClosedRange<Int>) -> [Int: SetEntry] {
+        guard exercise.metrics.usesWeight, exercise.metrics.usesReps else { return [:] }
+        var winners: [Int: SetEntry] = [:]
+        for entry in history where entry.exercise.id == exercise.id {
+            guard let weight = entry.weight, weight.isFinite, weight > 0,
+                  let reps = entry.reps, reps > 0, range.contains(reps) else { continue }
+            if let old = winners[reps], !PersonalRecords.heaviestIsLessThan(old, entry) { continue }
+            winners[reps] = entry
+        }
+        return winners
+    }
 
     static func repRecords(history: [SetEntry], exercise: Exercise) -> [RepRecord] {
-        guard exercise.metrics.usesWeight, exercise.metrics.usesReps else { return [] }
-
-        struct Best {
-            let entry: SetEntry
-            let kilograms: Double
-        }
-
-        var bests: [Int: Best] = [:]
-        for entry in history where entry.exercise.id == exercise.id {
-            guard let weight = entry.weight, weight > 0,
-                  let reps = entry.reps, (1...repRecordCap).contains(reps)
-            else { continue }
-            let kilograms = PersonalRecords.kilograms(weight, unit: entry.weightUnit)
-            if let current = bests[reps], current.kilograms >= kilograms - PersonalRecords.weightEpsilon {
-                continue
-            }
-            bests[reps] = Best(entry: entry, kilograms: kilograms)
-        }
-
-        return bests.keys.sorted().compactMap { reps in
-            guard let best = bests[reps], let weight = best.entry.weight else { return nil }
+        let winners = repWinners(history: history, exercise: exercise, range: 1...repRecordCap)
+        return winners.keys.sorted().compactMap { reps in
+            guard let best = winners[reps], let weight = best.weight else { return nil }
             return RepRecord(
-                reps: reps,
-                kilograms: best.kilograms,
-                weightText: best.entry.exercise.formattedWeightSummary(weight, unit: best.entry.weightUnit),
-                date: best.entry.performedAt
+                entryID: best.id, reps: reps,
+                kilograms: PersonalRecords.kilograms(weight, unit: best.weightUnit),
+                weightText: best.exercise.formattedWeightSummary(weight, unit: best.weightUnit),
+                date: best.performedAt
             )
         }
     }
@@ -372,49 +369,13 @@ enum LifterCoaching {
 
         for (exerciseID, group) in grouped {
             if let selectedExerciseID, exerciseID != selectedExerciseID { continue }
-            guard let sample = group.first else { continue }
-            let usesWeight = sample.exercise.metrics.usesWeight
-            let usesReps = sample.exercise.metrics.usesReps
-            guard usesWeight || usesReps else { continue }
-
-            let ordered = group.sorted { lhs, rhs in
-                if lhs.performedAt != rhs.performedAt { return lhs.performedAt < rhs.performedAt }
-                if lhs.createdAt != rhs.createdAt { return lhs.createdAt < rhs.createdAt }
-                return lhs.id.uuidString < rhs.id.uuidString
-            }
-
-            var bestKilograms: Double?
-            var bestReps: Int?
+            // Keep the feed's quiet onboarding period, but agree with the
+            // journal about what happened, including load-specific rep PRs.
+            let badges = PersonalRecords.badges(for: group)
             var seenDays = Set<Date>()
-
-            for entry in ordered {
+            for entry in group.sorted(by: PersonalRecords.isChronologicallyBefore) {
                 seenDays.insert(calendar.startOfDay(for: entry.performedAt))
-                var badge: PersonalRecordBadge = []
-
-                if usesWeight, let weight = entry.weight, weight > 0 {
-                    let kilos = PersonalRecords.kilograms(weight, unit: entry.weightUnit)
-                    if let current = bestKilograms {
-                        if kilos > current + PersonalRecords.weightEpsilon {
-                            badge.insert(.weight)
-                            bestKilograms = kilos
-                        }
-                    } else {
-                        bestKilograms = kilos
-                    }
-                }
-
-                if usesReps, let reps = entry.reps, reps > 0 {
-                    if let current = bestReps {
-                        if reps > current {
-                            badge.insert(.reps)
-                            bestReps = reps
-                        }
-                    } else {
-                        bestReps = reps
-                    }
-                }
-
-                guard !badge.isEmpty, seenDays.count > prFeedMinimumSessions else { continue }
+                guard let badge = badges[entry.id], seenDays.count > prFeedMinimumSessions else { continue }
                 if let rangeStart, entry.performedAt < rangeStart { continue }
                 events.append(PREvent(
                     entryID: entry.id,

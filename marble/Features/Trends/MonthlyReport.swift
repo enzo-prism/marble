@@ -71,7 +71,8 @@ enum MonthlyReportBuilder {
         now: Date,
         calendar: Calendar = .current,
         precomputedPREvents: [LifterCoaching.PREvent]? = nil,
-        bodyweights: [LifterAnalytics.BodyweightSample] = []
+        bodyweights: [LifterAnalytics.BodyweightSample] = [],
+        preferCompletedMonth: Bool = true
     ) -> MonthlyReport? {
         guard !history.isEmpty else { return nil }
         guard let currentMonthStart = calendar.dateInterval(of: .month, for: now)?.start else { return nil }
@@ -86,7 +87,7 @@ enum MonthlyReportBuilder {
         let currentMonthEntries = entries(in: history, monthStart: currentMonthStart, calendar: calendar)
 
         // Early in a month, last month's completed story is the useful one.
-        if dayOfMonth <= 5 || currentMonthEntries.isEmpty {
+        if preferCompletedMonth && (dayOfMonth <= 5 || currentMonthEntries.isEmpty) {
             if let previousStart = calendar.date(byAdding: .month, value: -1, to: currentMonthStart),
                let report = completedMonthReport(
                    history: history,
@@ -135,7 +136,7 @@ enum MonthlyReportBuilder {
 
     // MARK: - Report assembly
 
-    private static func completedMonthReport(
+    static func completedMonthReport(
         history: [SetEntry],
         monthStart: Date,
         prEvents: [LifterCoaching.PREvent],

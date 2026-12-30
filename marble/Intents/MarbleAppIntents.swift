@@ -275,5 +275,23 @@ struct MarbleShortcuts: AppShortcutsProvider {
             shortTitle: "Find Workouts",
             systemImageName: "magnifyingglass"
         )
+        AppShortcut(
+            intent: AskMarbleIntent(),
+            phrases: [
+                "Ask \(.applicationName) about my training",
+                "Ask \(.applicationName)",
+                "What is my one rep best on \(\.$single) in \(.applicationName)",
+                "What is my best single on \(\.$single) in \(.applicationName)",
+                "What was my most repeated exercise \(\.$frequencyPeriod) in \(.applicationName)",
+                "Which exercise did I do most \(\.$frequencyPeriod) in \(.applicationName)",
+                "Check my rep record in \(.applicationName)",
+                "Check my \(\.$exercise) rep record in \(.applicationName)",
+                "Check my \(\.$choice) rep record in \(.applicationName)",
+                "What is my \(\.$preset) record in \(.applicationName)",
+                "What is my \(\.$preset) PR in \(.applicationName)"
+            ],
+            shortTitle: "Ask Marble",
+            systemImageName: "trophy"
+        )
     }
 }
