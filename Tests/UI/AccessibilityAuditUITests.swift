@@ -271,6 +271,12 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
     private func isReviewLabelFullyDrawn(_ label: String) throws -> Bool {
         let list = app.collectionViews.firstMatch
         let text = app.staticTexts.matching(NSPredicate(format: "label == %@", label)).firstMatch
+        // The system audit can reset the List to the first exercise. At XXXL,
+        // sixteen short drags can still be above the final disclosure. Bring
+        // it into the hierarchy before centering and measuring its pixels.
+        if label == "Original text", !text.exists {
+            scrollToElement(text, in: list, maxSwipes: 12)
+        }
         for attempt in 0..<32 {
             guard list.exists else { return false }
             let viewport = workoutNotesAuditViewport(list)
@@ -278,7 +284,7 @@ final class AccessibilityAuditUITests: MarbleUITestCase {
             if text.exists {
                 // OCR estimates bounds a few points outside a tight single-line
                 // frame. Read a little of the empty space around it as well.
-                let padding: CGFloat = label == Self.reviewDateGuidance ? 0 : 4
+                let padding: CGFloat = label == Self.reviewDateGuidance ? 0 : 8
                 if viewport.contains(text.frame.insetBy(dx: -padding, dy: -padding)) {
                     return try isFullTitleDrawn(in: text, title: label, minimumMargin: 0, padding: padding)
                 }

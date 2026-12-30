@@ -1,5 +1,21 @@
 # Marble Release Handoff
 
+## Ask Marble · 2.10 (117) · December 30, 2026
+
+[Build 117 in TestFlight](https://appstoreconnect.apple.com/apps/6757725234/testflight/ios/b5d61c14-c477-4bd7-8dcd-ed03a48f74c2) is valid and in internal testing with test group A. The en-US notes match the repository. Strict TestFlight validation found zero errors, warnings or blockers. The signed archive used Xcode 27.0 and [main at e97deed](https://github.com/enzo-prism/marble/commit/e97deed49c02f67c8cf47ba6356b3f66dad6ed2d). The IPA SHA-256 is `7c5163f3ccca39d802dde6396aeeb3cb2bf117fb998bca86fd48eaf104dba8f2`. The four signatures, versions, private action authentication, both requested Siri phrases and absence of preview skills and test fixtures were verified in the exported app.
+
+[Ask Marble](SiriAIPreview/README.md#ask-marble) answers questions about training in Progress, Shortcuts and Siri. The [ChatGPT handoff](INTEGRATIONS.md#analyze-with-chatgpt) uses a reviewed snapshot or a confirmed shortcut. The app has no persistent ChatGPT account link. Eligible users can connect Apple Health separately for workout summaries.
+
+Local verification used Xcode 27.3 and iOS 27.2. Of 1,195 unit tests, 1,185 passed and 10 skipped. All 10 Progress snapshot cases, six focused UI checks and four installed-app intent tests passed. The validation app returned the exact squat single, the previous calendar month's leader and the logged set behind a record without creating another set.
+
+The broader accessibility run passed 16 of 19 cases, with two unsupported Dynamic Type audits skipped. The remaining largest-text workout review case also failed on build 116. The test reversed its scroll before reaching Original text, and the image crop was too tight for Vision’s estimated bounds on Include Time. After adjusting the test scroll and the pixels captured around the labels, the unchanged recognition and bounds checks passed in both appearances on a focused rerun. This follow-up changes only tests and release documentation.
+
+The separate Siri AI preview compiled. Integration Advisor flagged parameter counts on Check Rep Record, Log Set and Correct Logged Set and ambiguity in the Bar category. Physical Siri recognition, conversational follow-ups, real ChatGPT paste and file upload, and Extension Model execution remain unverified. No personal data was sent during testing.
+
+## Progress overview quotes · 2.10 (116) · December 30, 2026
+
+[Build 116](https://appstoreconnect.apple.com/apps/6757725234/testflight/ios/57660451-ced3-439f-9dee-2dccfb539eda) shipped internally from [5626b51](https://github.com/enzo-prism/marble/commit/5626b510de210b434c71c66643f743001882d5bb). It excluded Emily Dickinson from the Progress overview and kept the Daily Highlights catalog. Build 117 includes the change. Neither delivery changed the public App Store release.
+
 ## Training quotes · 2.10 (115) · December 29, 2026
 
 [Build 115 in TestFlight](https://appstoreconnect.apple.com/apps/6757725234/testflight/ios/9b976e38-b535-43ca-9820-dd2c2a385ac7) is valid and in internal testing with test group A. The en-US notes match the repository. Strict validation found no errors, warnings or blockers. The release archive came from [main at e4dd4ac](https://github.com/enzo-prism/marble/commit/e4dd4acfe63f8790a9bb91680ec5a7233be86305). The exported IPA SHA-256 is `7596e51a83a29467c3fd45691bc356468f64c0153b4cf59a8a884a81188bee16`. All four signatures and versions passed verification, as did authentication for the private workout actions.
