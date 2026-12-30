@@ -10,6 +10,10 @@ Marble is a free, offline workout journal for iPhone and iPad by Lorenzo Quaid S
 
 The following build notes describe work on the main branch. Features in development may differ from the App Store download.
 
+### Training quotes · build 115
+
+Progress and Daily Highlights share 50 new [training quotes](ATHLETE_QUOTES.md#training-quotes--build-115). Tap a quote to advance or swipe to move in either direction. The app measures each line at your text size and skips anything that would be cut off.
+
 ### Training, logging and history · build 110
 
 **Live workout.** Tap a logged set to edit it. **Repeat** logs another one like it, with **Undo** beside the confirmation. The rest countdown stays pinned under the list. A weekly plan exercise can carry a target such as 3 × 8 at 185 lb, and its row counts the sets you have done. Finishing opens a summary with duration, sets, volume, records and a comparison with the last similar workout. Save it as a plan or share it from there.

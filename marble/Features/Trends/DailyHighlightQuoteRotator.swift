@@ -56,7 +56,10 @@ struct DailyHighlightQuoteRotator: View {
     }
 
     private var shouldAnimate: Bool {
-        !reduceMotion && !voiceOverEnabled && !TestHooks.reduceDecorativeMotion && !TestHooks.disableAnimations
+        // Even a fixed clock picks a different quote when the eligible pool grows.
+        // Start snapshots on the first fitting quote, just as UI tests do.
+        !TestHooks.isXCTestProcess && !reduceMotion && !voiceOverEnabled
+            && !TestHooks.reduceDecorativeMotion && !TestHooks.disableAnimations
     }
 
     private func quoteButton(quotes: [DailyHighlightQuote], index: Int, font: UIFont) -> some View {

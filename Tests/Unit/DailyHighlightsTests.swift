@@ -152,8 +152,8 @@ final class DailyHighlightsTests: MarbleTestCase {
     func testQuoteLibraryIsLargeUniqueAndSourceAuditable() {
         let quotes = DailyHighlightQuoteLibrary.all
 
-        // 45 originals, 61 historical additions, 25 athletes and 100 Progress entries.
-        XCTAssertEqual(quotes.count, 231)
+        // 45 originals, 61 historical, 25 athlete, 96 Progress and 50 training quotes.
+        XCTAssertEqual(quotes.count, 277)
         XCTAssertEqual(Set(quotes.map { $0.id }).count, quotes.count)
         XCTAssertEqual(Set(quotes.map { $0.text }).count, quotes.count)
         XCTAssertTrue(quotes.allSatisfy { !$0.text.isEmpty && !$0.author.isEmpty && !$0.source.isEmpty })

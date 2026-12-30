@@ -72,7 +72,7 @@ final class ProgressOverviewQuotesTests: XCTestCase {
 
     func testNewProgressQuotesFitBothSurfacesOnANarrowPhone() {
         let additions = ProgressQuotes.quotes
-        XCTAssertEqual(additions.count, 100)
+        XCTAssertEqual(additions.count, 96)
         XCTAssertTrue(Set(additions.map(\.id)).isSubset(of: Set(DailyHighlightQuoteLibrary.all.map(\.id))))
 
         for bold in [false, true] {
@@ -81,6 +81,23 @@ final class ProgressOverviewQuotesTests: XCTestCase {
                 let fitting = ProgressOverviewQuotes.fitting(additions, width: width, font: font)
                 let missing = additions.filter { !fitting.contains($0) }
                 XCTAssertTrue(missing.isEmpty, "Quotes too wide at \(size) pt, bold \(bold): \(missing.map(\.text))")
+            }
+        }
+    }
+
+    func testTrainingQuotesFitBothSurfacesWithRoomToSpare() {
+        let training = TrainingQuotes.quotes
+        XCTAssertEqual(training.count, 50)
+        XCTAssertEqual(Array(DailyHighlightQuoteLibrary.all.suffix(training.count)), training)
+
+        // Reserve space inside the 288 pt overview, even in Bold Text.
+        // Also exercise the larger overview font and the Daily Highlights caption.
+        for bold in [false, true] {
+            for (size, width): (CGFloat, CGFloat) in [(15, 250), (18, 288), (12, 250)] {
+                let font = ProgressOverviewQuotes.font(pointSize: size, bold: bold)
+                let fitting = ProgressOverviewQuotes.fitting(training, width: width, font: font)
+                let missing = training.filter { !fitting.contains($0) }
+                XCTAssertTrue(missing.isEmpty, "Too wide at \(size) pt, bold \(bold): \(missing.map(\.id))")
             }
         }
     }

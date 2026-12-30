@@ -1,5 +1,7 @@
 # Athlete quote source register
 
+## Original athlete quotes
+
 Verified September 19, 2026. These 25 additions bring the bundled catalog from 106 to 131.
 Each is a complete short thought from an interview, athlete-authored article, or official
 publication, with Jordan's press-conference words preserved in contemporary reporting.
@@ -43,3 +45,62 @@ The Biles and Zmeskal statements come from the same USA Gymnastics article but a
 attributed to different speakers. The Novak Djokovic entry omits the trailing emoji/hashtag
 after the complete thought. Short quotes remain unchanged at larger accessibility sizes:
 the rotator skips them if necessary instead of shrinking or truncating text.
+
+## Training quotes · build 115
+
+The 50 selections below include short remarks, excerpts, personal mantras and titles. Each row links to the source for its wording. Capitalization, apostrophes and punctuation follow the in-app display. Sources include the titles of Alex Pereira’s essay and Jocko Willink’s podcast episode, along with Mat Fraser’s training motto. Inclusion does not imply endorsement.
+
+The widest addition measured 235 points in the 15-point bold italic overview font, including the two-point rounding allowance. All 50 fit within 288 points at 18 points in both weights on iOS 27.2. At larger sizes the app checks each line again.
+
+| Attribution | Quote | Source |
+|---|---|---|
+| Alex Hormozi | Do the work tired. | [On doing the work, LinkedIn](https://www.linkedin.com/posts/alexhormozi_do-the-work-tired-do-the-work-nervous-activity-7475563441588613121-wKDa) |
+| Alex Hormozi | Fall in love with the doing. | [On loving the work, LinkedIn](https://www.linkedin.com/posts/alexhormozi_most-people-quit-because-they-were-chasing-activity-7457089178124705792-HXcx) |
+| Alex Pereira | Fear is my friend. | [Fear Is My Friend, The Players’ Tribune](https://www.theplayerstribune.com/alex-pereira-ufc) |
+| Arnold Schwarzenegger | Every rep is proof. | [Work Works, Arnold’s Pump Club](https://arnoldspumpclub.com/blogs/newsletter/where-to-start-fitness-arnold-small-wins) |
+| Arnold Schwarzenegger | Work works. | [Work Works, Arnold’s Pump Club](https://arnoldspumpclub.com/blogs/newsletter/where-to-start-fitness-arnold-small-wins) |
+| Arnold Schwarzenegger | One rep at a time. | [Building Self-Confidence, Arnold’s Pump Club](https://arnoldspumpclub.com/blogs/newsletter/arnold-schwarzenegger-build-self-confidence) |
+| Arnold Schwarzenegger | Ugly action beats pretty waiting. | [Show Up Ugly, Arnold’s Pump Club](https://arnoldspumpclub.com/blogs/newsletter/how-to-stay-motivated-arnold-show-up) |
+| Branch Warren | I come to the gym to work. | [Rated Hardcore, Muscle & Fitness](https://www.muscleandfitness.com/flexonline/training/rated-hardcore/) |
+| Branch Warren | When I go, I go all out. | [Rated Hardcore, Muscle & Fitness](https://www.muscleandfitness.com/flexonline/training/rated-hardcore/) |
+| Cameron Hanes | Keep hammering. | [Keep Hammering Collective](https://cameronhanes.com/) |
+| Cameron Hanes | Nobody cares. Work harder. | [Keep Hammering Collective](https://cameronhanes.com/) |
+| Casey Viator | Hard work makes you feel alive. | [Rated Hardcore, Muscle & Fitness](https://www.muscleandfitness.com/flexonline/training/rated-hardcore/) |
+| Chris Bumstead | Enjoy the damn process. | [2023 Olympia preparation, Fitness Volt](https://fitnessvolt.com/chris-bumstead-talks-2023-olympia-mindset/) |
+| Chris Bumstead | I will not let them down. | [2023 Olympia preparation, Fitness Volt](https://fitnessvolt.com/chris-bumstead-talks-2023-olympia-mindset/) |
+| Chris Weidman | I won’t lose. | [No Doubt, The Players’ Tribune](https://www.theplayerstribune.com/articles/chris-weidman-anderson-silva-ufc) |
+| Conor McGregor | I am obsessed. | [Training interview, SportsJOE](https://sportsjoe.ie/mma/behind-the-scenes-conor-mcgregor-bsn-91776) |
+| Conor McGregor | I just work harder. | [UFC 202 interview, Muscle & Fitness](https://www.muscleandfitness.com/athletes-celebrities/interviews/qa-conor-mcgregor-ufc-202/) |
+| Conor McGregor | I stay ready. | [Post-fight interview, Yahoo Sports](https://sports.yahoo.com/mma--a-star-is-born--irishman-conor-mcgregor-goes-from-rags-to-riches-with-one-brutal-knockout-022138398.html) |
+| Conor McGregor | We’re here to take over. | [Dublin post-fight interview, UFC](https://www.ufc.com/news/fighting-irishs-dublin-takeover) |
+| David Goggins | Stay hard! | [Training reflections, Instagram](https://www.instagram.com/p/DQZ1keGkcBX/) |
+| David Goggins | You don’t know me, son! | [Training reflections, Instagram](https://www.instagram.com/p/DQZ1keGkcBX/) |
+| David Goggins | Who’s gonna carry the boats? | [Training footage described by Jon S. Rennie](https://jonsrennie.com/2021/10/07/whos-gonna-carry-the-boats/) |
+| David Goggins | Me against me, period. | [The Joe Rogan Experience, episode 1080](https://joeroganpodcast.org/episodes/1080-david-goggins/transcript) |
+| David Goggins | Start to armor your mind. | [The Joe Rogan Experience, episode 1212, 13:04](https://joeroganpodcast.org/episodes/1212-david-goggins/transcript) |
+| Des Linden | Keep showing up. | [On longevity, Runner’s World](https://www.runnersworld.com/runners-stories/a62951977/how-des-linden-maintains-longevity/) |
+| Emily Venters | I am fearless. | [Race-day mantras, Runner’s World](https://www.runnersworld.com/runners-stories/a73484747/elite-runners-mantras-affirmations-bible-verses/) |
+| Israel Adesanya | Not the hype — the grind. | [There Will Be Blood, The Players’ Tribune](https://www.theplayerstribune.com/posts/israel-adesanya-ufc-fighting) |
+| Israel Adesanya | How do we get better today? | [There Will Be Blood, The Players’ Tribune](https://www.theplayerstribune.com/posts/israel-adesanya-ufc-fighting) |
+| J.J. Watt | Dream big. Work hard. | [Personal motto, J.J. Watt Foundation](https://jjwfoundation.org/about-jj/) |
+| Jocko Willink | Discipline equals freedom. | [The Tim Ferriss Show, episode 275](https://tim.blog/2018/02/02/the-tim-ferriss-show-transcripts-discipline-equals-freedom-jocko-willink/) |
+| Jocko Willink | Get after it. | [The Tim Ferriss Show, episode 275](https://tim.blog/2018/02/02/the-tim-ferriss-show-transcripts-discipline-equals-freedom-jocko-willink/) |
+| Jocko Willink | Obey your own orders. | [Jocko Podcast, episode 521](https://www.jockopodcast.com/obey-your-own-orders-discipline-vs-the-war-in-your-head/) |
+| Jocko Willink | Discipline wins wars. | [Jocko Podcast, episode 521](https://www.jockopodcast.com/obey-your-own-orders-discipline-vs-the-war-in-your-head/) |
+| Jocko Willink | You start right now. | [The Tim Ferriss Show, episode 275](https://tim.blog/2018/02/02/the-tim-ferriss-show-transcripts-discipline-equals-freedom-jocko-willink/) |
+| Josette Andrews | Why not me? | [Race-day mantras, Runner’s World](https://www.runnersworld.com/runners-stories/a73484747/elite-runners-mantras-affirmations-bible-verses/) |
+| Kevin Garnett | Anything is possible! | [2008 NBA Finals, Boston Celtics](https://www.nba.com/celtics/news/sidebar/misc-20220312-kevin-garnetts-top-5-performances-green) |
+| Kobe Bryant | Just go there and work. | [Text to Buddy Hield, The Players’ Tribune](https://www.theplayerstribune.com/articles/buddy-hield-pelicans-kobe-bryant) |
+| Liam McGeary | Now the real work begins. | [Fight Night, The Players’ Tribune](https://www.theplayerstribune.com/articles/liam-mcgeary-bellator-mma) |
+| Mat Fraser | Hard work pays off. | [Training mantra and book title, Penguin](https://www.penguin.co.uk/books/445166/hard-work-pays-off-by-fraser-mat/9781529158502) |
+| Muhammad Ali | I shook up the world! | [1964 post-fight interview, Muhammad Ali Center](https://alicenter.org/ali-liston-60th-anniversary/) |
+| Nick Bare | Go one more. | [Go One More, Nick Bare](https://www.nickbare.com/go-one-more/) |
+| Nick Bare | Choose your hard. | [Choose Your Hard, Bare Performance Nutrition](https://www.bareperformancenutrition.com/blogs/content/choose-your-hard) |
+| Noah Lyles | I’m going to win. | [Race-day mantras, Runner’s World](https://www.runnersworld.com/runners-stories/a73484747/elite-runners-mantras-affirmations-bible-verses/) |
+| Ronnie Coleman | Light weight, baby! | [Training footage, Muscle & Fitness](https://www.muscleandfitness.com/flexonline/flex-news/supercut-ronnie-coleman-lifting-will-have-you-yelling-yeah-buddy/) |
+| Ronnie Coleman | Ain’t nothin’ but a peanut! | [Haney and Coleman, Muscle & Fitness](https://www.muscleandfitness.com/flexonline/ifbb/haney-and-coleman-pair-eights/) |
+| Sanya Richards-Ross | I didn’t train to win bronze. | [To the Olympians, The Players’ Tribune](https://www.theplayerstribune.com/articles/olympics-track-field-sanya-richards-ross) |
+| Sara Hall | The well is deep. | [Race-day mantras, Runner’s World](https://www.runnersworld.com/runners-stories/a73484747/elite-runners-mantras-affirmations-bible-verses/) |
+| Serena Williams | I hate to lose. | [Wimbledon, July 1, 2008, ASAP Sports](https://www.asapsports.com/show_interview.php?id=50618) |
+| Sha’Carri Richardson | I’m not back. I’m better. | [July 2023, NBC Sports](https://www.nbcsports.com/olympics/news/shacarri-richardson-sydney-mclaughlin-levrone-britton-wilson) |
+| Tom Platz | How much do I want to grow? | [Iron Man interview, reprinted by IronMag](https://www.ironmagazineforums.com/threads/vintage-tom-platz-interview-with-ironman.109424/) |

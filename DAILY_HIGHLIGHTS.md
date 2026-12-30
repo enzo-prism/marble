@@ -24,16 +24,19 @@ server, background process, or sharing integration.
 
 ## Daily motivation
 
-The app bundles **231 quotations**. The original 45, 61 historical additions and 25
-athlete quotes are followed by 100 short selections for Progress and Daily Highlights.
-These include 30 from sports, 26 from entrepreneurs and 44 proverbs. Each entry
-records its attribution, source and URL. Named selections include brief excerpts.
+Progress and Daily Highlights share **277 quotations**. Build 115 adds 50 short
+training quotes from 29 people and removes four entries from the previous collection.
+The other 227 comprise 45 originals, 61 historical additions, 25 athlete quotes
+and 96 Progress selections covering sports, entrepreneurship and proverbs.
+
+Each entry records its attribution, source and URL. Named selections include brief excerpts.
 Proverbs use concise English translations with the original saying in the source field.
 No endorsement or public-domain status is implied.
 
 Each app launch shuffles the full pool once. The rotator follows that order without
 a daily limit. Tests, snapshots and App Store screenshots use the stable bundled
-order so recorded output stays consistent.
+order. Snapshot tests start on the first fitting quote so adding quotes cannot
+change the selection through the rotation timer.
 
 The visible quote advances every 12 seconds with a short crossfade. Tapping it advances
 manually, and a horizontal swipe moves back or forward through the pool; a manual pick
@@ -61,8 +64,9 @@ remains underneath. The Daily Highlights card applies the same rule to its own
 measured content width; its position counter counts only eligible quotes.
 
 Every catalog entry is auditable in `DailyHighlightQuotes.swift`,
-`DailyHighlightQuoteExtension.swift`, `AthleteQuotes.swift` and `ProgressQuotes.swift`.
-The [original athlete source register](ATHLETE_QUOTES.md) lists official sports
+`DailyHighlightQuoteExtension.swift`, `AthleteQuotes.swift`, `ProgressQuotes.swift` and
+`TrainingQuotes.swift`.
+The [athlete and training quote source register](ATHLETE_QUOTES.md) lists official sports
 organizations, athlete-authored articles and interview transcripts.
 Primary historical archives include
 [Project Gutenberg](https://www.gutenberg.org/), the
@@ -107,7 +111,8 @@ background task, image renderer, or share payload in this feature.
 - `marble/Features/Trends/DailyHighlights.swift` — time-window and ranking engine.
 - `marble/Features/Trends/DailyHighlightQuotes.swift` — shared catalog and per-launch session order.
 - `marble/Features/Trends/AthleteQuotes.swift` — 25 short athlete quotes and their sources.
-- `marble/Features/Trends/ProgressQuotes.swift` — 100 short quotes and proverbs with sources.
+- `marble/Features/Trends/ProgressQuotes.swift` — 96 short quotes and proverbs with sources.
+- `marble/Features/Trends/TrainingQuotes.swift` — 50 short training quotes and mantras.
 - `marble/Features/Trends/DailyHighlightQuoteRotator.swift` — shared single-line width
   filtering and the tap/swipe/automatic rotation UI for both surfaces.
 - `marble/Features/Trends/DailyHighlightQuoteRotation.swift` — pure timing rules for the

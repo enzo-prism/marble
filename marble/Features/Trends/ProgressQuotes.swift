@@ -253,27 +253,6 @@ enum ProgressQuotes {
             sourceURL: "https://news.stanford.edu/stories/2005/06/youve-got-find-love-jobs-says"
         ),
         DailyHighlightQuote(
-            id: "winfrey-call",
-            text: "Honor your calling.",
-            author: "Oprah Winfrey",
-            source: "Stanford commencement address, 2008",
-            sourceURL: "https://news.stanford.edu/stories/2008/06/oprah-talks-graduates-feelings-failure-finding-happiness"
-        ),
-        DailyHighlightQuote(
-            id: "winfrey-question",
-            text: "What is this here to teach me?",
-            author: "Oprah Winfrey",
-            source: "Stanford commencement address, 2008",
-            sourceURL: "https://news.stanford.edu/stories/2008/06/oprah-talks-graduates-feelings-failure-finding-happiness"
-        ),
-        DailyHighlightQuote(
-            id: "winfrey-failure",
-            text: "There is no such thing as failure.",
-            author: "Oprah Winfrey",
-            source: "Harvard commencement address, 2013",
-            sourceURL: "https://news.harvard.edu/gazette/story/2013/05/winfreys-commencement-address/"
-        ),
-        DailyHighlightQuote(
             id: "knight-stop",
             text: "Whatever comes, just don’t stop.",
             author: "Phil Knight",
@@ -391,13 +370,6 @@ enum ProgressQuotes {
             author: "Alex Hormozi",
             source: "LinkedIn — 20 lessons from a weekend",
             sourceURL: "https://www.linkedin.com/posts/alexhormozi_20-lessons-from-a-weekend-that-generated-activity-7365767427772645376-YzXW"
-        ),
-        DailyHighlightQuote(
-            id: "winfrey-forward",
-            text: "If it feels right, move forward.",
-            author: "Oprah Winfrey",
-            source: "Stanford commencement address, 2008",
-            sourceURL: "https://news.stanford.edu/stories/2008/06/oprah-talks-graduates-feelings-failure-finding-happiness"
         ),
 
         // Proverbs

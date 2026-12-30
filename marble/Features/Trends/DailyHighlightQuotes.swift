@@ -21,6 +21,7 @@ enum DailyHighlightQuoteLibrary {
         + DailyHighlightQuoteExtension.quotes
         + AthleteQuotes.quotes
         + ProgressQuotes.quotes
+        + TrainingQuotes.quotes
 
     /// The order the rotator walks this launch: shuffled once per process,
     /// stable (unshuffled) whenever `TestHooks` indicates testing.

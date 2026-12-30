@@ -1,5 +1,5 @@
-Marble 2.10 (114) celebrates personal records on Progress.
+Marble 2.10 (115) adds 50 short training quotes to Progress and Daily Highlights.
 
-Beat a previous weight or rep count for one of your top exercises. Look for a small confetti PR label beside its name. A first set or an exact tie should leave the row unchanged.
+Open Progress and tap the quote below your records. Swipe left and right to browse. Check that each quote stays on one line with the author underneath.
 
-Try a rep record at a lighter weight. The date and weight should still describe your heaviest set. The PR label clears the next day.
+Try Bold Text and a larger text size. Longer quotes should drop out of rotation before they clip. In Daily Highlights, check that the counter updates as you browse.
