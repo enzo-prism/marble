@@ -5,6 +5,14 @@ import SwiftUI
 
 @MainActor
 final class ProgressOverviewQuotesTests: XCTestCase {
+    func testOverviewExcludesEmilyDickinsonAndPreservesOtherQuotesInOrder() {
+        let shared = DailyHighlightQuoteLibrary.sessionQuotes
+        let overview = ProgressOverviewQuotes.sessionQuotes
+        XCTAssertTrue(shared.contains { $0.id == "dickinson-hope-feathers" })
+        XCTAssertFalse(overview.contains { $0.author == "Emily Dickinson" })
+        XCTAssertEqual(overview, shared.filter { $0.id != "dickinson-hope-feathers" })
+    }
+
     func testFiltersByRenderedWidthAndPreservesSessionOrder() {
         let font = ProgressOverviewQuotes.font(pointSize: 12)
         let short = quote("short", "Keep going.")
@@ -54,7 +62,7 @@ final class ProgressOverviewQuotesTests: XCTestCase {
     func testOverviewCanRotateOnANarrowPhone() {
         for bold in [false, true] {
             let font = ProgressOverviewQuotes.font(pointSize: 15, bold: bold)
-            let eligible = ProgressOverviewQuotes.fitting(DailyHighlightQuoteLibrary.all, width: 288, font: font)
+            let eligible = ProgressOverviewQuotes.fitting(ProgressOverviewQuotes.sessionQuotes, width: 288, font: font)
             XCTAssertGreaterThan(eligible.count, 1)
         }
     }

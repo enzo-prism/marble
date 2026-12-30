@@ -24,7 +24,7 @@ server, background process, or sharing integration.
 
 ## Daily motivation
 
-Progress and Daily Highlights share **277 quotations**. Build 115 adds 50 short
+Daily Highlights uses the full catalog of **277 quotations**. Build 115 adds 50 short
 training quotes from 29 people and removes four entries from the previous collection.
 The other 227 comprise 45 originals, 61 historical additions, 25 athlete quotes
 and 96 Progress selections covering sports, entrepreneurship and proverbs.
@@ -54,7 +54,8 @@ ornament, keeping the day's achievements and results at the top of the hierarchy
 The Progress overview reuses the same session order and rotation engine as a centered
 footer (`ProgressQuoteFooter`, `DailyHighlightQuoteRotator` with `centered: true`): same
 12-second rotation, tap-to-advance, and swipe, no counter, same VoiceOver/Reduce Motion behavior.
-The overview filters that order to complete quotes that fit one line at the current
+The overview excludes Emily Dickinson and keeps the other 276 quotes in session order.
+It then selects complete quotes that fit one line at the current
 available width, Dynamic Type size and Bold Text setting. The overview measures and
 renders the quote in SF Pro Italic at 15 pt by default, scaled like a subheadline.
 The author and the Daily Highlights quote use caption sizing. Quotes never shrink

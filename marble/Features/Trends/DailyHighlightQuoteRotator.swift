@@ -165,6 +165,7 @@ struct ProgressQuoteFooter: View {
         DailyHighlightQuoteRotator(
             day: day,
             centered: true,
+            quotePool: ProgressOverviewQuotes.sessionQuotes,
             availableWidth: availableWidth,
             accessibilityIdentifier: "Trends.Overview.Quote",
             accessibilityLabel: "Training quote"
@@ -177,6 +178,11 @@ struct ProgressQuoteFooter: View {
 /// session order, so taps, swipes and automatic rotation only visit fitting quotes.
 /// If none fit at the current width/text size, the decorative footer stays empty.
 enum ProgressOverviewQuotes {
+    // Keep Daily Highlights on the full catalog and preserve the session shuffle.
+    static let sessionQuotes = DailyHighlightQuoteLibrary.sessionQuotes.filter {
+        $0.author != "Emily Dickinson"
+    }
+
     static func font(pointSize: CGFloat, bold: Bool = false) -> UIFont {
         let base = UIFont.systemFont(ofSize: pointSize).fontDescriptor
         let traits: UIFontDescriptor.SymbolicTraits = bold ? [.traitItalic, .traitBold] : [.traitItalic]

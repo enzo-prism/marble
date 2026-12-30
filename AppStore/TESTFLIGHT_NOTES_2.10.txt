@@ -1,5 +1,3 @@
-Marble 2.10 (115) adds 50 short training quotes to Progress and Daily Highlights.
+Marble 2.10 (116) removes Emily Dickinson from the quote rotation on the Progress overview.
 
-Open Progress and tap the quote below your records. Swipe left and right to browse. Check that each quote stays on one line with the author underneath.
-
-Try Bold Text and a larger text size. Longer quotes should drop out of rotation before they clip. In Daily Highlights, check that the counter updates as you browse.
+Open Progress and tap or swipe the quote below your records. Check that the quotes advance and that swiping back returns to the previous one. Open Details and check that Daily Highlights still uses the full collection.
