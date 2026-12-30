@@ -12,8 +12,9 @@ import SiriEvaluations
 final class AppIntentSystemPathUITests: MarbleUITestCase {
     override func setUpWithError() throws {
         try super.setUpWithError()
+        try XCTSkipUnless(Self.targetBundleIdentifier == "Prism.marble.validation", "System tests require Marble Validation.")
         try XCTSkipUnless(ProcessInfo.processInfo.environment["MARBLE_SYSTEM_INTENTS"] == "1",
-            "System-path tests require a development-signed device with Apple's App Intents testing service. Set MARBLE_SYSTEM_INTENTS=1 to run; simulator 27.0 rejects it as a Customer build.")
+            "Set MARBLE_SYSTEM_INTENTS=1 on a runtime with Apple’s App Intents testing service.")
     }
     private var definitions: IntentDefinitions {
         // The UI launcher and system invocation share one explicit identifier.
@@ -34,7 +35,7 @@ final class AppIntentSystemPathUITests: MarbleUITestCase {
     }
 
     func testSystemLogRepeatFinishAndTypedQuery() async throws {
-        launchApp(fixtureMode: "empty")
+        launchApp(fixtureMode: "empty", extraEnvironment: ["MARBLE_SYSTEM_INTENTS": "1"])
         let fixture = try await prepare()
         let started = try await definitions.intents["StartWorkoutIntent"].makeIntent().run()
         let session: AnyAppEntity = try started.value
@@ -66,8 +67,38 @@ final class AppIntentSystemPathUITests: MarbleUITestCase {
             "Expected \(workout.identifier); received \(queried.map(\.identifier))")
     }
 
+    func testSystemAskMarbleSingleAndPreviousCalendarMonth() async throws {
+        launchApp(fixtureMode: "empty", extraEnvironment: ["MARBLE_SYSTEM_INTENTS": "1"])
+        let fixture = try await prepare()
+        let squatID = try XCTUnwrap(fixture["squat"].flatMap(UUID.init(uuidString:)))
+        let benchID = try XCTUnwrap(fixture["bench"].flatMap(UUID.init(uuidString:)))
+        let lifts = try await definitions.entities["ExerciseEntity"].entities(identifiers: [squatID, benchID])
+        let squat = try XCTUnwrap(lifts.first { String(describing: $0.identifier.instanceIdentifier).lowercased() == squatID.uuidString.lowercased() })
+        let bench = try XCTUnwrap(lifts.first { String(describing: $0.identifier.instanceIdentifier).lowercased() == benchID.uuidString.lowercased() })
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let prior = try XCTUnwrap(formatter.date(from: Self.fixtureNowISO8601(hour: 12, year: 2024, month: 12, day: 3)))
+        _ = try await definitions.intents["LogSetIntent"].makeIntent(exercise: squat, reps: 1, weight: 225.0, unit: "lb").run()
+        _ = try await definitions.intents["LogSetIntent"].makeIntent(exercise: squat, reps: 5, weight: 245.0, unit: "lb").run()
+        _ = try await definitions.intents["LogSetIntent"].makeIntent(exercise: bench, reps: 8, weight: 135.0, unit: "lb", performedAt: prior).run()
+        let single = try await definitions.intents["AskMarbleIntent"].makeIntent(single: squat).run()
+        let record: AnyTransientAppEntity = try single.value
+        let words: String = try record.spoken
+        XCTAssertTrue(words.contains("225"), words)
+        let priorMonth = try await definitions.intents["AskMarbleIntent"].makeIntent(frequencyPeriod: "lastMonth").run()
+        let ranking: AnyTransientAppEntity = try priorMonth.value
+        let leader: String = try ranking.spoken
+        XCTAssertTrue(leader.contains("Bench Press"), leader)
+        let freeText = try await definitions.intents["AskMarbleIntent"].makeIntent(
+            question: "What's my one rep best on squat?"
+        ).run()
+        let reply: AnyTransientAppEntity = try freeText.value
+        let text: String = try reply.spoken
+        XCTAssertEqual(text, words)
+    }
+
     func testSystemReadOnlyRecordReturnsSourceAndLeavesSessionUnchanged() async throws {
-        launchApp(fixtureMode: "empty")
+        launchApp(fixtureMode: "empty", extraEnvironment: ["MARBLE_SYSTEM_INTENTS": "1"])
         let fixture = try await prepare()
         let id = try XCTUnwrap(fixture["bench"].flatMap(UUID.init(uuidString:)))
         let exercises = try await definitions.entities["ExerciseEntity"].entities(identifiers: [id])
@@ -98,7 +129,7 @@ final class AppIntentSystemPathUITests: MarbleUITestCase {
     func testSiriRepRecordFollowUp() async throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["MARBLE_SIRI_EVALUATIONS"] == "1")
         try XCTSkipUnless(Self.targetBundleIdentifier == "Prism.marble.validation")
-        launchApp(fixtureMode: "empty")
+        launchApp(fixtureMode: "empty", extraEnvironment: ["MARBLE_SYSTEM_INTENTS": "1"])
         let fixture = try await prepare()
         let id = try XCTUnwrap(fixture["bench"].flatMap(UUID.init(uuidString:)))
         let exercises = try await definitions.entities["ExerciseEntity"].entities(identifiers: [id])
@@ -132,7 +163,7 @@ final class AppIntentSystemPathUITests: MarbleUITestCase {
     #endif
 
     func testSystemTimedSetKeepsTenths() async throws {
-        launchApp(fixtureMode: "empty")
+        launchApp(fixtureMode: "empty", extraEnvironment: ["MARBLE_SYSTEM_INTENTS": "1"])
         let fixture = try await prepare()
         let id = try XCTUnwrap(fixture["sprint"].flatMap(UUID.init(uuidString:)))
         let exercises = try await definitions.entities["ExerciseEntity"].entities(identifiers: [id])

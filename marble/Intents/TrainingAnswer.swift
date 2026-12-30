@@ -225,7 +225,15 @@ struct TrainingAnswerLabel: View {
     }
 }
 
-struct ShowTrainingSetIntent: TargetContentProvidingIntent {
+/// Keep only the pending ID, in memory, until the foreground scene can open it.
+/// App Intents can run before the first SwiftUI view has been installed.
+@MainActor @Observable
+final class TrainingSetRoute {
+    static let shared = TrainingSetRoute()
+    var requested: UUID?
+}
+
+struct ShowTrainingSetIntent: AppIntent {
     static var supportedModes: IntentModes { .foreground(.immediate) }
     static let title: LocalizedStringResource = "View Logged Set"
     static let isDiscoverable = false
@@ -235,5 +243,12 @@ struct ShowTrainingSetIntent: TargetContentProvidingIntent {
     init() {}
     init(id: UUID) { setID = id.uuidString }
 
-    var contentIdentifier: String { "set/" + setID }
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        guard let id = UUID(uuidString: setID) else {
+            throw WorkoutIntentFailure(message: "That logged set is unavailable.")
+        }
+        TrainingSetRoute.shared.requested = id
+        return .result()
+    }
 }

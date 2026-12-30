@@ -98,9 +98,10 @@ nonisolated enum TestHooks {
             UIApplication.shared.isIdleTimerDisabled = true
         }
         if isUITesting, Bundle.main.object(forInfoDictionaryKey: "MarbleBundleSuffix") as? String == ".validation" {
-            // Each explicit UI launch begins in memory. Only the test-only
-            // preparation intent opts into its separate persistent fixture store.
-            UserDefaults.standard.set(false, forKey: "marble.validation.persistentIntentStore")
+            // System tests must attach the same isolated store to the SwiftUI
+            // scene and the intents before either creates its first context.
+            UserDefaults.standard.set(environmentFlag("MARBLE_SYSTEM_INTENTS"),
+                                      forKey: "marble.validation.persistentIntentStore")
         }
         #endif
         if isUITesting, resetDatabase {

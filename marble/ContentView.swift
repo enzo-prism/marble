@@ -1,4 +1,3 @@
-import AppIntents
 import SwiftUI
 import SwiftData
 import UIKit
@@ -127,8 +126,9 @@ struct ContentView: View {
         .onReceive(NotificationCenter.default.publisher(for: .marbleOpenTextImport)) { _ in
             tabSelection.selected = .addWorkout
         }
-        .onAppIntentExecution(ShowTrainingSetIntent.self) { intent in
-            guard let id = UUID(uuidString: intent.setID) else { return }
+        .onChange(of: TrainingSetRoute.shared.requested, initial: true) { _, requested in
+            guard let id = requested, TrainingSetRoute.shared.requested == id else { return }
+            TrainingSetRoute.shared.requested = nil
             showingActiveWorkout = false
             quickLog.isPresentingAddSet = false
             systemDestination = SystemDestination(id: id, kind: "set")

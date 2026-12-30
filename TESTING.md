@@ -4,6 +4,16 @@
 
 Use synthetic workouts only. Run TrainingReaderTests, TrainingQuestionTests, AppIntentEntityTests, AskMarbleUITests and AccessibilityAuditUITests/testAskMarbleAccessibility. Run the authentication verifier against the exported app and check the two Ask Marble phrases in compiled App Shortcuts metadata. Follow [preview validation](SiriAIPreview/README.md) separately. Compiled metadata and direct intent calls do not establish spoken recognition.
 
+For the isolated iOS 27.2 simulator, select Xcode 27.3, set `MARBLE_SIMULATOR_ID` to the QA simulator, and run the following from the repository root.
+
+```sh
+TEST_RUNNER_MARBLE_SYSTEM_INTENTS=1 TEST_RUNNER_MARBLE_SIMULATOR_VALIDATION=1 \
+  scripts/xcodebuild_test.sh -only-testing:MarbleUITests/AppIntentSystemPathUITests \
+  MARBLE_BUNDLE_SUFFIX=.validation
+```
+
+The test launcher selects the dedicated fixture store before SwiftUI opens the first context. The preparation intent reads the same seeded exercise IDs. The system exercises direct and text requests, calendar filtering, source navigation, a repeat, session counts and sprint timing. Spoken Siri recognition requires a separate device check.
+
 1. Log a squat single and a heavier five-rep set. Ask “What is my one rep best on squat in Marble?” Verify the single, date, unit and exact source. Without a single, expect a missing result. Ask separately for an estimate.
 2. Put four sets of one exercise on one date and three sets of another on three dates last month. Include current-month rows and a tie. Verify “What was my most repeated exercise last month in Marble?” by sets, change the metric to days, then compare with a rolling 30 days.
 3. Try “Ask Marble about my training”, disambiguate two bench variations, and repeat from the text field. Verify no set, session, timer or plan changes. Check authentication on a locked test device. Test custom names, per-hand weight, bodyweight reps, sprint tenths and empty history.
