@@ -62,7 +62,7 @@ struct WorkoutAnalysisView: View {
                             Text("\(snapshot.days) \(snapshot.days == 1 ? "training day" : "training days") · \(snapshot.dates)")
                                 .font(.subheadline).foregroundStyle(Theme.secondaryTextColor(for: scheme))
                             if snapshot.excluded > 0 {
-                                Text("\(snapshot.excluded) external sets excluded").font(.caption)
+                                Text("\(snapshot.excluded) external \(snapshot.excluded == 1 ? "set" : "sets") excluded").font(.caption)
                             }
                         }.padding(.vertical, 4)
                     }.accessibilityIdentifier("Analysis.Review")
@@ -121,7 +121,7 @@ struct WorkoutAnalysisView: View {
             case .failure: message = "Couldn’t save the file. Choose a different location."
             }
         }
-        .confirmationDialog("Copy workout data?", isPresented: $confirmCopy, titleVisibility: .visible) {
+        .alert("Copy workout data?", isPresented: $confirmCopy) {
             Button("Copy and open ChatGPT") {
                 guard let snapshot, snapshot.canCopy else { return }
                 copy(snapshot.text)
@@ -130,7 +130,7 @@ struct WorkoutAnalysisView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("The selected sets and question go on this device’s clipboard for two minutes. ChatGPT opens without your data. Paste and send only if you want to share with OpenAI.")
+            Text("Your selection and question stay on this device’s clipboard for two minutes. ChatGPT opens without your data. Paste and send only if you want to share with OpenAI.")
         }
     }
 

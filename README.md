@@ -10,6 +10,16 @@ Marble is a free, offline workout journal for iPhone and iPad by Lorenzo Quaid S
 
 The following build notes describe work on the main branch. Features in development may differ from the App Store download.
 
+### Ask Marble · build 117
+
+Open **Progress → Details → Ask Marble** (waveform). Type a question or choose from the menu. Try “What’s my one rep best on squat?” or “What was my most repeated exercise last month?” A single has exactly one logged rep. The ranking counts sets in the previous calendar month and reports ties. You can also rank by training days, reps or weighted volume. Tap **View logged set** to check a record.
+
+With Siri, add “in Marble” to those examples or say “Ask Marble about my training” and answer the prompt. See [Siri and Shortcuts](SiriAIPreview/README.md#ask-marble) for supported questions, named shortcuts and device testing.
+
+For longer analysis, choose **Analyze with ChatGPT** from Ask Marble or **Settings → Data & Backups**. Review selected sets, then copy and paste in a chat or attach a CSV. [Setup, privacy and repeat use](INTEGRATIONS.md#analyze-with-chatgpt) cover Shortcuts and Apple Health. Marble connects to no new server.
+
+Build 116 removed Emily Dickinson from the Progress overview rotation. Daily Highlights keeps its own selection.
+
 ### Training quotes · build 115
 
 Progress and Daily Highlights share 50 new [training quotes](ATHLETE_QUOTES.md#training-quotes--build-115). Tap a quote to advance or swipe to move in either direction. The app measures each line at your text size and skips anything that would be cut off.

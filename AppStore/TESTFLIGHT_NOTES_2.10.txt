@@ -1,3 +1,7 @@
-Marble 2.10 (116) removes Emily Dickinson from the quote rotation on the Progress overview.
+Marble 2.10 (117) adds Ask Marble to Progress → Details. Tap the waveform and try “What’s my one rep best on squat?” or “What was my most repeated exercise last month?” Check the winning set, change the period, and compare sets with training days.
 
-Open Progress and tap or swipe the quote below your records. Check that the quotes advance and that swiping back returns to the previous one. Open Details and check that Daily Highlights still uses the full collection.
+With Siri, try adding “in Marble” to either question. You can also say “Ask Marble about my training” and answer the prompt. Please report which phrasing worked and whether Siri selected the right exercise.
+
+For ChatGPT, open Analyze with ChatGPT from Ask Marble or Settings → Data & Backups. Choose a period and exercise, review the rows, then paste into a chat or attach a saved CSV. Only share what you want to send. This is a one-time copy. Notes, body measurements, photos and external workout imports are excluded.
+
+The Progress overview also keeps the quote change from build 116.

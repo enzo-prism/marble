@@ -7,6 +7,7 @@ struct TrainingQuestionRequest {
     enum Kind {
         case record(ClosedRange<Int>), best(LiftStatistic), last, trend
         case ranking(ExerciseRanking, Int), totals, weekly, next, monthly, compare
+        case atLoad(Double, WeightUnit), category(ExerciseCategory)
     }
     let kind: Kind
     var name: String?
@@ -21,12 +22,12 @@ struct TrainingQuestionRequest {
 
     static func parse(_ input: String) throws -> Self {
         let unsupported = WorkoutIntentFailure(message: "Try “One rep best on squat”, “Most repeated exercise last month” or the question menu.")
-        guard input.count <= 240, !input.contains(/\d[.,]\d|(?:^|\s)[−-]\d/) else { throw unsupported }
+        guard input.count <= 240, !input.contains(/\d,\d|(?:^|\s)[−-]\d/) else { throw unsupported }
         var text = input.lowercased().replacingOccurrences(of: "’", with: "'")
             .replacingOccurrences(of: "what's", with: "what is")
             .replacing(/(\d)[–-](\d)/, with: { "\($0.1) to \($0.2)" })
             .replacing(/(\w)-rep\b/, with: { "\($0.1) rep" })
-            .replacing(/[,?!\.]/, with: " ")
+            .replacing(/[,?!]|\.(?!\d)/, with: " ")
             .split(whereSeparator: \.isWhitespace).joined(separator: " ")
         text = text.replacing(/^((hey )?siri )?(ask marble )?((what (is|was)|show me|tell me|check) )?(my )?/, with: "")
         text = text.replacing(/[ ](in|on|from) marble$/, with: "")
@@ -69,6 +70,23 @@ struct TrainingQuestionRequest {
             return Self(kind: .compare, period: period == .all ? .fourWeeks : period)
         default: break
         }
+        if let m = text.wholeMatch(of: /(?:how many reps did i|most reps (?:on|for)) (.+?) at (\d+(?:\.\d+)?) ?(lb|lbs|pound|pounds|kg|kgs|kilo|kilos|kilogram|kilograms)/),
+           let value = Double(m.2), value.isFinite, value > 0 {
+            return Self(kind: .atLoad(value, m.3.hasPrefix("k") ? .kg : .lb), name: String(m.1), period: period)
+        }
+        if let m = text.wholeMatch(of: /when did i last train (.+)/), period == .all,
+           let category = ExerciseCategory.allCases.first(where: { $0.displayName.lowercased() == m.1 }) {
+            return Self(kind: .category(category))
+        }
+        if let m = text.wholeMatch(of: /when did i last (?:do |train )?(.+)/), period == .all {
+            return Self(kind: .last, name: String(m.1))
+        }
+        if let m = text.wholeMatch(of: /(?:compare (?:my )?volume (?:on|for)|compare) (.+)/) {
+            return Self(kind: .compare, name: String(m.1), period: period == .all ? .fourWeeks : period)
+        }
+        if let m = text.wholeMatch(of: /usual (?:rep )?range (?:on|for) (.+)/) {
+            return Self(kind: .best(.usual), name: String(m.1), period: period)
+        }
         func record(_ name: Substring, _ low: Substring, _ high: Substring? = nil) throws -> Self {
             guard let from = count(low), let to = count(high ?? low), from > 0, to >= from else {
                 throw WorkoutIntentFailure(message: "Choose a positive rep count or an increasing rep range.")
@@ -99,7 +117,7 @@ struct TrainingQuestionRequest {
         if let m = text.wholeMatch(of: /(?:best (?:logged )?single|(?:logged )?1rm) (?:on|for|in) (.+)/) {
             return Self(kind: .record(1...1), name: String(m.1), period: period)
         }
-        if let m = text.wholeMatch(of: /(?:how often did i|how many times did i|how many days did i|how many sets of|how many reps of|training totals for|total volume for) (.+?)(?: did i do)?/) {
+        if let m = text.wholeMatch(of: /(?:how often did i(?: do)?|how many times did i(?: do)?|how many days did i(?: do)?|how many sets of|how many reps of|training totals for|total volume for) (.+?)(?: did i do)?/) {
             return Self(kind: .totals, name: String(m.1), period: period)
         }
         if let m = text.wholeMatch(of: /(?:what did i (?:do for )?|how much did i )?(.+) last time/), period == .all {
@@ -148,13 +166,17 @@ struct TrainingQuestionRequest {
         case .weekly: return try reader.weeklyGoal()
         case .next: return try reader.nextSet()
         case .monthly: return try reader.monthly(previous: period == .lastMonth)
-        case .compare: return try reader.comparison(nil, period: period)
+        case .category(let category): return try reader.category(category)
+        case .compare where name == nil: return try reader.comparison(nil, period: period)
         case .totals where name == nil: return try reader.totals(nil, period: period)
         default: break
         }
         guard let id = exerciseID else { throw WorkoutIntentFailure(message: "Choose the exact exercise.") }
         switch kind {
         case .record(let range): return try reader.record(id, range: range, period: period)
+        case .compare: return try reader.comparison(id, period: period)
+        case .atLoad(let value, let unit):
+            return try reader.statistic(id, kind: .repsAtLoad, period: period, weight: value, unit: unit)
         case .last: return try reader.lastTime(id)
         case .trend: return try reader.trend(id)
         case .totals: return try reader.totals(id, period: period)

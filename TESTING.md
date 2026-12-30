@@ -1,5 +1,15 @@
 # Marble Testing
 
+## Ask Marble acceptance · build 117
+
+Use synthetic workouts only. Run TrainingReaderTests, TrainingQuestionTests, AppIntentEntityTests, AskMarbleUITests and AccessibilityAuditUITests/testAskMarbleAccessibility. Run the authentication verifier against the exported app and check the two Ask Marble phrases in compiled App Shortcuts metadata. Follow [preview validation](SiriAIPreview/README.md) separately. Compiled metadata and direct intent calls do not establish spoken recognition.
+
+1. Log a squat single and a heavier five-rep set. Ask “What is my one rep best on squat in Marble?” Verify the single, date, unit and exact source. Without a single, expect a missing result. Ask separately for an estimate.
+2. Put four sets of one exercise on one date and three sets of another on three dates last month. Include current-month rows and a tie. Verify “What was my most repeated exercise last month in Marble?” by sets, change the metric to days, then compare with a rolling 30 days.
+3. Try “Ask Marble about my training”, disambiguate two bench variations, and repeat from the text field. Verify no set, session, timer or plan changes. Check authentication on a locked test device. Test custom names, per-hand weight, bodyweight reps, sprint tenths and empty history.
+4. Review a one-exercise export from Ask Marble and an all-exercise export from Data & Backups. Check dates, name escaping, the excluded count, and absence of notes and IDs. Cancel the alert and verify the clipboard stays unchanged. With synthetic data only, test paste before and after two minutes, file attachment, oversized exports and canceling the Shortcuts confirmation. Verify a rerun reflects a newly logged set.
+5. Physical automation requires the isolated validation app. Check spoken routing, Shortcuts, the ChatGPT extension and actual client handoff on compatible devices before claiming acceptance. Do not use a personal journal or send private records during QA.
+
 ## Design and workflow acceptance · build 110
 
 1. Start a workout and log two sets. Tap a logged set: it must open for editing and add nothing. Tap **Repeat**, check the new set and rest countdown, then **Undo**. Scroll a long workout and confirm the countdown stays visible.

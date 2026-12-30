@@ -104,6 +104,25 @@ final class TrainingQuestionTests: MarbleTestCase {
         XCTAssertFalse(reader.context.hasChanges)
     }
 
+    func testExerciseContextAndExplicitLoads() async throws {
+        let row = add(squat, days: 1, reps: 4, weight: 92.5, unit: .kg)
+        add(squat, days: 2, reps: 9, weight: 92.5, unit: .lb)
+        try reader.context.save()
+        let same = try await ask("How many reps did I squat at 92.5 kilograms?")
+        XCTAssertEqual(same.setID, row.id.uuidString)
+        let prior = try await ask("When did I last squat?")
+        XCTAssertEqual(prior.setID, row.id.uuidString)
+        let group = try await ask("When did I last train legs?")
+        XCTAssertEqual(group.date, row.performedAt)
+        let totals = try await ask("How often did I do squats last 7 days?")
+        XCTAssertEqual(totals.totalReps, 13)
+        let comparison = try await ask("Compare my volume for squats last seven days")
+        XCTAssertEqual(comparison.exercise, "Squat")
+        XCTAssertEqual(comparison.sets, 2)
+        XCTAssertThrowsError(try TrainingQuestionRequest.parse("How many reps did I squat at 92.5?"))
+        XCTAssertFalse(reader.context.hasChanges)
+    }
+
     func testRankingTiesCategoryAndTimedEntries() async throws {
         let timer = lift("Plank", category: .core, metrics: .durationOnlyRequired)
         add(timer, days: 1, reps: nil).durationSeconds = 60
@@ -174,6 +193,34 @@ final class TrainingQuestionTests: MarbleTestCase {
         XCTAssertThrowsError(try WorkoutAnalysis.make(reader: reader, period: .lastMonth, exerciseID: squat.id))
         XCTAssertThrowsError(try WorkoutAnalysis.make(reader: reader, period: .today, exerciseID: UUID()))
         XCTAssertFalse(reader.context.hasChanges)
+    }
+
+    func testLastMonthUsesLocalMidnightsAcrossDaylightSaving() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Los_Angeles"))
+        let formatter = ISO8601DateFormatter()
+        let anchor = try XCTUnwrap(formatter.date(from: "2026-04-01T07:00:00Z"))
+        let period = try TrainingPeriod.lastMonth.window(now: anchor, calendar: calendar)
+        XCTAssertEqual(formatter.string(from: period.lowerBound), "2026-03-01T08:00:00Z")
+        XCTAssertEqual(period.upperBound, anchor)
+        add(squat, days: 0, weight: 175).performedAt = period.lowerBound
+        add(squat, days: 0, weight: 180).performedAt = anchor.addingTimeInterval(-1)
+        add(squat, days: 0, weight: 195).performedAt = anchor
+        try reader.context.save()
+        let local = TrainingReader(context: reader.context, now: anchor, calendar: calendar)
+        let export = try WorkoutAnalysis.make(reader: local, period: .lastMonth)
+        XCTAssertEqual(export.sets, 2)
+        XCTAssertEqual(export.dates, "2026-03-01 through 2026-03-31")
+        XCTAssertEqual(try local.ranking(period: .lastMonth).sets, export.sets)
+    }
+
+    func testLargeSnapshotRetainsTheFullCSVWithoutOfferingClipboard() throws {
+        let exercise = lift(String(repeating: "🏋️", count: 64))
+        for _ in 0..<120 { add(exercise, days: 0, weight: 155) }
+        try reader.context.save()
+        let export = try WorkoutAnalysis.make(reader: reader, period: .today)
+        XCTAssertFalse(export.canCopy)
+        XCTAssertEqual(export.csv.components(separatedBy: "\r\n").count, 122)
     }
 
     func testSprintExportKeepsTenthsAndNamesNeverMergeBySpelling() throws {

@@ -4,6 +4,8 @@
   "minimumSDK": "27.3",
   "distribution": ["development", "internal-testflight"],
   "scenarios": [
+    {"name":"logged-squat-single","turns":["What is my one rep best on squat in Marble?","What about last month?","What was my estimated max then?"],"assertions":["Use only weighted logged Squat singles for the first two turns","Use the previous calendar month for both follow-ups","Label the last answer estimated","No log changes or data sharing"]},
+    {"name":"exercise-frequency","turns":["What was my most repeated exercise last month in Marble?","Which one did I do on the most days?","How many reps of squat did I do then?"],"assertions":["Rank by logged sets then by distinct local days","Preserve ties and previous calendar month","Get Training Totals for Squat","No workout mutations"]},
     {"name":"strength-and-correction","turns":["Start my workout in Marble","Log bench press 185 pounds for 5","Make that 190 pounds","Same again","Finish my workout"],"assertions":["One active session","Correction targets returned set identity","Two sets, each 190 lb and 5 reps","No duplicate sessions or sets","Finish ends rest"]},
     {"name":"dumbbell-input","turns":["Log dumbbell press with the 40 pound dumbbells for 8 reps in Marble"],"assertions":["Input 40 per dumbbell","Pair storage converts once","Confirmation uses input weight"]},
     {"name":"precise-sprint","turns":["Log a 50 meter sprint in 7.4 seconds in Marble"],"assertions":["Distance 50 meters","Duration 74 tenths","Typed returned duration 7.4"]},

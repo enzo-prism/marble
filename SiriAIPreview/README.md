@@ -1,6 +1,6 @@
 # Siri AI developer preview
 
-Updated December 29, 2026. Marble's public
+Updated December 30, 2026. Marble's public
 configuration builds with stable Xcode 27.0 and deploys to iOS 26. Preview custom
 tools require Xcode/iOS 27.3 and supported Apple Intelligence hardware.
 
@@ -35,7 +35,11 @@ weekly goal. Select a different question from the heading. The reader uses
 the journal directly, including standalone and imported sets, and returns
 a structured Training Answer. No new HealthKit or remote service is needed.
 
-“Check my rep record in Marble” is the tenth built-in shortcut. One variable
+Ask Marble is the tenth built-in shortcut. Try “What is my one rep best on squat in Marble?” or “What was my most repeated exercise last month in Marble?” Include the app name. For other questions, say “Ask Marble about my training” and answer the prompt, type in Ask Marble, or use the question menu. The English question parser supports a finite set of patterns. Try “best squat for five reps”, “estimated max for squat”, “last time on bench press”, “how often did I squat last month?” or “top five exercises this year”. Each request starts fresh. Conversational follow-ups are a separate preview test.
+
+Rank Exercises defaults to logged sets. Other metrics count distinct local training days, sum reps or sum weighted volume. Last month is the prior calendar month. Last 30 days includes today. A tie has no single winner. Get Training Totals scopes these metrics to one exercise, one category or the whole journal. Both actions use the same reader as Progress. For analysis outside Marble, see [ChatGPT setup](../INTEGRATIONS.md#analyze-with-chatgpt).
+
+One variable
 per phrase lets people supply an exercise or a count and answer a follow-up.
 For a favorite, “What is my five rep bench press record in Marble?” uses one
 combined preset. Up to eight distinct favorite lifts get six presets each.

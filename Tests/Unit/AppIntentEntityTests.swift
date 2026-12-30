@@ -78,6 +78,17 @@ final class AppIntentEntityTests: MarbleTestCase {
         )
     }
 
+    func testSquatIsSuggestedEvenBeforeTheFirstWorkout() async throws {
+        let context = makeIntentContext()
+        for index in 0..<40 {
+            makeExercise(name: "Exercise \(index)", category: .other, in: context)
+        }
+        makeExercise(name: "Squat", category: .legs, in: context)
+        try context.save()
+        let suggestions = try await ExerciseQuery().suggestedEntities()
+        XCTAssertTrue(suggestions.contains { $0.name == "Squat" })
+    }
+
     func testSuggestedEntitiesIsCappedAtSuggestionLimit() async throws {
         let context = makeIntentContext()
         for index in 0..<(ExerciseQuery.suggestionLimit + 5) {

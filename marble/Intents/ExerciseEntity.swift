@@ -214,8 +214,9 @@ extension ExerciseEntity {
 /// the background, and that helper is the one place that knows whether to reuse the
 /// app's live container or build the in-memory test one.
 nonisolated struct ExerciseQuery: EntityStringQuery {
-    /// Siri reads suggestions aloud, so the list has to stay short enough to hear.
-    static let suggestionLimit = 12
+    /// Cover the seeded library (including Squat on a new install) while keeping
+    /// the five exercise phrase templates within the App Shortcuts phrase budget.
+    static let suggestionLimit = 64
 
     init() {}
 
