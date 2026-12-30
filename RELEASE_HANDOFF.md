@@ -1,5 +1,13 @@
 # Marble Release Handoff
 
+## Training quotes · 2.10 (115) · December 29, 2026
+
+[Build 115 in TestFlight](https://appstoreconnect.apple.com/apps/6757725234/testflight/ios/9b976e38-b535-43ca-9820-dd2c2a385ac7) is valid and in internal testing with test group A. The en-US notes match the repository. Strict validation found no errors, warnings or blockers. The release archive came from [main at e4dd4ac](https://github.com/enzo-prism/marble/commit/e4dd4acfe63f8790a9bb91680ec5a7233be86305). The exported IPA SHA-256 is `7596e51a83a29467c3fd45691bc356468f64c0153b4cf59a8a884a81188bee16`. All four signatures and versions passed verification, as did authentication for the private workout actions.
+
+Progress and Daily Highlights share 50 new [training quotes](ATHLETE_QUOTES.md#training-quotes--build-115) from 29 people. Four previous quotes were removed. All 50 new IDs are present in the signed app. Even in Bold Text at 18 points, all 50 fit the 288-point overview. Snapshots use the first fitting quote to avoid changing the selected line whenever the catalog grows. The app still shuffles on launch and rotates every 12 seconds.
+
+On iOS 27.2, 1,160 unit tests passed and 10 were skipped. Three Progress snapshot cases passed on iPhone 17 with Xcode 27.0 and 27.3. Seven focused UI and accessibility checks passed. On an additional iPhone 17e simulator, the same 16 snapshot variants differed from the reference images on builds 114 and 115. The overview accessibility audit, empty state and tap/swipe tests all passed there. The reference images were left unchanged. Physical device checks remain pending. This internal build leaves the public release unchanged.
+
 ## Today’s PRs on Progress · 2.10 (114) · December 28, 2026
 
 [Build 114 in TestFlight](https://appstoreconnect.apple.com/apps/6757725234/testflight/ios/706619d2-c090-48d1-bc73-a2b9f42e36c2) is valid and in internal testing with test group A. The en-US notes match the repository. Strict validation reported zero errors and warnings. The signed archive came from [commit 64c9247](https://github.com/enzo-prism/marble/commit/64c9247dfc06afff5721ff49bec5373aa8ba0606) on main. The IPA SHA-256 is `dc0b0077b357bc4808407fa50bd8b75e149517d2c5e30b27477412298aba220e`. The iPhone app, Watch app, widget and Share extension passed signature and version checks. The exported private workout actions passed authentication checks.
