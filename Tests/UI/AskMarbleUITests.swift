@@ -96,12 +96,16 @@ final class AskMarbleUITests: MarbleUITestCase {
         waitFor(app.staticTexts["Copy workout data?"])
         app.buttons["Cancel"].firstMatch.tap()
         waitForIdentifier("Analysis.Review").tap()
-        waitForIdentifier("Analysis.Preview")
-        XCTAssertFalse(app.staticTexts["Felt strong"].exists)
-        XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Bench Press'")).firstMatch.exists)
+        // Progress can remain in the accessibility tree underneath the sheet.
+        let preview = app.collectionViews["Analysis.Preview"]
+        waitFor(preview, timeout: 10)
+        let visibleText = preview.descendants(matching: .any)
+        let name = visibleText.matching(NSPredicate(format: "label CONTAINS 'Bench Press' OR value == 'Bench Press'")).firstMatch
+        XCTAssertFalse(visibleText.matching(NSPredicate(format: "label CONTAINS 'Felt strong'")).firstMatch.exists)
+        XCTAssertFalse(name.exists)
         takeScreenshot("AskMarble-Preview")
         waitForIdentifier("Analysis.Key").tap()
-        waitFor(app.staticTexts["Bench Press"].firstMatch, timeout: 6)
+        waitFor(name, timeout: 6)
     }
 
     func testEmptyHistoryAndWeeklyGoal() {
