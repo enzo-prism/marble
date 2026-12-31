@@ -1,5 +1,17 @@
 # Marble Release Handoff
 
+## Training follow-ups · 2.10 (118) · December 31, 2026
+
+[Build 118 in TestFlight](https://appstoreconnect.apple.com/apps/6757725234/testflight/ios/9de11e64-427b-467b-8899-1baafae2f040) is valid and in internal testing with test group A. Apple reported no other groups. The en-US notes matched the repository. Strict validation returned zero errors, warnings or blockers. No external beta or App Store submission was made.
+
+The Xcode 27.0 archive used [63114ba](https://github.com/enzo-prism/marble/commit/63114ba293fd9467fd5544cdfe91d9953dae6eb4). The exported IPA SHA-256 is `11004af1909f546bf006edfca7f43698833dbf1c87d9747b90a0a21db8d8bbb6`. The four bundle signatures and versions, private action authentication and 19 Ask Marble phrase templates were verified in the IPA. The test setup action and preview skills were absent. [ef557e8](https://github.com/enzo-prism/marble/commit/ef557e82bdbfe12d929a544adaf6f96ae6c233aa) scopes the privacy assertion to the review sheet because the underlying Progress view remains in the accessibility tree. It changes no app code.
+
+[Ask Marble](SiriAIPreview/README.md#ask-marble) can refine a typed question, rank by category and metric, and count completed workouts separately from days with sets. The [ChatGPT review](INTEGRATIONS.md#analyze-with-chatgpt) preserves relevant filters and offers weekly totals and local exercise keys. No ongoing access is granted.
+
+Using Xcode 27.3 and iOS 27.2 simulators, 1,191 unit tests passed and 10 skipped. All ten Progress snapshot tests, six focused UI and accessibility checks, and four release metadata checks passed. The four installed-app tests passed after registration on a fresh simulator and again after installing the 118 validation app over 117. Earlier attempts saw stale or missing system metadata. See [registration diagnostics](TESTING.md#installed-app-registration-on-ios-272-simulators). The validation build uses isolated fixtures, separate from the signed IPA.
+
+The developer preview compiled with 25 tools. Integration Advisor still flags parameter counts for Log Set and Correct Logged Set and the stored Bar case. Physical Siri recognition, system-level conversational follow-ups, ChatGPT paste or attachment and the Extension Model remain unverified. No private journal was used.
+
 ## Ask Marble · 2.10 (117) · December 30, 2026
 
 [Build 117 in TestFlight](https://appstoreconnect.apple.com/apps/6757725234/testflight/ios/b5d61c14-c477-4bd7-8dcd-ed03a48f74c2) is valid and in internal testing with test group A. The en-US notes match the repository. Strict TestFlight validation found zero errors, warnings or blockers. The signed archive used Xcode 27.0 and [main at e97deed](https://github.com/enzo-prism/marble/commit/e97deed49c02f67c8cf47ba6356b3f66dad6ed2d). The IPA SHA-256 is `7c5163f3ccca39d802dde6396aeeb3cb2bf117fb998bca86fd48eaf104dba8f2`. The four signatures, versions, private action authentication, both requested Siri phrases and absence of preview skills and test fixtures were verified in the exported app.

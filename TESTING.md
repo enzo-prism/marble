@@ -10,6 +10,20 @@ Repeat the build 117 checks below with synthetic records only. Also verify these
 4. Open Review analysis from a record, then from a category ranking. Check the editor filters and confirm nothing is copied. A deleted source must fail. Check the default 30 days for all-time results.
 5. Compare Individual sets with Weekly totals over a period with an empty week and a partial final week. Hide names and check the local key against the CSV. Check the precise time of a measured sprint, paired weights, exclusions, copy cancellation and the prompt for each focus.
 
+### Installed-app registration on iOS 27.2 simulators
+
+The App Intents testing service can briefly report that the validation bundle is absent (metadata error 400) or that a newly added intent is missing (401). Treat either as a failed check. Never retry a logging action in isolation. Check the installed metadata, then repeat the entire isolated suite with empty fixtures once the simulator has indexed the app.
+
+```sh
+app=$(xcrun simctl get_app_container "$MARBLE_SIMULATOR_ID" Prism.marble.validation app)
+plutil -extract CFBundleVersion raw "$app/Info.plist"
+ruby scripts/verify_intent_authentication.rb "$app"
+xcrun simctl spawn "$MARBLE_SIMULATOR_ID" log show --last 5m --style compact \
+  --predicate 'process == "linkd" AND eventMessage CONTAINS "Prism.marble.validation"'
+```
+
+On a new test simulator, open Shortcuts and confirm that the app has been indexed. For upgrade coverage, install the previous validation app, launch it and verify registration. Install the new build over it with the same validation identifier. Launch it and verify that iOS updated the phrases before rerunning the four tests below. A passing simulator run does not establish physical Siri recognition.
+
 ## Ask Marble acceptance · build 117
 
 Use synthetic workouts only. Run TrainingReaderTests, TrainingQuestionTests, AppIntentEntityTests, AskMarbleUITests and AccessibilityAuditUITests/testAskMarbleAccessibility. Run the authentication verifier against the exported app and check the two Ask Marble phrases in compiled App Shortcuts metadata. Follow [preview validation](SiriAIPreview/README.md) separately. Compiled metadata and direct intent calls do not establish spoken recognition.
