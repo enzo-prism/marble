@@ -173,12 +173,18 @@ final class JournalFlowUITests: MarbleUITestCase {
             clearAndType(weightField, text: "185")
             dismissKeyboardIfPresent()
 
-            setReps(5)
-
-            let saveButton = revealAddSetSaveButton()
-            forceTap(saveButton)
+            let reps = revealAddSetTextInput("AddSet.Reps")
+            clearAndType(reps, text: "5")
+            XCTAssertEqual(reps.value as? String, "5")
+            // The numeric keyboard can cover the footer even after XCTest
+            // reports a successful Done tap. Log via its visible toolbar.
+            let logButton = app.buttons["Keyboard.LogSet"]
+            waitFor(logButton, timeout: 6)
+            XCTAssertTrue(logButton.isHittable)
+            logButton.tap()
             let logSetNav = app.navigationBars["Log Set"]
-            _ = waitForIdentifier("AddSet.Logged")
+            let receipt = waitForIdentifier("AddSet.Logged")
+            XCTAssertTrue(receipt.label.contains("185 lb × 5"), receipt.label)
             dismissSheet()
             waitForDisappearance(logSetNav, timeout: 6)
             _ = waitForIdentifier("Journal.List", timeout: 8)

@@ -10,6 +10,10 @@ The Xcode 27.0 archive used [63114ba](https://github.com/enzo-prism/marble/commi
 
 Using Xcode 27.3 and iOS 27.2 simulators, 1,191 unit tests passed and 10 skipped. All ten Progress snapshot tests, six focused UI and accessibility checks, and four release metadata checks passed. The four installed-app tests passed after registration on a fresh simulator and again after installing the 118 validation app over 117. Earlier attempts saw stale or missing system metadata. See [registration diagnostics](TESTING.md#installed-app-registration-on-ios-272-simulators). The validation build uses isolated fixtures, separate from the signed IPA.
 
+The broad accessibility suite passed 17 checks and skipped two unsupported Dynamic Type audits. Two broader UI checks needed test changes. The Journal test tapped a number key through a covered footer. The corrected test uses the keyboard action and checks the exact receipt. The rest test now logs a prior set before repeating it. Both tests and the companion timer check passed together on rerun.
+
+**Open issue outside Ask Marble.** On 117 and 118, when the latest entry is future-dated, Log Again creates a set at the current time and starts rest. The future entry stays first and the card does not show Undo for the newly logged set. Reproduce with the populated fixture before its 6:40 p.m. entry and the live clock. Confirm the saved set before repeating. The revised rest test covers chronological logging only. No product change was made for the future-date case.
+
 The developer preview compiled with 25 tools. Integration Advisor still flags parameter counts for Log Set and Correct Logged Set and the stored Bar case. Physical Siri recognition, system-level conversational follow-ups, ChatGPT paste or attachment and the Extension Model remain unverified. No private journal was used.
 
 ## Ask Marble · 2.10 (117) · December 30, 2026

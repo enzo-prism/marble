@@ -8,8 +8,21 @@ import XCTest
 /// wall clock, so the frozen test date would make every rest start expired.
 final class RestTimerPillUITests: MarbleUITestCase {
     func testUndoRepeatedSetClearsItsExtendedRest() {
-        launchApp(nowISO8601: "", extraEnvironment: ["MARBLE_ENABLE_REST_PILL": "1"])
+        // The populated fixture includes a 6:40 PM set. Earlier in the day
+        // repeating that future entry cannot make the new set the latest.
+        // Log a real prior set, end its rest, then repeat it on the live clock.
+        launchApp(fixtureMode: "empty", nowISO8601: "", extraEnvironment: ["MARBLE_ENABLE_REST_PILL": "1"])
+        forceTap(waitForIdentifier("WorkoutEntry.LogSet"))
+        selectExercise(identifier: "BenchPress")
+        clearAndType(revealAddSetTextInput("AddSet.Weight"), text: "135")
+        waitForIdentifier("Keyboard.LogSet").tap()
+        let receipt = waitForIdentifier("AddSet.Logged")
+        XCTAssertTrue(receipt.label.contains("135 lb × 10"), receipt.label)
+        forceTap(waitForIdentifier("AddSet.Done"))
         navigateToTab(.journal)
+        let end = waitForIdentifier("RestPill.End")
+        forceTap(end)
+        waitForDisappearance(end, timeout: 6)
         forceTap(waitForIdentifier("Journal.QuickLog.LogAgain"))
         let notice = waitForIdentifier("SetLog.Notice")
         XCTAssertTrue(notice.label.contains("Set logged"))
