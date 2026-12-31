@@ -23,6 +23,7 @@ struct ContentView: View {
     private struct SystemDestination: Identifiable {
         let id: UUID
         let kind: String
+        var analysis: TrainingRoute.Analysis?
     }
     @Namespace private var logSetZoom
 
@@ -126,12 +127,16 @@ struct ContentView: View {
         .onReceive(NotificationCenter.default.publisher(for: .marbleOpenTextImport)) { _ in
             tabSelection.selected = .addWorkout
         }
-        .onChange(of: TrainingSetRoute.shared.requested, initial: true) { _, requested in
-            guard let id = requested, TrainingSetRoute.shared.requested == id else { return }
-            TrainingSetRoute.shared.requested = nil
+        .onChange(of: TrainingRoute.shared.requested, initial: true) { _, requested in
+            guard let requested, TrainingRoute.shared.requested == requested else { return }
+            TrainingRoute.shared.requested = nil
             showingActiveWorkout = false
             quickLog.isPresentingAddSet = false
-            systemDestination = SystemDestination(id: id, kind: "set")
+            switch requested {
+            case .set(let id): systemDestination = SystemDestination(id: id, kind: "set")
+            case .analysis(let filters):
+                systemDestination = SystemDestination(id: UUID(), kind: "analysis", analysis: filters)
+            }
         }
         .onOpenURL { url in
             // Widget deep links (`marble://trends`, `marble://quicklog`).
@@ -217,7 +222,18 @@ struct ContentView: View {
         }
         .sheet(item: $systemDestination) { destination in
             Group {
-                if destination.kind == "set" {
+                if let analysis = destination.analysis {
+                    NavigationStack {
+                        WorkoutAnalysisView(period: analysis.period, exerciseID: analysis.exerciseID,
+                                            category: analysis.category, focus: analysis.focus)
+                            .toolbar {
+                                ToolbarItem(placement: .confirmationAction) {
+                                    Button("Done") { systemDestination = nil }
+                                        .accessibilityIdentifier("Analysis.Done")
+                                }
+                            }
+                    }
+                } else if destination.kind == "set" {
                     NavigationStack {
                         TrainingSetView(id: destination.id)
                             .toolbar {

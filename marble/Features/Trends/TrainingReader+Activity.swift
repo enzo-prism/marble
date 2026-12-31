@@ -3,7 +3,7 @@ import SwiftData
 
 /// One row per exercise ID. A day counts once even with multiple sessions.
 /// Standalone, imported and saved active sets count just as they do in Progress.
-private struct TrainingActivity {
+struct TrainingActivity {
     var sets = 0
     var days = Set<Date>()
     var reps = 0
@@ -37,6 +37,22 @@ private struct TrainingActivity {
 }
 
 extension TrainingReader {
+    /// Same membership and start-date rule as WorkoutHistoryQuery, without pagination.
+    func completedSessions(period: TrainingPeriod) throws -> TrainingAnswer {
+        let window = try period.window(now: now, calendar: calendar)
+        let start = window.lowerBound, end = window.upperBound
+        let sessions = try context.fetch(FetchDescriptor<WorkoutSession>(predicate: #Predicate {
+            $0.endedAt != nil && $0.startedAt >= start && $0.startedAt < end
+        }))
+        let days = Set(sessions.map { calendar.startOfDay(for: $0.startedAt) }).count
+        let answer = TrainingAnswer("Workout history · \(period.label)", count(sessions.count, "completed workout"),
+            "\(count(days, "day")) with completed workouts. Standalone sets and active workouts are excluded.")
+        answer.workouts = sessions.count
+        answer.days = days
+        answer.period = period
+        return answer
+    }
+
     private func volumeLabel(_ kilograms: Double) -> String {
         let unit = WeightUnit(rawValue: SharedDefaults.suite.string(forKey: SharedDefaults.Key.preferredWeightUnit) ?? "") ?? .lb
         let value = LifterAnalytics.displayWeight(fromKilograms: kilograms, in: unit)
@@ -111,7 +127,8 @@ extension TrainingReader {
         } else {
             headline = label(winner.key)
             let extra = metric == .days ? count(winner.value.sets, "set") : count(winner.value.days.count, "training day")
-            spoken = "\(scope). \(headline) led with \(scoreText(winner.value)), \(extra)."
+            let joining = metric == .days ? "and" : "across"
+            spoken = "\(scope.capitalized). \(headline) led with \(scoreText(winner.value)) \(joining) \(extra)."
         }
         let visible = ranked.prefix(min(5, max(limit, leaders.count)))
         var lines = visible.map { item in
@@ -128,6 +145,8 @@ extension TrainingReader {
             spoken: limit > 1 ? "\(title). \(lines.joined(separator: ". "))" : spoken)
         answer.period = period
         answer.leaderCount = leaders.count
+        answer.rankingCategory = category
+        answer.rankingMetric = metric
         if leaders.count == 1 {
             answer.exercise = headline
             winner.value.populate(answer)

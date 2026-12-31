@@ -6,13 +6,13 @@ import SwiftUI
 private enum TrainingQuestion: String, CaseIterable {
     case record = "Rep record", last = "Last time", trend = "Strength trend", best = "Heaviest set"
     case most = "Most reps", load = "Reps at a weight", estimate = "Estimated max", usual = "Usual range"
-    case rank = "Top exercises", totals = "Training totals"
+    case rank = "Top exercises", totals = "Training totals", sessions = "Completed workouts"
     case sprint = "Fastest sprint", category = "Last trained", weekly = "Weekly goal"
     case compare = "Compare periods", monthly = "Monthly summary", next = "Next set"
 
     var requiresExercise: Bool {
         switch self {
-        case .category, .weekly, .compare, .monthly, .next, .rank, .totals: false
+        case .category, .weekly, .compare, .monthly, .next, .rank, .totals, .sessions: false
         default: true
         }
     }
@@ -28,6 +28,7 @@ private enum TrainingQuestion: String, CaseIterable {
 
     var action: LocalizedStringResource {
         switch self {
+        case .sessions: CompletedWorkoutsIntent.title
         case .rank: RankExercisesIntent.title
         case .totals: TrainingTotalsIntent.title
         case .record: CheckRepRecordIntent.title
@@ -50,6 +51,7 @@ private enum TrainingQuestion: String, CaseIterable {
         case .trend, .estimate, .usual: "chart.line.uptrend.xyaxis"
         case .sprint: "stopwatch"
         case .weekly: "target"
+        case .sessions: "checkmark.circle"
         case .rank: "list.number"
         case .totals: "sum"
         case .compare: "chart.bar.xaxis"
@@ -90,6 +92,7 @@ private struct TrainingSelection: Equatable {
     @MainActor
     func answer(using reader: TrainingReader) throws -> TrainingAnswer? {
         switch question {
+        case .sessions: return try reader.completedSessions(period: period)
         case .rank: return try reader.ranking(period: period, by: ranking, limit: limit, category: group)
         case .totals: return try reader.totals(exerciseID, period: period)
         case .weekly: return try reader.weeklyGoal()
@@ -129,8 +132,15 @@ struct AskMarbleSheet: View {
     @State private var failure: String?
     @State private var words = ""
     @State private var submitted: TrainingQuestionRequest?
+    @State private var refined = false
     @State private var matchedID: UUID?
     @State private var candidates: [Exercise] = []
+    private struct FollowUp {
+        let request: TrainingQuestionRequest
+        let exerciseID: UUID?
+        let title: String
+    }
+    @State private var followUp: FollowUp?
     @State private var search = false
     @State private var prepared = false
     @FocusState private var enteringNumber: Bool
@@ -146,8 +156,34 @@ struct AskMarbleSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: MarbleSpacing.m) {
-                    textQuestion
-                    if submitted == nil && words.isEmpty {
+                    if let followUp {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Following up on").font(.caption)
+                            Text(followUp.title).font(.headline)
+                            Text(followUp.request.followUpHint)
+                                .font(.subheadline).foregroundStyle(Theme.secondaryTextColor(for: scheme))
+                            Button("New question") {
+                                self.followUp = nil
+                                words = ""
+                                submitted = nil
+                                matchedID = nil
+                                refresh()
+                            }.frame(minHeight: 44).accessibilityIdentifier("Ask.Reset")
+                        }
+                    }
+                    if refined && submitted != nil {
+                        HStack {
+                            Text("Updated answer").font(.headline)
+                            Spacer()
+                            Button("New question") {
+                                words = ""
+                                enteringQuestion = true
+                            }.frame(minHeight: 44).accessibilityIdentifier("Ask.NewQuestion")
+                        }
+                    } else {
+                        textQuestion
+                    }
+                    if followUp == nil && submitted == nil && words.isEmpty {
                         questionMenu
                         VStack(spacing: MarbleSpacing.xs) {
                             if selection.question.requiresExercise || selection.question.allowsAll {
@@ -171,16 +207,17 @@ struct AskMarbleSheet: View {
                                 }.accessibilityIdentifier("Ask.Match.\(candidate.id)")
                             }
                         }.trendsCard()
-                    } else if submitted != nil || words.isEmpty || failure != nil {
+                    } else if submitted != nil || (words.isEmpty && followUp == nil) || failure != nil {
                         result
                     }
                     NavigationLink {
-                        WorkoutAnalysisView(period: analysisPeriod, exerciseID: analysisExercise)
+                        WorkoutAnalysisView(period: analysisPeriod, exerciseID: analysisExercise,
+                                            category: analysisCategory, focus: analysisFocus)
                     } label: {
                         Label("Analyze with ChatGPT", systemImage: "chart.xyaxis.line")
                             .font(.body.weight(.medium)).frame(maxWidth: .infinity, minHeight: 48)
                     }.accessibilityIdentifier("Ask.Analysis")
-                    .disabled(!words.isEmpty && (submitted == nil || !candidates.isEmpty || failure != nil))
+                    .disabled((!words.isEmpty || followUp != nil) && (submitted == nil || !candidates.isEmpty || failure != nil))
                     shortcutGuide
                 }
                 .frame(maxWidth: MarbleLayout.dashboardMaxWidth)
@@ -236,6 +273,15 @@ struct AskMarbleSheet: View {
                 }
                 refresh()
             }
+            .onChange(of: words) {
+                refined = false
+                submitted = nil
+                candidates = []
+                matchedID = nil
+                failure = nil
+                answer = nil
+                if words.isEmpty { refresh() }
+            }
             .onChange(of: selection) { _, _ in refresh() }
             .onChange(of: scenePhase) { _, phase in if phase == .active { refresh() } }
             .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave, object: context)) { _ in refresh() }
@@ -261,23 +307,33 @@ struct AskMarbleSheet: View {
         return selection.question.requiresExercise || selection.question.allowsAll ? selection.exerciseID : nil
     }
 
+    private var analysisCategory: ExerciseCategory? {
+        if let submitted { return submitted.analysisCategory }
+        if selection.question == .category { return selection.category }
+        return selection.question == .rank ? selection.group : nil
+    }
+
+    private var analysisFocus: AnalysisFocus {
+        if let submitted { return submitted.analysisFocus }
+        switch selection.question {
+        case .record, .trend, .estimate, .best, .load: return .strength
+        case .rank: return selection.ranking == .volume ? .volume : .frequency
+        case .compare: return .volume
+        case .sprint: return .endurance
+        case .weekly, .category, .sessions: return .frequency
+        default: return .overview
+        }
+    }
+
     private var textQuestion: some View {
         HStack(spacing: MarbleSpacing.xs) {
-            TextField("Ask about your training", text: $words, axis: .vertical)
+            TextField(followUp == nil ? "Ask about your training" : "Ask a follow-up", text: $words, axis: .vertical)
                 .lineLimit(1...3)
                 .focused($enteringQuestion)
                 .submitLabel(.search)
                 .onSubmit(ask)
                 .autocorrectionDisabled()
                 .accessibilityIdentifier("Ask.Text")
-                .onChange(of: words) {
-                    submitted = nil
-                    candidates = []
-                    matchedID = nil
-                    failure = nil
-                    answer = nil
-                    if words.isEmpty { refresh() }
-                }
             if !words.isEmpty {
                 Button { enteringQuestion = false; words = "" } label: {
                     Image(systemName: "xmark.circle.fill").frame(width: 44, height: 44)
@@ -294,9 +350,70 @@ struct AskMarbleSheet: View {
         .background(Theme.chipFillColor(for: scheme), in: RoundedRectangle(cornerRadius: 16))
     }
 
+    @ViewBuilder private func refinements(for request: TrainingQuestionRequest) -> some View {
+        if request.supportsPeriod || request.name != nil {
+            let layout = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
+            layout {
+                if request.supportsPeriod {
+                    Menu("Change period") {
+                        ForEach(TrainingPeriod.allCases.filter { period in
+                            if case .monthly = request.kind { return [.month, .lastMonth].contains(period) }
+                            if case .compare = request.kind { return period != .all }
+                            return true
+                        }, id: \.self) { period in
+                            Button(period.label) { refine(period.label) }
+                                .accessibilityIdentifier("Ask.PeriodOption.\(period.rawValue)")
+                        }
+                    }.frame(minHeight: 44).accessibilityIdentifier("Ask.ChangePeriod")
+                }
+                if !typeSize.isAccessibilitySize { Spacer() }
+                Menu("Follow up") {
+                    if case .ranking = request.kind {
+                        ForEach(["By sets", "By days", "By reps", "By volume", "Top five"], id: \.self) { phrase in
+                            Button(phrase) { refine(phrase) }
+                                .accessibilityIdentifier("Ask.Refine.\(phrase)")
+                        }
+                    } else if request.name != nil {
+                        if case .record = request.kind {
+                            Button("First achieved") { refine("First achieved") }
+                                .accessibilityIdentifier("Ask.Refine.First")
+                        }
+                        ForEach(["Logged single", "Five reps", "Estimated max", "Training totals"], id: \.self) { phrase in
+                            Button(phrase) { refine(phrase) }
+                                .accessibilityIdentifier("Ask.Refine.\(phrase)")
+                        }
+                    }
+                    Button("Type a follow-up") {
+                        followUp = FollowUp(request: request, exerciseID: matchedID, title: answer?.title ?? words)
+                        words = ""
+                        enteringQuestion = true
+                    }.accessibilityIdentifier("Ask.Refine.Type")
+                }.frame(minHeight: 44).accessibilityIdentifier("Ask.FollowUp")
+            }.font(.subheadline.weight(.semibold))
+        }
+    }
+
+    private func refine(_ phrase: String) {
+        guard let submitted else { return }
+        do {
+            self.submitted = try submitted.followUp(phrase)
+            refined = true
+            refresh()
+        } catch { failed(error) }
+    }
+
     private func ask() {
         enteringQuestion = false
         do {
+            if let followUp {
+                submitted = try followUp.request.followUp(words)
+                matchedID = followUp.exerciseID
+                self.followUp = nil
+                refined = true
+                refresh()
+                return
+            }
             let request = try TrainingQuestionRequest.parse(words)
             let matches = try request.candidates(in: TrainingReader(context: context))
             submitted = request
@@ -454,6 +571,7 @@ struct AskMarbleSheet: View {
         VStack(alignment: .leading, spacing: MarbleSpacing.s) {
             if let answer {
                 TrainingAnswerLabel(answer: answer)
+                if let submitted { refinements(for: submitted) }
                 if let raw = answer.setID, let id = UUID(uuidString: raw) {
                     NavigationLink {
                         TrainingSetView(id: id)
@@ -470,12 +588,48 @@ struct AskMarbleSheet: View {
         .trendsCard()
     }
 
+    /// Show a real registered phrase for this kind of answer. More complex
+    /// questions go through the guided shortcut, which accepts a full sentence.
+    private var siriExample: String? {
+        let frequency = "Siri, what was my most repeated exercise last month in Marble?"
+        let volume = "Siri, which exercise had the most volume last month in Marble?"
+        let sessions = "Siri, how many workouts did I finish last month in Marble?"
+        let days = "Siri, how many days did I train this month in Marble?"
+        let estimate = "Siri, what is my estimated max on squat in Marble?"
+        let last = "Siri, when did I last squat in Marble?"
+        if let submitted {
+            switch submitted.kind {
+            case .ranking(.volume, _): return volume
+            case .ranking: return frequency
+            case .sessions: return sessions
+            case .totals: return days
+            case .best(.estimatedMax): return estimate
+            case .last: return last
+            case .record: return "Siri, what is my one rep best on squat in Marble?"
+            default: return nil
+            }
+        }
+        if !words.isEmpty || followUp != nil { return nil }
+        switch selection.question {
+        case .sessions: return sessions
+        case .rank: return selection.ranking == .volume ? volume : frequency
+        case .totals: return days
+        case .estimate: return estimate
+        case .last: return last
+        default: return nil
+        }
+    }
+
     private var shortcutGuide: some View {
         VStack(alignment: .leading, spacing: MarbleSpacing.s) {
             Label("With Siri", systemImage: "waveform").font(TrendsFont.section)
-            if !words.isEmpty || selection.question == .rank {
-                Text("“Siri, what was my most repeated exercise last month in Marble?”")
-                Text("Or say “Ask Marble about my training” and ask for your one rep best on squat.")
+            if let siriExample {
+                Text("“\(siriExample)”")
+                Text("For more questions, say “Ask Marble about my training” and answer the prompt.")
+                    .font(MarbleTypography.rowSubtitle)
+            } else if !words.isEmpty || followUp != nil {
+                Text("“Siri, ask Marble about my training.”")
+                Text("At the prompt, try “Top three exercises by volume last month”.")
                     .font(MarbleTypography.rowSubtitle)
             } else if selection.question == .record {
                 Text("“Siri, check my rep record in Marble.”")
@@ -500,7 +654,7 @@ struct AskMarbleSheet: View {
             let reader = TrainingReader(context: context)
             if let submitted {
                 answer = try submitted.answer(using: reader, exerciseID: matchedID)
-            } else if words.isEmpty {
+            } else if words.isEmpty && followUp == nil {
                 answer = try selection.answer(using: reader)
             } else { return }
             failure = nil

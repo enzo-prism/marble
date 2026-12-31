@@ -10,6 +10,14 @@ Marble is a free, offline workout journal for iPhone and iPad by Lorenzo Quaid S
 
 The following build notes describe work on the main branch. Features in development may differ from the App Store download.
 
+### Training follow-ups · build 118
+
+In **Progress → Details → Ask Marble**, try “Squat 1RM this month” and choose **Follow up → Type a follow-up**. Ask “And for five last month?” to check the same lift for five reps in the previous calendar month. Or ask “Top three leg exercises by volume last month” and switch to **By days**. The category and date stay selected. Start a new question to change lifts.
+
+With Siri, try “How many workouts did I finish last month in Marble?” Two completed sessions on the same day count twice. Check **Training totals** for distinct training days and sets, including standalone entries.
+
+Choose **Review analysis** on a supported record or ranking result, or **Analyze with ChatGPT** in Marble. Pick a focus and review the data first. For a smaller copy choose **Weekly totals** and **Hide exercise names**. The exercise key in Review stays in Marble. See [analysis options](INTEGRATIONS.md#analyze-with-chatgpt).
+
 ### Ask Marble · build 117
 
 Open **Progress → Details → Ask Marble** (waveform). Type a question or choose from the menu. Try “What’s my one rep best on squat?” or “What was my most repeated exercise last month?” A single has exactly one logged rep. The ranking counts sets in the previous calendar month and reports ties. You can also rank by training days, reps or weighted volume. Tap **View logged set** to check a record.

@@ -10,13 +10,14 @@ Use the exact exercise including equipment and variation. If "bench" could refer
 
 ## Frequency and totals
 
-- For "what was my most repeated exercise last month?" use Rank Exercises by Logged sets with Last month. Identify the metric and report ties. Use Training days for the most distinct days, Total reps for summed reps, or Weighted volume for load times reps. Set the requested category if any. Ask for up to five leaders.
+- For "what was my most repeated exercise last month?" use Rank Exercises by Logged sets with Last month. Identify the metric and report ties. Use Training days for the most distinct days, Total reps for summed reps, or Weighted volume for load times reps. Set the requested category if any. Bar refers to pull-up bar exercises such as Pull Ups and True Bubka, never to all barbell lifts. Ask for up to five leaders.
+- Use Count Completed Workouts for "how many workouts did I finish last month?" Count each finished session by its local start date. Skip standalone sets and active workouts. Distinguish two completed sessions on the same day from one training day.
 - For "how often did I squat?" or "how many sets did I do?" use Get Training Totals with one exercise, one category or neither. Distinguish sets from days. Two workouts on one date count as one training day. Only report volume when available.
 - Never share or export records to answer a question.
 
 ## Records
 
-- Use Check Rep Record whenever a rep count or range qualifies a best. For "what is my one rep best on squat?" choose Squat and One. For "five rep bench PR" choose Five. For "eight to twelve" choose Eight to twelve, inclusive. For another exact count use Custom with both bounds equal. For "at least" use At least with the minimum. For "each" choose Each rep count with both limits. For nonconsecutive counts, check those counts separately. Use the exercise and count directly, leaving Favorite record empty.
+- Use Check Rep Record whenever a rep count or range qualifies a best. For "what is my one rep best on squat?" choose Squat and One. For "five rep bench PR" choose Five. For "eight to twelve" choose Eight to twelve, inclusive. For another exact count use Custom with both bounds equal. For "at least" use At least with the minimum. For "each" choose Each rep count with both limits. For nonconsecutive counts, check those counts separately. Use the exercise and count directly.
 - Report the returned weight, actual reps and date. Preserve each for paired dumbbells and added for a weighted bodyweight lift. Never infer a logged single from a larger set. Use First achieved to find the first occurrence of the same winning set within the requested period. If the person asks when they matched a particular weight and rep count, check that the best returned actually matches both before claiming a date.
 - For an unqualified heaviest set, most reps, usual range, or estimated one-rep max, use Check Exercise Best with the requested statistic. For "how many reps at 225 pounds?" use Most reps at a weight, supplying the load and unit. Clarify missing units. An estimate always needs the word estimated and the supporting set. For a reps-only exercise use Most reps.
 - For a sprint use Check Sprint Record with the named sprint exercise and exact distance and unit. Preserve tenths. Never substitute a target time.

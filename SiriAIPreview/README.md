@@ -1,6 +1,6 @@
 # Siri AI developer preview
 
-Updated December 30, 2026. Marble's public
+Updated December 31, 2026. Marble's public
 configuration builds with stable Xcode 27.0 and deploys to iOS 26. Preview custom
 tools require Xcode/iOS 27.3 and supported Apple Intelligence hardware.
 
@@ -35,7 +35,13 @@ weekly goal. Select a different question from the heading. The reader uses
 the journal directly, including standalone and imported sets, and returns
 a structured Training Answer. No new HealthKit or remote service is needed.
 
-Ask Marble is the tenth built-in shortcut. Try “What is my one rep best on squat in Marble?” or “What was my most repeated exercise last month in Marble?” Include the app name. For other questions, say “Ask Marble about my training” and answer the prompt, type in Ask Marble, or use the question menu. The English question parser supports a finite set of patterns. Try “best squat for five reps”, “estimated max for squat”, “last time on bench press”, “how often did I squat last month?” or “top five exercises this year”. Each request starts fresh. Conversational follow-ups are a separate preview test.
+Ask Marble is the tenth built-in shortcut. Try “What is my one rep best on squat in Marble?” or “What was my most repeated exercise last month in Marble?” Include the app name. For other questions, say “Ask Marble about my training” and answer the prompt, type in Ask Marble, or use the question menu. The English question parser supports a finite set of patterns. Try “best squat for five reps”, “estimated max for squat”, “last time on bench press”, “how often did I squat last month?” or “top five exercises this year”. Each independent Siri invocation starts fresh. System conversational follow-ups are a separate preview test.
+
+**In-app follow-ups.** After typing a supported question, use Change period or Follow up. Try “Squat 1RM” → “And for five last month?” → “First achieved”. Try “Top three leg lifts by volume last month” → “By days”. The current answer retains the matched lift ID or ranking scope. A new question or dismissal ends the context.
+
+**Additional App Shortcut phrases** include “When did I last squat in Marble?”, “What is my estimated max on squat in Marble?”, “Which exercise had the most volume last month in Marble?” and “How many workouts did I finish last month in Marble?”. Count Completed Workouts uses the finished session’s local start date and counts multiple sessions on a single day. Standalone sets and active workouts contribute to training totals only.
+
+**Result actions.** [Interactive snippets](https://developer.apple.com/documentation/AppIntents/displaying-static-and-interactive-snippets) can show View logged set and Review analysis for a source set, or Review analysis for a ranking. Opening the authenticated editor sends nothing. A missing source set must fail without expanding the selection.
 
 Rank Exercises defaults to logged sets. Other metrics count distinct local training days, sum reps or sum weighted volume. Last month is the prior calendar month. Last 30 days includes today. A tie has no single winner. Get Training Totals scopes these metrics to one exercise, one category or the whole journal. Both actions use the same reader as Progress. For analysis outside Marble, see [ChatGPT setup](../INTEGRATIONS.md#analyze-with-chatgpt).
 

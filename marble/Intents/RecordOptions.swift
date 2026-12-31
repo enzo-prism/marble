@@ -134,7 +134,7 @@ extension ExerciseCategory: AppEnum {
     nonisolated static var caseDisplayRepresentations: [Self: DisplayRepresentation] {
         [.chest: "Chest", .back: "Back", .shoulders: "Shoulders", .biceps: "Biceps", .triceps: "Triceps",
          .core: "Core", .quads: "Quads", .hamstrings: "Hamstrings", .calves: "Calves", .legs: "Legs",
-         .run: "Run", .power: "Power", .bar: "Bar", .recover: "Recover", .other: "Other"]
+         .run: "Run", .power: "Power", .bar: "Pull-up bar exercises", .recover: "Recover", .other: "Other"]
     }
 }
 

@@ -215,7 +215,7 @@ extension ExerciseEntity {
 /// app's live container or build the in-memory test one.
 nonisolated struct ExerciseQuery: EntityStringQuery {
     /// Cover the seeded library (including Squat on a new install) while keeping
-    /// the five exercise phrase templates within the App Shortcuts phrase budget.
+    /// the exercise phrase templates within the App Shortcuts phrase budget.
     static let suggestionLimit = 64
 
     init() {}

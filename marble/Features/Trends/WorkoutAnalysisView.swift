@@ -24,13 +24,20 @@ struct WorkoutAnalysisView: View {
     @Query(sort: \Exercise.name) private var exercises: [Exercise]
     @State private var period: TrainingPeriod = .thirtyDays
     @State private var exerciseID: UUID?
+    @State private var category: ExerciseCategory?
+    @State private var detail: AnalysisDetail = .sets
+    @State private var focus: AnalysisFocus
+    @State private var hideNames = false
     @State private var snapshot: WorkoutAnalysis?
     @State private var message: String?
     @State private var confirmCopy = false
     @State private var exporting = false
     @State private var document: AnalysisFile?
 
-    init(period: TrainingPeriod = .thirtyDays, exerciseID: UUID? = nil) {
+    init(period: TrainingPeriod = .thirtyDays, exerciseID: UUID? = nil,
+         category: ExerciseCategory? = nil, focus: AnalysisFocus = .overview) {
+        _category = State(initialValue: category)
+        _focus = State(initialValue: focus)
         _period = State(initialValue: period)
         _exerciseID = State(initialValue: exerciseID)
     }
@@ -38,17 +45,33 @@ struct WorkoutAnalysisView: View {
     var body: some View {
         List {
             Section {
+                Picker("Focus", selection: $focus) {
+                    ForEach(AnalysisFocus.allCases, id: \.self) { Text($0.label).tag($0) }
+                }.accessibilityIdentifier("Analysis.Focus")
                 Picker("Period", selection: $period) {
                     ForEach(TrainingPeriod.allCases, id: \.self) { Text($0.label).tag($0) }
                 }.accessibilityIdentifier("Analysis.Period")
+                if exerciseID == nil || category != nil {
+                    Picker("Category", selection: $category) {
+                        Text("All categories").tag(nil as ExerciseCategory?)
+                        ForEach(ExerciseCategory.allCases) { Text($0.displayName).tag(Optional($0)) }
+                    }.accessibilityIdentifier("Analysis.Category")
+                }
                 Picker("Exercise", selection: $exerciseID) {
                     Text("All exercises").tag(nil as UUID?)
-                    ForEach(exercises) { Text($0.name).tag(Optional($0.id)) }
+                    ForEach(exercises.filter { category == nil || $0.category == category }) {
+                        Text($0.name).tag(Optional($0.id))
+                    }
                 }.accessibilityIdentifier("Analysis.Exercise")
+                Picker("Detail", selection: $detail) {
+                    ForEach(AnalysisDetail.allCases, id: \.self) { Text($0.label).tag($0) }
+                }.accessibilityIdentifier("Analysis.Detail")
+                Toggle("Hide exercise names", isOn: $hideNames)
+                    .accessibilityIdentifier("Analysis.HideNames")
             } header: {
                 Text("Choose what to include")
             } footer: {
-                Text("Creates a one-time snapshot. Includes exercise names, categories, dates, sets, reps, weights, distances and times. Excludes notes, measurements, supplements, photos and workouts imported from external services.")
+                Text("Notes, body measurements, supplements, photos and external workout imports stay private. This is a one-time copy.")
             }
 
             if let snapshot, let document {
@@ -66,6 +89,9 @@ struct WorkoutAnalysisView: View {
                             }
                         }.padding(.vertical, 4)
                     }.accessibilityIdentifier("Analysis.Review")
+                    Text(snapshot.disclosure)
+                        .font(.footnote).foregroundStyle(Theme.secondaryTextColor(for: scheme))
+                        .accessibilityIdentifier("Analysis.Disclosure")
                     if snapshot.canCopy {
                         Button { confirmCopy = true } label: {
                             Label("Copy and open ChatGPT", systemImage: "doc.on.clipboard")
@@ -82,7 +108,7 @@ struct WorkoutAnalysisView: View {
                 } footer: {
                     Text(snapshot.canCopy
                         ? "Paste into ChatGPT and review before sending. Or save the file and attach it in a chat. OpenAI processes what you send under your ChatGPT settings."
-                        : "For this many sets, save the file and attach it in ChatGPT. OpenAI processes what you send under your ChatGPT settings.")
+                        : "For a smaller copy, try weekly totals. Or save the file and attach it in ChatGPT. OpenAI processes what you send under your ChatGPT settings.")
                 }
                 Section("Suggested question") {
                     Text(snapshot.prompt).font(.subheadline).textSelection(.enabled)
@@ -97,7 +123,7 @@ struct WorkoutAnalysisView: View {
 
             Section("Keep using ChatGPT") {
                 DisclosureGroup("Refresh with Shortcuts") {
-                    Text("In Shortcuts, add Prepare Workout Analysis from Marble. Choose a period and optionally an exercise. Add Use Model, select Extension Model (ChatGPT), insert the previous result and add Show Result. Name the shortcut, then run it from Siri. Marble asks before releasing the data each time. Requires a compatible setup.")
+                    Text("In Shortcuts, add Prepare Workout Analysis from Marble. Choose the period, category, exercise, focus and detail. You can hide exercise names. Add Use Model, select Extension Model (ChatGPT), insert the previous result and add Show Result. Name the shortcut, then run it from Siri. Marble asks before releasing the data each time. Requires a compatible setup.")
                 }.accessibilityIdentifier("Analysis.Shortcuts")
                 DisclosureGroup("Connect through Apple Health") {
                     Text("For workout summaries, turn on Send sessions to Apple Health in Marble Settings. If Health is available in ChatGPT, open Health there and connect Apple Health. Choose the workout permissions you want. Individual set weights and reps stay in Marble. Use a one-time copy for those details.")
@@ -113,6 +139,13 @@ struct WorkoutAnalysisView: View {
         .onAppear { if snapshot == nil { refresh() } }
         .onChange(of: period) { refresh() }
         .onChange(of: exerciseID) { refresh() }
+        .onChange(of: category) {
+            exerciseID = nil
+            refresh()
+        }
+        .onChange(of: detail) { refresh() }
+        .onChange(of: focus) { refresh() }
+        .onChange(of: hideNames) { refresh() }
 
         .fileExporter(isPresented: $exporting, document: document, contentType: .commaSeparatedText,
                       defaultFilename: "Marble-Workouts") { result in
@@ -130,7 +163,7 @@ struct WorkoutAnalysisView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Your selection and question stay on this device’s clipboard for two minutes. ChatGPT opens without your data. Paste and send only if you want to share with OpenAI.")
+            Text("\(snapshot?.disclosure ?? "") Copied locally for two minutes. ChatGPT opens without your data. Paste and send only if you want to share with OpenAI.")
         }
     }
 
@@ -141,7 +174,8 @@ struct WorkoutAnalysisView: View {
 
     private func refresh() {
         do {
-            let result = try WorkoutAnalysis.make(reader: TrainingReader(context: context), period: period, exerciseID: exerciseID)
+            let result = try WorkoutAnalysis.make(reader: TrainingReader(context: context), period: period, exerciseID: exerciseID,
+                                                 category: category, detail: detail, focus: focus, hideNames: hideNames)
             snapshot = result
             document = AnalysisFile(result.csv)
             message = nil
@@ -158,8 +192,19 @@ private struct AnalysisPreview: View {
     var body: some View {
         let lines = snapshot.csv.components(separatedBy: "\r\n").dropLast()
         List {
+            if !snapshot.localExerciseNames.isEmpty {
+                Section {
+                    DisclosureGroup("Exercise key · only in Marble") {
+                        ForEach(snapshot.localExerciseNames.indices, id: \.self) { index in
+                            LabeledContent("E\(index + 1)", value: snapshot.localExerciseNames[index])
+                        }
+                    }.accessibilityIdentifier("Analysis.Key")
+                } footer: {
+                    Text("These names stay out of the copy and CSV. Keys can change with each selection.")
+                }
+            }
             Section("Question") { Text(snapshot.prompt).textSelection(.enabled) }
-            Section("CSV contents · \(snapshot.sets) sets") {
+            Section("CSV contents · \(max(0, lines.count - 1)) rows") {
                 ForEach(lines.indices, id: \.self) { index in
                     Text(lines[index]).font(.system(.footnote, design: .monospaced)).textSelection(.enabled)
                 }

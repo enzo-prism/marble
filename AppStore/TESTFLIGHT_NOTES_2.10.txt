@@ -1,7 +1,9 @@
-Marble 2.10 (117) adds Ask Marble to Progress → Details. Tap the waveform and try “What’s my one rep best on squat?” or “What was my most repeated exercise last month?” Check the winning set, change the period, and compare sets with training days.
+Marble 2.10 (118) adds follow-ups in Ask Marble.
 
-With Siri, try adding “in Marble” to either question. You can also say “Ask Marble about my training” and answer the prompt. Please report which phrasing worked and whether Siri selected the right exercise.
+Open Progress → Details and tap the waveform. Try “Squat 1RM this month”, then Follow up → Type a follow-up → “And for five last month?” Check that the lift stays selected. Try “Top three leg exercises by volume last month” and switch to By days.
 
-For ChatGPT, open Analyze with ChatGPT from Ask Marble or Settings → Data & Backups. Choose a period and exercise, review the rows, then paste into a chat or attach a saved CSV. Only share what you want to send. This is a one-time copy. Notes, body measurements, photos and external workout imports are excluded.
+Ask Siri “How many workouts did I finish last month in Marble?” Compare completed workouts with training days. Try “What is my estimated max on squat in Marble?” and compare it with a logged single.
 
-The Progress overview also keeps the quote change from build 116.
+On a record or ranking, try Review analysis. You can also open Analyze with ChatGPT in Marble. Check the exercise, period and focus. Try Weekly totals and Hide exercise names. Review the prompt, exercise key and rows before sharing. The key stays in Marble. Only paste or attach data you want to share.
+
+Please report the exact phrase, the result you expected and whether the filters stayed selected. Leave private workout data out of feedback.

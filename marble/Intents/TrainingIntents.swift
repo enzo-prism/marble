@@ -21,8 +21,12 @@ struct CheckRepRecordIntent: AppIntent {
     var maximum: Int?
     @Parameter(title: "First achieved", description: "Use the earliest matching performance instead of the latest tie.", default: false)
     var first: Bool
+    // The preview tool always takes a resolved exercise and count. Keep the
+    // combined preset on the shipping action for existing saved shortcuts.
+    #if !SIRI_AI_PREVIEW
     @Parameter(title: "Favorite record", description: "A preselected lift and rep count. Leave empty when using Exercise.")
     var preset: RecordPreset?
+    #endif
 
     static var parameterSummary: some ParameterSummary {
         Summary("Check \(\.$exercise) for \(\.$choice) reps") {
@@ -30,27 +34,33 @@ struct CheckRepRecordIntent: AppIntent {
             \.$minimum
             \.$maximum
             \.$first
+            #if !SIRI_AI_PREVIEW
             \.$preset
+            #endif
         }
     }
 
     @MainActor
-    func perform() async throws -> some IntentResult & ReturnsValue<TrainingAnswer> & ProvidesDialog & ShowsSnippetIntent {
-        let id: UUID
-        let filter: RepChoice
+    private func selection() async throws -> (UUID, RepChoice) {
+        #if !SIRI_AI_PREVIEW
         if let preset {
             guard let (key, selected) = RecordPreset.parse(preset.id), exercise == nil, choice == nil, minimum == nil, maximum == nil else {
                 throw WorkoutIntentFailure(message: "Choose a favorite record or specify the exercise and reps separately.")
             }
-            id = key
-            filter = selected
-        } else {
-            if let exercise { id = exercise.id }
-            else { id = try await $exercise.requestValue("Which exercise?").id }
-            if let choice { filter = choice }
-            else if minimum != nil { filter = .custom }
-            else { filter = try await $choice.requestValue("Which rep count or range? Try five or eight to twelve.") }
+            return (key, selected)
         }
+        #endif
+        let id: UUID
+        if let exercise { id = exercise.id }
+        else { id = try await $exercise.requestValue("Which exercise?").id }
+        if let choice { return (id, choice) }
+        if minimum != nil { return (id, .custom) }
+        return (id, try await $choice.requestValue("Which rep count or range? Try five or eight to twelve."))
+    }
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ReturnsValue<TrainingAnswer> & ProvidesDialog & ShowsSnippetIntent {
+        let (id, filter) = try await selection()
         guard filter.fixed == nil || (minimum == nil && maximum == nil),
               filter != .atLeast || maximum == nil else {
             throw WorkoutIntentFailure(message: "Choose Custom to supply your own limits, or clear the extra limits.")
@@ -275,5 +285,22 @@ struct TrainingTotalsIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<TrainingAnswer> & ProvidesDialog & ShowsSnippetIntent {
         try TrainingReader.current().totals(exercise?.id, period: period, category: category).result()
+    }
+}
+
+#if SIRI_AI_PREVIEW
+@AppIntent(.tool)
+#endif
+struct CompletedWorkoutsIntent: AppIntent {
+    static let title: LocalizedStringResource = "Count Completed Workouts"
+    static let description = IntentDescription("Count finished workouts by start date and the distinct days they started. Excludes standalone sets and active workouts.")
+    static var authenticationPolicy: IntentAuthenticationPolicy { .requiresAuthentication }
+    static var supportedModes: IntentModes { .background }
+    @Parameter(title: "Period", description: "When the completed sessions started.", default: .month)
+    var period: TrainingPeriod
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ReturnsValue<TrainingAnswer> & ProvidesDialog & ShowsSnippetIntent {
+        try TrainingReader.current().completedSessions(period: period).result()
     }
 }

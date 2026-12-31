@@ -16,15 +16,27 @@ struct AskMarbleIntent: AppIntent {
     @Parameter(title: "Exercise for rep record", requestDisambiguationDialog: "Which exercise did you mean?") var exercise: ExerciseEntity?
     @Parameter(title: "Rep count or range") var choice: RepChoice?
 
+    @Parameter(title: "Last workout with") var lastLift: ExerciseEntity?
+    @Parameter(title: "Estimated max for") var estimate: ExerciseEntity?
+    @Parameter(title: "Completed workouts during") var workoutPeriod: TrainingPeriod?
+    @Parameter(title: "Training totals during") var totalsPeriod: TrainingPeriod?
+    @Parameter(title: "Most volume during") var volumePeriod: TrainingPeriod?
+
     static var parameterSummary: some ParameterSummary { Summary("Ask Marble \(\.$question)") }
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<TrainingAnswer> & ProvidesDialog & ShowsSnippetIntent {
         let reader = try TrainingReader.current()
-        let supplied = [question != nil, single != nil, frequencyPeriod != nil, preset != nil, exercise != nil || choice != nil]
+        let supplied = [question != nil, single != nil, frequencyPeriod != nil, preset != nil, exercise != nil || choice != nil,
+                        lastLift != nil, estimate != nil, workoutPeriod != nil, totalsPeriod != nil, volumePeriod != nil]
         guard supplied.filter({ $0 }).count <= 1 else {
             throw WorkoutIntentFailure(message: "Ask one training question at a time.")
         }
+        if let lastLift { return try reader.lastTime(lastLift.id).result() }
+        if let estimate { return try reader.statistic(estimate.id, kind: .estimatedMax, period: .all).result() }
+        if let workoutPeriod { return try reader.completedSessions(period: workoutPeriod).result() }
+        if let totalsPeriod { return try reader.totals(nil, period: totalsPeriod).result() }
+        if let volumePeriod { return try reader.ranking(period: volumePeriod, by: .volume).result() }
         if let single { return try reader.record(single.id, range: 1...1).result() }
         if let frequencyPeriod { return try reader.ranking(period: frequencyPeriod).result() }
         if let preset {

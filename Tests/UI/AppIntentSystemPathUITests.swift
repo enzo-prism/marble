@@ -118,10 +118,22 @@ final class AppIntentSystemPathUITests: MarbleUITestCase {
         XCTAssertEqual(source.lowercased(), String(describing: row.identifier.instanceIdentifier).lowercased())
         _ = try await definitions.intents["ShowTrainingSetIntent"].makeIntent(setID: source).run()
         waitForIdentifier("TrainingSet.Row", timeout: 8)
+        waitForIdentifier("TrainingSet.Done").tap()
+        _ = try await definitions.intents["ReviewWorkoutAnalysisIntent"].makeIntent(
+            setID: source, period: "thirtyDays"
+        ).run()
+        waitForIdentifier("Analysis.Review", timeout: 8)
+        let selected = waitForIdentifier("Analysis.Exercise")
+        XCTAssertTrue(selected.label.contains("Bench Press") || String(describing: selected.value).contains("Bench Press"), selected.debugDescription)
+        waitForIdentifier("Analysis.Done").tap()
         let finished = try await definitions.intents["FinishWorkoutIntent"].makeIntent().run()
         let session: AnyAppEntity = try finished.value
         let count: Int = try session.setCount
         XCTAssertEqual(count, 1)
+        let lookup = try await definitions.intents["AskMarbleIntent"].makeIntent(workoutPeriod: "today").run()
+        let summary: AnyTransientAppEntity = try lookup.value
+        let workouts: Int = try summary.workouts
+        XCTAssertEqual(workouts, 1)
     }
 
     #if canImport(SiriEvaluations) && !targetEnvironment(simulator)

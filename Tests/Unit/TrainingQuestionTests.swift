@@ -123,6 +123,116 @@ final class TrainingQuestionTests: MarbleTestCase {
         XCTAssertFalse(reader.context.hasChanges)
     }
 
+    func testNaturalRankingsRetainMetricCategoryAndDates() async throws {
+        add(squat, days: 20, reps: 5, weight: 225)
+        add(lift("Leg press"), days: 20, reps: 8, weight: 75)
+        let bench = lift("Bench Press", category: .chest)
+        add(bench, days: 20, reps: 3, weight: 480)
+        add(bench, days: 18, reps: 2, weight: 200)
+        add(bench, days: 0, reps: 2, weight: 205)
+        try reader.context.save()
+        let top = try await ask("Show me my top three leg exercises by volume last month")
+        XCTAssertEqual(top.exercise, "Squat")
+        XCTAssertTrue(top.detail.contains("Leg press"))
+        XCTAssertFalse(top.spoken.contains("Bench Press"))
+        let reps = try await ask("Top 2 lifts by total reps in the last 30 days")
+        XCTAssertEqual(reps.exercise, "Leg press")
+        let days = try await ask("Top three lifts by days over the last 4 weeks")
+        XCTAssertEqual(days.exercise, "Bench Press")
+        let legs = try await ask("How many leg sets did I do last month?")
+        XCTAssertEqual(legs.sets, 2)
+        let single = try await ask("What's my squat 5RM last month?")
+        XCTAssertEqual(single.weight, 225)
+        let earlyDate = try await ask("Last month, which lift did I do the most?")
+        XCTAssertEqual(earlyDate.sets, 2)
+        let direct = AskMarbleIntent()
+        direct.volumePeriod = .lastMonth
+        let result = try await direct.perform()
+        XCTAssertEqual(result.value?.exercise, "Bench Press")
+        for words in ["Top 0 lifts", "Top 6 exercises", "Top three leg exercises by speed",
+                      "Top 3 unknown lifts", "Top three lifts since Tuesday", "Top seven lifts"] {
+            XCTAssertThrowsError(try TrainingQuestionRequest.parse(words), words)
+        }
+    }
+
+    func testFollowUpsKeepLiftRankingAndDateAndRejectUnsupportedChanges() throws {
+        let single = try TrainingQuestionRequest.parse("Squat 1RM this month")
+        let five = try single.followUp("and for five?").followUp("first achieved").followUp("What about last month?")
+        guard case .record(5...5) = five.kind else { return XCTFail("Missing five rep record") }
+        XCTAssertTrue(five.first)
+        XCTAssertEqual(five.period, .lastMonth)
+        XCTAssertEqual(five.name, "squat")
+        let combined = try single.followUp("and for five last month?")
+        XCTAssertEqual(combined.period, .lastMonth)
+        guard case .record(5...5) = combined.kind else { return XCTFail("Combined follow-up") }
+        XCTAssertThrowsError(try single.followUp("five last week last month"))
+        XCTAssertEqual(five.analysisFocus, .strength)
+        XCTAssertEqual(try five.followUp("8-12 reps").first, false)
+        let top = try TrainingQuestionRequest.parse("Top three leg lifts by reps")
+            .followUp("By days").followUp("Last 30 days")
+        guard case .ranking(.days, 3) = top.kind else { return XCTFail("Missing ranking") }
+        XCTAssertEqual(top.analysisCategory, .legs)
+        XCTAssertEqual(try TrainingQuestionRequest.parse("Top pull-up bar exercises").analysisCategory, .bar)
+        XCTAssertEqual(top.period, .thirtyDays)
+        XCTAssertEqual(try top.followUp("by volume").analysisFocus, .volume)
+        for period in TrainingPeriod.allCases {
+            XCTAssertEqual(try top.followUp(period.label).period, period)
+        }
+        for bad in ["delete it", "for bench press", "last quarter", "5 to 2", "five in 2020"] {
+            XCTAssertThrowsError(try five.followUp(bad))
+        }
+        XCTAssertThrowsError(try top.followUp("estimated max"))
+        XCTAssertThrowsError(try TrainingQuestionRequest.parse("compare volume").followUp("All time"))
+        XCTAssertThrowsError(try TrainingQuestionRequest.parse("weekly goal").followUp("yesterday"))
+    }
+
+    func testReviewAnalysisRoutesStayScopedAndRejectDeletedSets() async throws {
+        defer { TrainingRoute.shared.requested = nil }
+        let row = add(squat, days: 0, reps: 1, weight: 235)
+        let ranked = try reader.ranking(period: .week, by: .volume, category: .legs)
+        _ = try await ReviewWorkoutAnalysisIntent(answer: ranked).perform()
+        XCTAssertEqual(TrainingRoute.shared.requested, .analysis(.init(exerciseID: nil, period: .week, category: .legs, focus: .volume)))
+        let answer = try reader.statistic(squat.id, kind: .heaviest, period: .sevenDays)
+        let intent = ReviewWorkoutAnalysisIntent(answer: answer)
+        _ = try await intent.perform()
+        XCTAssertEqual(TrainingRoute.shared.requested, .analysis(.init(exerciseID: squat.id, period: .sevenDays, category: nil, focus: .strength)))
+        TrainingRoute.shared.requested = nil
+        reader.context.delete(row)
+        try reader.context.save()
+        do {
+            _ = try await intent.perform()
+            XCTFail("Deleted rows must never route to all exercises")
+        } catch is WorkoutIntentFailure {}
+        XCTAssertNil(TrainingRoute.shared.requested)
+    }
+
+    func testCompletedWorkoutsAreNotSetsOrDaysAndIncludeAllHistoryPages() async throws {
+        let day = now.addingTimeInterval(-86400)
+        for index in 0..<44 {
+            reader.context.insert(WorkoutSession(title: "Private title", startedAt: day,
+                endedAt: index < 43 ? day.addingTimeInterval(60) : nil))
+        }
+        reader.context.insert(WorkoutSession(title: "Old", startedAt: day.addingTimeInterval(-86400), endedAt: day))
+        add(squat, days: 1, weight: 220)
+        try reader.context.save()
+        let answer = try await ask("How many times did I work out yesterday?")
+        XCTAssertEqual(answer.workouts, 43)
+        XCTAssertEqual(answer.days, 1)
+        XCTAssertFalse(answer.spoken.contains("Private title"))
+        let query = CompletedWorkoutsIntent()
+        query.period = .yesterday
+        let output = try await query.perform()
+        XCTAssertEqual(output.value?.workouts, 43)
+        let shortcut = AskMarbleIntent()
+        shortcut.workoutPeriod = .yesterday
+        let direct = try await shortcut.perform()
+        XCTAssertEqual(direct.value?.workouts, 43)
+        let sets = try await ask("How many sets did I do yesterday?")
+        XCTAssertEqual(sets.sets, 1)
+        XCTAssertNil(sets.workouts)
+        XCTAssertFalse(reader.context.hasChanges)
+    }
+
     func testRankingTiesCategoryAndTimedEntries() async throws {
         let timer = lift("Plank", category: .core, metrics: .durationOnlyRequired)
         add(timer, days: 1, reps: nil).durationSeconds = 60
@@ -221,6 +331,54 @@ final class TrainingQuestionTests: MarbleTestCase {
         let export = try WorkoutAnalysis.make(reader: reader, period: .today)
         XCTAssertFalse(export.canCopy)
         XCTAssertEqual(export.csv.components(separatedBy: "\r\n").count, 122)
+    }
+
+    func testWeeklyCopyIsScopedAndDoesNotRevealDatesOrPrivateNames() throws {
+        let custom = lift("Private Press", category: .chest)
+        let item = add(custom, days: 27, reps: 2, weight: 10, unit: .kg)
+        add(custom, days: 27, reps: 3, weight: 10, unit: .kg)
+        add(custom, days: 20, reps: 1, weight: 20, unit: .kg)
+        add(custom, days: 0, reps: 6, weight: 20, unit: .kg)
+        add(squat, days: 0, reps: 10, weight: 500)
+        try reader.context.save()
+        let copy = try WorkoutAnalysis.make(reader: reader, period: .fourWeeks, category: .chest,
+                                            detail: .weekly, focus: .volume, hideNames: true)
+        XCTAssertEqual(copy.sets, 4)
+        XCTAssertEqual(copy.days, 3)
+        XCTAssertEqual(copy.weekCount, 4)
+        XCTAssertEqual(copy.lastWeekDays, 7)
+        XCTAssertTrue(copy.csv.contains("1,E1,,chest,2,1,5,2,50,,\r\n"), copy.csv)
+        XCTAssertTrue(copy.csv.contains("2,E1,,chest,1,1,1,1,20,,\r\n"))
+        XCTAssertTrue(copy.csv.contains("4,E1,,chest,1,1,6,1,120,,\r\n"))
+        XCTAssertFalse(copy.csv.contains("3,E1"))
+        XCTAssertTrue(copy.prompt.contains("contributions"))
+        XCTAssertEqual(copy.localExerciseNames, ["Private Press"])
+        XCTAssertEqual(try WorkoutAnalysis.make(reader: reader, period: .fourWeeks).localExerciseNames, [])
+        for value in [item.id.uuidString, "Private Press", "Squat", "Secret note", "local_date", copy.dates, "2025-"] {
+            XCTAssertFalse(copy.text.contains(value), value)
+        }
+        let masked = try WorkoutAnalysis.make(reader: reader, period: .thirtyDays, exerciseID: custom.id,
+                                              focus: .strength, hideNames: true)
+        XCTAssertTrue(masked.prompt.contains("reps = 1"))
+        XCTAssertTrue(masked.csv.contains("local_date"))
+        XCTAssertFalse(masked.text.contains("Private Press"))
+        XCTAssertEqual(masked.lastWeekDays, 2)
+        XCTAssertFalse(reader.context.hasChanges)
+    }
+
+    func testWeeklyFileKeepsSeparateKeysAndMeasuredSprintTimes() throws {
+        let timed = lift("Sprint", category: .run, metrics: .distanceAndDurationRequired)
+        let row = add(timed, days: 0, reps: nil)
+        row.distance = 60
+        row.distanceUnit = .meters
+        row.durationSeconds = 7
+        reader.context.insert(SprintRepDetail(setEntryID: row.id, durationTenths: 74, targetLowerTenths: 65, targetUpperTenths: 85))
+        add(lift("Sprint"), days: 0, weight: 140)
+        try reader.context.save()
+        let file = try WorkoutAnalysis.make(reader: reader, period: .today, detail: .weekly, focus: .endurance)
+        XCTAssertTrue(file.csv.contains(",run,1,1,,0,,60,7.4\r\n"), file.csv)
+        XCTAssertTrue(file.csv.contains("E2,"))
+        XCTAssertTrue(file.prompt.contains("Never infer a fastest"))
     }
 
     func testSprintExportKeepsTenthsAndNamesNeverMergeBySpelling() throws {

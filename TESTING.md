@@ -1,5 +1,15 @@
 # Marble Testing
 
+## Ask Marble acceptance · build 118
+
+Repeat the build 117 checks below with synthetic records only. Also verify these cases.
+
+1. Type “Squat 1RM this month”. Follow up with “and for five last month?” then First achieved. Verify the actual winning count, period and source row. Unsupported edits must leave history untouched.
+2. Rank three leg exercises by volume. Switch to days, then another month. Check ties and that neither category nor limit changes.
+3. Finish two sessions on the same date. Add a standalone set on another date and an active workout. Compare completed sessions with distinct training days and set counts.
+4. Open Review analysis from a record, then from a category ranking. Check the editor filters and confirm nothing is copied. A deleted source must fail. Check the default 30 days for all-time results.
+5. Compare Individual sets with Weekly totals over a period with an empty week and a partial final week. Hide names and check the local key against the CSV. Check the precise time of a measured sprint, paired weights, exclusions, copy cancellation and the prompt for each focus.
+
 ## Ask Marble acceptance · build 117
 
 Use synthetic workouts only. Run TrainingReaderTests, TrainingQuestionTests, AppIntentEntityTests, AskMarbleUITests and AccessibilityAuditUITests/testAskMarbleAccessibility. Run the authentication verifier against the exported app and check the two Ask Marble phrases in compiled App Shortcuts metadata. Follow [preview validation](SiriAIPreview/README.md) separately. Compiled metadata and direct intent calls do not establish spoken recognition.

@@ -161,9 +161,11 @@ struct TrainingReader {
             return answer
         }
         guard let best else { return TrainingAnswer("\(lift.name) · \(question)", "No matching set", period.label) }
-        return TrainingAnswer("\(lift.name) · \(question)", SetRowView.performanceText(best),
+        let answer = TrainingAnswer("\(lift.name) · \(question)", SetRowView.performanceText(best),
                               "\(period.label) · \(date(best.performedAt))",
                               spoken: "\(lift.name). \(question), \(period.label.lowercased()). \(performance(best)) on \(date(best.performedAt)).", entry: best)
+        answer.period = period
+        return answer
     }
 
     func lastTime(_ id: UUID) throws -> TrainingAnswer {

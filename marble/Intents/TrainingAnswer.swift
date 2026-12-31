@@ -1,5 +1,6 @@
 import AppIntents
 import SwiftUI
+import SwiftData
 
 /// A snapshot for the calling shortcut only. It has no searchable index, journal notes,
 /// health samples, or implicit "last result" state shared with other conversations.
@@ -150,6 +151,27 @@ struct TrainingAnswer: TransientAppEntity {
     #endif
     var totalReps: Int?
 
+    #if SIRI_AI_PREVIEW
+    @Property(title: "Completed Workouts", description: "Completed workout sessions by start date. Standalone sets and active workouts are excluded.")
+    #else
+    @Property(title: "Completed Workouts")
+    #endif
+    var workouts: Int?
+
+    #if SIRI_AI_PREVIEW
+    @Property(title: "Ranking metric", description: "How exercises were ranked, if this is a ranking.")
+    #else
+    @Property(title: "Ranking metric")
+    #endif
+    var rankingMetric: ExerciseRanking?
+
+    #if SIRI_AI_PREVIEW
+    @Property(title: "Ranking category", description: "Restrict follow-ups to this category, if present.")
+    #else
+    @Property(title: "Ranking category")
+    #endif
+    var rankingCategory: ExerciseCategory?
+
     init() {
         title = ""
         metric = ""
@@ -205,6 +227,12 @@ struct TrainingSnippet: SnippetIntent {
                 }
                 .accessibilityIdentifier("TrainingAnswer.Open")
             }
+            if answer.setID != nil || answer.rankingMetric != nil {
+                Button(intent: ReviewWorkoutAnalysisIntent(answer: answer)) {
+                    Label("Review analysis", systemImage: "chart.xyaxis.line")
+                }
+                .accessibilityIdentifier("TrainingAnswer.Analysis")
+            }
         }.frame(maxWidth: .infinity, alignment: .leading).padding())
     }
 }
@@ -225,12 +253,21 @@ struct TrainingAnswerLabel: View {
     }
 }
 
-/// Keep only the pending ID, in memory, until the foreground scene can open it.
+/// Hold only the requested filters until the foreground scene can consume them.
 /// App Intents can run before the first SwiftUI view has been installed.
 @MainActor @Observable
-final class TrainingSetRoute {
-    static let shared = TrainingSetRoute()
-    var requested: UUID?
+final class TrainingRoute {
+    static let shared = TrainingRoute()
+    struct Analysis: Equatable {
+        let exerciseID: UUID?
+        let period: TrainingPeriod
+        let category: ExerciseCategory?
+        let focus: AnalysisFocus
+    }
+    enum Destination: Equatable {
+        case set(UUID), analysis(Analysis)
+    }
+    var requested: Destination?
 }
 
 struct ShowTrainingSetIntent: AppIntent {
@@ -248,7 +285,51 @@ struct ShowTrainingSetIntent: AppIntent {
         guard let id = UUID(uuidString: setID) else {
             throw WorkoutIntentFailure(message: "That logged set is unavailable.")
         }
-        TrainingSetRoute.shared.requested = id
+        TrainingRoute.shared.requested = .set(id)
+        return .result()
+    }
+}
+
+/// This only opens the editor. No clipboard, file or network operations.
+struct ReviewWorkoutAnalysisIntent: AppIntent {
+    static var supportedModes: IntentModes { .foreground(.immediate) }
+    static let title: LocalizedStringResource = "Review Workout Analysis"
+    static let isDiscoverable = false
+    static var authenticationPolicy: IntentAuthenticationPolicy { .requiresAuthentication }
+    @Parameter(title: "Set ID") var setID: String?
+    @Parameter(title: "Ranking") var ranking: ExerciseRanking?
+    @Parameter(title: "Period") var period: TrainingPeriod
+    @Parameter(title: "Category") var category: ExerciseCategory?
+
+    init() {}
+    init(answer: TrainingAnswer) {
+        setID = answer.setID
+        ranking = answer.rankingMetric
+        category = answer.rankingCategory
+        period = answer.period ?? .all
+    }
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        let exerciseID: UUID?
+        let focus: AnalysisFocus
+        if let setID {
+            guard let id = UUID(uuidString: setID),
+                  let row = try TrainingReader.current().context.fetch(
+                    FetchDescriptor<SetEntry>(predicate: #Predicate { $0.id == id })
+                  ).first else {
+                throw WorkoutIntentFailure(message: "That logged set is unavailable.")
+            }
+            exerciseID = row.exercise.id
+            focus = row.distance != nil || row.durationSeconds != nil ? .endurance : .strength
+        } else if let ranking {
+            exerciseID = nil
+            focus = ranking == .volume ? .volume : .frequency
+        } else {
+            throw WorkoutIntentFailure(message: "Ask for a new record or ranking.")
+        }
+        TrainingRoute.shared.requested = .analysis(.init(exerciseID: exerciseID,
+            period: period == .all ? .thirtyDays : period, category: category, focus: focus))
         return .result()
     }
 }
